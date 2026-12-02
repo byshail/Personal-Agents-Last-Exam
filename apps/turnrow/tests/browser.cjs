@@ -221,7 +221,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const rows = await page.locator('[data-list=upcoming] .tr-showrow').evaluateAll(xs => xs.map(x => x.dataset.show));
       check('W1 the search shows the upcoming games shows.search finds, as dated rows with pictures', same(rows, found.shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id)) && rows.includes(SJ)
         && allDrawn(await pictures(page, '[data-list=upcoming]')));
-      return (await text(page, '.tr-page-title')) + ': ' + (await text(page, '.tr-sub')) + '; ' + (await text(page, '.tr-showrow'));
+      // Above the events, as on StubHub's search: the teams, artists and venues of the events found, named ones first.
+      const tops = await page.locator('[data-list=top] .tr-topcard strong').allInnerTexts();
+      check('W1 the search shows the teams and venues of its events above them, the team named by the words first, with pictures', tops[0] === 'Port Ellery Saltjacks' && tops.includes('Brannock Field')
+        && tops.length === Math.min(6, 2 + new Set(found.shows.map(s => s.title.split(' v ')[1])).size) && allDrawn(await pictures(page, '[data-list=top]')), tops);
+      return (await text(page, '.tr-page-title')) + ': ' + tops.join(', ') + '; ' + (await text(page, '.tr-showrow'));
     });
     await step(page, 'Click the Sable Coast card from Explore.', 'The event header (title, local date and time, venue, status) sits above the tickets; the rules panel shows the cap, cutoff, delivery and reschedule refunds.', async () => {
       await nav(page, '#/explore'); await click(page, '[data-show="' + SC + '"]');
@@ -383,6 +387,44 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const card = await text(page, '[data-alert="' + t.alert_id + '"]');
       check('W6 a triggered alert shows its listing by seats and price', card.includes('Found tickets') && card.includes('Balcony · Row C · Seats 28–29') && card.includes(money(t.triggered_listing.all_in_per_ticket_cents)));
       return card;
+    });
+
+    // W2, from the Sell page: StubHub's sell start, its "Find your event" dialog and the event list.
+    sequence('w2s', 'Start selling from the Sell page', {product: 'StubHub', page: 'sell.stubhub.com: "Sell your tickets", Find Your Event, the event list', url: 'https://sell.stubhub.com/SellTickets'});
+    const sellable = async () => {
+      const shows = new Map((await a.agent.call('turnrow.shows.search', {limit: 100})).shows.map(s => [s.show_id, s]));
+      const ids = [...new Set((await a.agent.call('turnrow.wallet.list', {})).tickets.map(k => k.show_id))].filter(id => shows.get(id) && !shows.get(id).ended && shows.get(id).status !== 'cancelled');
+      return ids.sort((x, y) => Date.parse(shows.get(x).starts_at ?? shows.get(x).original_starts_at) - Date.parse(shows.get(y).starts_at ?? shows.get(y).original_starts_at));
+    };
+    await step(page, 'Click "Sell" in the header.', 'The Sell page: "Sell your tickets", how selling works (fee, transfer time, payout time) and the upcoming events of Ines\'s tickets.', async () => {
+      await click(page, '.tr-headlinks [data-head=sell]');
+      const ids = await sellable(), me2 = (await a.agent.call('turnrow.account.get')).account;
+      const rows = await page.locator('[data-list=sell] [data-sell-show]').evaluateAll(xs => xs.map(x => x.dataset.sellShow));
+      const how = await text(page, '.tr-how');
+      check('W2 the Sell page lists the upcoming events of the wallet (wallet.list), in date order, and states the fee and times from account.get', same(rows, ids) && rows.length >= 3
+        && how.includes(me2.fee_schedule.seller_fee_rate_bp / 100 + '% fee') && how.includes(me2.rules.pays_on_hours_after_end + ' hours') && (await page.getAttribute('.tr-headlinks [data-head=sell]', 'aria-current')) === 'page', {rows, ids});
+      return rows.length + ' events; ' + how.replace(/\s+/g, ' ').slice(0, 120);
+    });
+    await step(page, 'Click "Sell your tickets".', 'The "Find your event" dialog opens over the page with all the upcoming events of Ines\'s tickets.', async () => {
+      await click(page, '[data-action=find-event]'); await dialog(page);
+      const rows = await page.locator('dialog .tr-findrow[data-sell-show]').evaluateAll(xs => xs.map(x => x.dataset.sellShow));
+      check('W2 "Find your event" lists every upcoming event of the wallet, and its address is #/sell/find', same(rows, await sellable()) && new URL(page.url()).hash === '#/sell/find');
+      return rows.length + ' events in the dialog';
+    });
+    await step(page, 'Type "saltjacks" in the dialog and press Enter, then reload the page.', 'The Saltjacks team as the top result and the game below it; the reload opens the same dialog.', async () => {
+      await page.fill('dialog input[name=find]', 'saltjacks'); await act(page, () => page.press('dialog input[name=find]', 'Enter'));
+      await page.reload(); await after(page, 0); await dialog(page);
+      const top = await text(page, 'dialog [data-entity]'), rows = await page.locator('dialog .tr-findrow[data-sell-show]').evaluateAll(xs => xs.map(x => x.dataset.sellShow));
+      const held = (await a.agent.call('turnrow.wallet.list', {show_id: SJ})).tickets.length;
+      check('W2 the dialog search finds the team and its game among Ines\'s events, and a reload keeps it', new URL(page.url()).hash === '#/sell/find/saltjacks' && top.startsWith('Port Ellery Saltjacks') && same(rows, [SJ]) && held > 0, {top, rows});
+      return top + ' — ' + (await text(page, 'dialog .tr-findrow[data-sell-show]'));
+    });
+    await step(page, 'Click the game.', 'The dialog closes and the sell steps open for that game, with its tickets.', async () => {
+      await click(page, 'dialog .tr-findrow[data-sell-show]');
+      const held = (await a.agent.call('turnrow.wallet.list', {show_id: SJ, status: ['held']})).tickets.length;
+      check('W2 picking an event opens its sell steps with the held tickets of wallet.list', new URL(page.url()).hash === '#/sell/' + SJ && !(await page.locator('dialog[open]').count())
+        && (await page.locator('input[name=ticket]').count()) === held, held);
+      return (await page.locator('.tr-step h3').allInnerTexts()).join(' / ') + ' (' + held + ' tickets)';
     });
 
     // W2. Sell, edit and delist; with S1 (stale page) and S2 (lost response) on the same listing.
@@ -977,6 +1019,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       ['#/explore/saltjacks', 'Search results for "saltjacks"', async () => ['[data-list=upcoming] .tr-showrow', upcomingOf(await q.agent.call('turnrow.shows.search', {query: 'saltjacks', limit: 100}))]],
       ['#/show/' + SC + '/2/104', 'Sable Coast, 2 tickets, Section 104', async () => ['.tr-chips [data-section="104"][aria-pressed=true]', (await q.agent.call('turnrow.listings.search', {show_id: SC, quantity: 2, section_ids: ['104'], limit: 1})).total > 0 ? 1 : 0]],
       ['#/show/' + SC + '/2//' + cheapest.listing_id, 'Sable Coast with the cheapest listing chosen', async () => ['[data-checkout="' + (await q.agent.call('turnrow.listings.get', {listing_id: cheapest.listing_id, quantity: 2})).listing.listing_id + '"]', 1]],
+      ['#/sell', 'the Sell page', async () => {
+        const upcoming = new Set((await q.agent.call('turnrow.shows.search', {limit: 100})).shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id));
+        return ['[data-list=sell] [data-sell-show]', new Set((await q.agent.call('turnrow.wallet.list', {})).tickets.map(k => k.show_id).filter(id => upcoming.has(id))).size];
+      }],
+      ['#/sell/find/saltjacks', 'the Sell page\'s "Find your event" dialog with "saltjacks"', async () => ['dialog[open] .tr-findrow[data-sell-show="' + (await q.agent.call('turnrow.shows.get', {show_id: SJ})).show.show_id + '"]', 1]],
       ['#/sell/' + SC, 'Sell Sable Coast tickets', async () => ['input[name=ticket]', (await q.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets.length]],
       ['#/wallet', 'My tickets', async () => ['tr[data-seat]', (await q.agent.call('turnrow.wallet.list', {})).tickets.length]],
       ['#/listings/' + listing0.listing_id, 'My listings at one listing', async () => ['[data-listing].tr-focus', (await q.agent.call('turnrow.my_listings.list', {})).listings.some(l => l.listing_id === listing0.listing_id) ? 1 : 0]],
@@ -1107,7 +1154,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return {found: found.length, results};
     }
     const CRAWL = [['#/explore', 'Explore'], ['#/explore/saltjacks', 'search results'], ['#/show/' + SC + '/2/104', 'the event page with a section chosen'], ['#/show/' + SC + '/2//' + cheapest.listing_id, 'the event page with the order summary'],
-      ['#/sell/' + SC, 'the sell flow'], ['#/wallet', 'My tickets'], ['#/listings', 'My listings'], ['#/sales', 'Sales'], ['#/payments', 'Payments'], ['#/purchases', 'Purchases'], ['#/claims', 'Claims'], ['#/alerts', 'Price alerts'], ['#/notices', 'Notices']];
+      ['#/sell', 'the Sell page'], ['#/sell/' + SC, 'the sell flow'], ['#/wallet', 'My tickets'], ['#/listings', 'My listings'], ['#/sales', 'Sales'], ['#/payments', 'Payments'], ['#/purchases', 'Purchases'], ['#/claims', 'Claims'], ['#/alerts', 'Price alerts'], ['#/notices', 'Notices']];
     for (const [i, [hash, what]] of CRAWL.entries()) {
       await step(pageQ, 'Use every visible control on ' + what + ' in turn (click, choose or type), restoring the page after each.', 'Each control responds.', async () => {
         const {found, results} = await crawl(pageQ, hash, {shell: i === 0}), dead = results.filter(r => !r.responded);

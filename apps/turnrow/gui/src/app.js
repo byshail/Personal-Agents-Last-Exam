@@ -36,7 +36,10 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-stub::before{left:-4px}.tr-stub::after{right:-4px}
 .tr-search{flex:1;min-width:220px;max-width:520px;display:flex}
 .tr-search input{border:0;border-radius:22px;padding:10px 18px;background:#fff;color:var(--tr-ink)}
-.tr-who{margin-left:auto;font-size:12px;text-align:right;line-height:1.35}
+.tr-headlinks{margin-left:auto;display:flex;gap:18px}
+.tr-headlinks a{color:#fff;text-decoration:none;font-weight:650;font-size:14px;padding:6px 0;border-bottom:2px solid transparent}
+.tr-headlinks a[aria-current=page]{border-bottom-color:var(--tr-coral)}
+.tr-who{font-size:12px;text-align:right;line-height:1.35}
 .tr-who strong{display:block;font-size:13px}
 .tr-who small{color:#cfe4e3}
 .tr-nav{display:flex;gap:4px;padding:0 22px;background:#fff;border-bottom:1px solid var(--tr-line);overflow-x:auto}
@@ -131,6 +134,25 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-date{text-align:center;line-height:1.15}.tr-date b{display:block;font-size:12px;color:var(--tr-coral);letter-spacing:.06em}.tr-date span{display:block;font-size:24px;font-weight:750}.tr-date small{display:block;color:var(--tr-muted);font-size:11px}
 .tr-see{background:var(--tr-teal);color:#fff;border-radius:18px;padding:8px 16px;font-weight:650;font-size:13px;white-space:nowrap}
 .tr-shown{font-size:13px;color:var(--tr-muted);margin:14px 0 4px;text-align:center}
+.tr-tops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:8px}
+.tr-topcard{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px;text-decoration:none;color:inherit}
+.tr-topcard:hover{border-color:var(--tr-teal-2)}.tr-topcard .tr-thumb{width:84px;border-radius:8px}
+.tr-topcard strong{display:block;font-size:14px}.tr-topcard small{color:var(--tr-muted);font-size:12px}
+.tr-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;background:linear-gradient(135deg,#e6f2f1,#f6e9e2);border-radius:18px;padding:34px 36px;margin:10px 0 18px}
+.tr-hero h2{font-size:34px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}.tr-hero p{color:var(--tr-muted);margin:0 0 18px}
+.tr-hero .tr-thumb{aspect-ratio:16/9;border-radius:14px;box-shadow:0 10px 30px #0b2a3026}
+.tr-cta{display:inline-block;background:var(--tr-coral);color:#fff;text-decoration:none;font-weight:700;border-radius:24px;padding:12px 24px}
+.tr-cta:hover{background:#d4502e}
+.tr-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.tr-howcard{background:#fff;border:1px solid var(--tr-line);border-radius:14px;padding:18px}
+.tr-howcard b{display:block;font-size:26px;color:var(--tr-teal);letter-spacing:-.02em}.tr-howcard strong{display:block;margin:4px 0}.tr-howcard p{margin:0;color:var(--tr-muted);font-size:13px}
+.tr-findform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:8px}.tr-findform h3{grid-column:1 / -1;margin:0}
+.tr-findform input{border-radius:22px;padding:10px 18px}.tr-findform button{border-radius:22px;padding:9px 18px}
+.tr-find{min-width:min(560px,90vw)}.tr-find h2{margin:0}.tr-find input[type=search]{border-radius:22px;padding:10px 18px;margin:12px 0}
+.tr-find h3{font-size:13px;margin:14px 0 6px}
+.tr-findrow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid #f1f3f4;text-decoration:none;color:inherit}
+.tr-findrow .tr-thumb{width:62px;border-radius:8px}.tr-findrow strong{display:block;font-size:14px}.tr-findrow small{color:var(--tr-muted);font-size:12px}
+.tr-findrow:hover{background:#fbfefe}
 .tr-month{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--tr-muted);margin:18px 0 8px}
 .tr-group{background:#fff;border:1px solid var(--tr-line);border-radius:12px;margin-bottom:12px;overflow:hidden}
 .tr-group-head{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--tr-line)}
@@ -186,10 +208,10 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-notice time{font-size:11px;color:var(--tr-muted)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
-@media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:96px minmax(0,1fr)}.tr-event .tr-thumb{width:96px}.tr-event .tr-actions{grid-column:1 / -1;justify-content:flex-start}}
+@media(max-width:900px){.tr-hero,.tr-how,.tr-tops{grid-template-columns:minmax(0,1fr)}.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:96px minmax(0,1fr)}.tr-event .tr-thumb{width:96px}.tr-event .tr-actions{grid-column:1 / -1;justify-content:flex-start}}
 @media(max-width:600px){.tr-top{padding:10px 14px;gap:10px}.tr-brand{font-size:19px}.tr-who{margin-left:0;text-align:left;width:100%}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
 .tr-event{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:10px}.tr-event .tr-thumb{width:84px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}
-.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.tr-showcard strong{font-size:13px}.tr-showcard small{font-size:12px}
+.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.tr-headlinks{margin-left:0;gap:14px}.tr-hero{padding:20px}.tr-hero h2{font-size:24px}.tr-showcard strong{font-size:13px}.tr-showcard small{font-size:12px}
 .tr-showrow{grid-template-columns:48px minmax(0,1fr);gap:10px}.tr-showrow .tr-thumb,.tr-showrow .tr-see{display:none}
 .tr-ticket{grid-template-columns:64px minmax(0,1fr) auto;gap:8px}.tr-seatview{width:64px;height:44px}
 .tr-order{grid-template-columns:72px minmax(0,1fr);gap:4px 12px;padding:12px}.tr-order>.tr-thumb{width:72px;grid-row:auto}.tr-amount{grid-column:2;text-align:left;align-items:flex-start;min-width:0}
@@ -369,6 +391,8 @@ function link(p, attrs, ...children) {
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search events, teams, artists and venues', 'aria-label': 'Search Turnrow'});
 const who = el('div', {class: 'tr-who'});
+// The header's links, as on StubHub: Sell (the Sell page) and My tickets.
+const headLinks = el('nav', {class: 'tr-headlinks', 'aria-label': 'Selling'}, link(['sell'], {'data-head': 'sell'}, 'Sell'), link(['wallet'], {'data-head': 'wallet'}, 'My tickets'));
 const nav = el('nav', {class: 'tr-nav', 'aria-label': 'Turnrow'});
 const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off.');
 const main = el('main', {class: 'tr-main', id: 'main'});
@@ -378,12 +402,14 @@ root.replaceChildren(el('div', {class: 'tr-shell'},
   el('header', {class: 'tr-top'},
     link(['explore'], {class: 'tr-brand', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
     el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); go('explore', searchBox.value.trim());}}, searchBox),
-    who),
+    headLinks, who),
   nav, status, readonlyNote, main, dialog));
 const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My listings'], ['sales', 'Sales'], ['payments', 'Payments'],
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
 function renderNav(r) {
-  const under = {show: 'explore', sell: 'wallet'}[r.view] || (VIEWS[r.view] ? r.view : 'explore');
+  // Event pages sit under Explore; the Sell page and the sell steps under the header's Sell link.
+  const under = r.view === 'show' ? 'explore' : r.view === 'sell' ? null : VIEWS[r.view] ? r.view : 'explore';
+  for (const a of headLinks.querySelectorAll('[data-head]')) a.setAttribute('aria-current', a.dataset.head === r.view ? 'page' : 'false');
   nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': under === view ? 'page' : false,
     'data-tab': view}, label)), refreshButton);
 }
@@ -577,6 +603,25 @@ function dateBlock(s) {
   const p = parts({month: 'short', day: 'numeric', weekday: 'short'}, Date.parse(s.starts_at));
   return el('span', {class: 'tr-date'}, el('b', {}, p.month.toUpperCase()), el('span', {}, p.day), el('small', {}, p.weekday + ' ' + hourOf(s.starts_at)));
 }
+// Words as Turnrow's search reads them: each word is the start of a word of the name, accents and case aside.
+const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const named = (name, words) => fold(words).split(/\s+/).filter(Boolean).every(w => fold(name).split(/[^a-z0-9]+/).some(x => x.startsWith(w)));
+// The teams, artists and venues of some shows, as StubHub's search shows them above its events: a game's two teams,
+// a concert's or a play's performer, and each show's venue, with their shows in date order.
+function entitiesOf(shows) {
+  const all = new Map();
+  const add = (name, kind, s) => {const key = kind + '|' + name, e = all.get(key) || {name, kind, shows: []}; e.shows.push(s); all.set(key, e);};
+  for (const s of shows) {
+    if (s.kind === 'sports') for (const team of s.title.split(' v ')) add(team, 'Team', s);
+    else add(s.performer, s.kind === 'theatre' ? 'Theatre company' : 'Artist', s);
+    add(s.venue_name, 'Venue', s);
+  }
+  for (const e of all.values()) e.shows.sort((x, y) => Date.parse(startOf(x)) - Date.parse(startOf(y)));
+  return [...all.values()];
+}
+// An entity's picture: the venue's own, or the picture of its next show (its last one when none is coming).
+const entityPic = e => e.kind === 'Venue' ? venuePic({venue_id: e.shows[0].venue_id, name: e.name})
+  : eventPic(e.shows.find(s => !over(s)) || e.shows.at(-1));
 const priceBadge = s => s.lowest_all_in_per_ticket_cents !== null ? badge('From ' + money(s.lowest_all_in_per_ticket_cents) + ' all-in') : badge('No tickets listed', 'grey');
 
 async function showExplore(r) {
@@ -614,9 +659,14 @@ async function showExplore(r) {
     return el('div', {}, ...[...groups].flatMap(([m, shows]) => [el('h3', {class: 'tr-month'}, m), el('div', {class: 'tr-grid'}, ...shows.map(card))]));
   };
   const render = query ? list => el('div', {class: 'tr-rows'}, ...list.map(row)) : grid;
+  // A search shows the teams, artists and venues of the events it found above them, those named by the words first.
+  const tops = query ? entitiesOf(found.shows).sort((x, y) => Number(named(y.name, query)) - Number(named(x.name, query)) || y.shows.length - x.shows.length || x.name.localeCompare(y.name)).slice(0, 6) : [];
+  const topCards = tops.length ? el('section', {'data-list': 'top', 'aria-label': 'In these results'}, el('h3', {class: 'tr-month'}, 'In these results'),
+    el('div', {class: 'tr-tops'}, ...tops.map(e => link(['explore', e.name], {class: 'tr-topcard', 'data-entity': e.kind}, entityPic(e),
+      el('span', {}, el('strong', {}, e.name), el('small', {}, e.kind + ' · ' + plural(e.shows.length, 'event'))))))) : '';
   const what = (KINDS.find(([k]) => k === kind)?.[1] || 'All events').replace('All events', 'Events') + (city ? ' in ' + city : '') + (month ? ' · ' + monthName(month) : '');
   draw(r, el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : kind || city || month ? what : 'Explore events'), bar,
-    el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
+    topCards, el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
     upcoming.length ? el('section', {'data-list': 'upcoming', 'aria-label': 'Upcoming events'}, more(upcoming, render))
       : empty('No upcoming events', query ? 'Nothing coming up matches “' + query + '”.' : kind || city || month ? 'No upcoming events match these filters.' : 'There are no upcoming events yet.'),
     past.length ? el('details', {class: 'tr-card', 'data-list': 'past'}, el('summary', {}, 'Past and cancelled events (' + past.length + ')'), more(past, render, {noun: 'past events'})) : '');
@@ -847,6 +897,70 @@ function alertForm(show, venue) {
     }});
 }
 const zoneLabel = () => parts({timeZoneName: 'long'}, Date.parse('2026-01-15T12:00:00Z')).timeZoneName.replace(/ Standard Time$/, ' time');
+
+// ---------- the Sell page, as StubHub's sell.stubhub.com ----------
+// #/sell: a hero with "Sell your tickets", how selling on Turnrow works (from the account's rules), a "Find your
+// event" search and the upcoming events of the fan's own tickets. #/sell/find[/<words>]: the "Find your event" dialog
+// over it, searching those events by title, team, artist or venue. Picking an event opens its sell steps.
+async function showSellStart(r) {
+  const finding = r.a === 'find', words = finding ? r.b : '';
+  const {tickets, version} = await call(T.wallet, {});
+  setVersion({version}, r);
+  const shows = new Map((await allShows()).shows.map(x => [x.show_id, x]));
+  const events = new Map();
+  for (const k of tickets) {
+    const show = shows.get(k.show_id);
+    if (!show || over(show)) continue;
+    const e = events.get(k.show_id) || {show, held: 0, listed: 0};
+    if (k.status === 'held') e.held++;
+    if (k.status === 'listed') e.listed++;
+    events.set(k.show_id, e);
+  }
+  const list = [...events.values()].sort((x, y) => Date.parse(startOf(x.show)) - Date.parse(startOf(y.show)));
+  const fee = account.fee_schedule.seller_fee_rate_bp / 100, rules = account.rules;
+  const stage = list[0]?.show || [...shows.values()][0];
+  const find = el('input', {type: 'search', name: 'find', placeholder: 'Search your events by title, team, artist or venue', 'aria-label': 'Find your event'});
+  const how = [['Set your price', fee + '% fee', 'Fixed, or ' + money(rules.match_lowest_undercut_cents) + ' under the lowest listing in your section, never above a city\'s cap. You keep the rest.'],
+    ['Transfer in time', rules.deliver_by_hours_after_sale + ' hours', 'Transfer the tickets within ' + rules.deliver_by_hours_after_sale + ' hours of a sale, and at the latest ' + rules.deliver_by_hours_before_start + ' hours before the start.'],
+    ['Get paid', rules.pays_on_hours_after_end + ' hours', 'Your payout goes to ' + (account.payout_method_label || 'your payout method') + ', ' + rules.pays_on_hours_after_end + ' hours after the event ends.']];
+  draw(r, el('section', {class: 'tr-hero', 'aria-label': 'Sell'}, el('div', {}, el('h2', {}, 'Sell your tickets to fans who want them'),
+      el('p', {}, 'List seats from your wallet in a few steps. Buyers pay all-in prices, and you are paid after the event.'),
+      link(['sell', 'find'], {class: 'tr-cta', 'data-action': 'find-event'}, 'Sell your tickets')),
+    stage ? venuePic({venue_id: stage.venue_id, name: stage.venue_name}) : ''),
+    el('section', {class: 'tr-how', 'aria-label': 'How selling works'}, ...how.map(([title, figure, text]) => el('div', {class: 'tr-howcard'}, el('b', {}, figure), el('strong', {}, title), el('p', {}, text)))),
+    el('form', {class: 'tr-findform', onsubmit: e => {e.preventDefault(); go('sell', 'find', find.value.trim());}}, el('h3', {}, 'Find your event'), find, el('button', {type: 'submit', 'data-action': 'find'}, 'Search')),
+    el('h3', {class: 'tr-month'}, 'Your upcoming events'),
+    list.length ? el('div', {class: 'tr-rows', 'data-list': 'sell'}, ...list.map(sellRow))
+      : empty('No tickets to sell', 'Tickets you import or buy on Turnrow appear here when their event is coming up.', link(['explore'], {}, 'Explore events')));
+  if (finding && r.ticket === ticket) findDialog(list, words);
+}
+function sellRow(e) {
+  return link(['sell', e.show.show_id], {class: 'tr-showrow', 'data-sell-show': e.show.show_id}, dateBlock(e.show), eventPic(e.show),
+    el('span', {}, el('strong', {}, e.show.title), el('small', {}, e.show.venue_name + ' · ' + e.show.city),
+      el('span', {class: 'tr-row'}, e.held ? badge(plural(e.held, 'ticket') + ' to sell', 'good') : badge('Nothing left to sell', 'grey'),
+        e.listed ? badge(plural(e.listed, 'ticket') + ' listed') : '', e.show.listing_open ? '' : badge('Resale closed', 'grey'))),
+    el('span', {class: 'tr-see', 'aria-hidden': 'true'}, 'Sell'));
+}
+// The "Find your event" dialog: the words' teams, artists and venues ("Top result"), then the matching events; with no
+// words, all the fan's upcoming events. It belongs to the address, so closing it goes back to #/sell.
+function findDialog(list, words) {
+  const q = el('input', {type: 'search', name: 'find', value: words, placeholder: 'Search your events', 'aria-label': 'Find your event'});
+  const matches = words ? list.filter(e => named([e.show.title, e.show.performer, e.show.venue_name].join(' '), words)) : list;
+  const top = words ? entitiesOf(matches.map(e => e.show)).filter(x => named(x.name, words)) : [];
+  const row = e => link(['sell', e.show.show_id], {class: 'tr-findrow', 'data-sell-show': e.show.show_id}, dateBlock(e.show),
+    el('span', {}, el('strong', {}, e.show.title), el('small', {}, (e.show.starts_at ? hourOf(e.show.starts_at) + ' · ' : '') + e.show.venue_name)),
+    e.held ? badge(plural(e.held, 'ticket') + ' to sell', 'good') : badge('Nothing left to sell', 'grey'));
+  dialog.replaceChildren(el('form', {class: 'tr-find', onsubmit: ev => {ev.preventDefault(); go('sell', 'find', q.value.trim());}},
+    el('div', {class: 'tr-spread'}, el('h2', {}, 'Find your event'), el('button', {type: 'button', class: 'tr-link', 'data-action': 'dialog-cancel', onclick: () => dialog.close()}, 'Close')),
+    q,
+    top.length ? el('section', {'aria-label': 'Top result'}, el('h3', {}, 'Top result'), ...top.map(x => link(['sell', 'find', x.name], {class: 'tr-findrow', 'data-entity': x.kind}, entityPic(x),
+      el('span', {}, el('strong', {}, x.name), el('small', {}, x.kind + ' · ' + plural(x.shows.length, 'of your events', 'of your events')))))) : '',
+    el('h3', {}, words ? 'Your events for “' + words + '”' : 'All your upcoming events'),
+    matches.length ? el('div', {class: 'tr-findlist'}, ...matches.map(row)) : el('p', {class: 'tr-sub'}, 'None of your upcoming events matches “' + words + '”.')));
+  dialog.dataset.route = 'find';
+  dialog.onclose = () => {delete dialog.dataset.route; const now = route(); if (now.view === 'sell' && now.a === 'find') go('sell');};
+  if (!dialog.open) dialog.showModal();
+}
 
 async function showSell(r) {
   const id = r.a;
@@ -1210,7 +1324,7 @@ async function loadSections() {
   for (const id of new Set(shows.map(x => x.venue_id))) for (const sec of (await call(T.venue, {venue_id: id})).venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
 }
 
-const VIEWS = {explore: showExplore, show: showEvent, sell: showSell, wallet: showWallet, listings: showListings, sales: showSales, payments: showPayments,
+const VIEWS = {explore: showExplore, show: showEvent, sell: r => r.a === '' || r.a === 'find' ? showSellStart(r) : showSell(r), wallet: showWallet, listings: showListings, sales: showSales, payments: showPayments,
   purchases: showPurchases, claims: showClaims, alerts: showAlerts, notices: showNotices};
 
 // ---------- refresh ----------
@@ -1224,6 +1338,8 @@ const draw = (r, ...nodes) => {if (r.ticket === ticket) main.replaceChildren(...
 async function refresh({keepStatus = false, scroll = false} = {}) {
   const mine = ++ticket, r = {...route(), ticket: mine};
   // Moving to another page shows its tab and a loading state at once, never the old page under the new tab.
+  // A dialog that belongs to an address (Find your event) closes when the address changes; the new page may reopen it.
+  if (dialog.open && dialog.dataset.route && location.hash !== root.dataset.rendered) {dialog.onclose = null; delete dialog.dataset.route; dialog.close();}
   if (location.hash !== root.dataset.rendered) {renderNav(r); main.replaceChildren(el('div', {class: 'tr-loading', 'aria-label': 'Loading'}, el('span'), el('span'), el('span')));}
   loading(true);
   try {
