@@ -197,12 +197,14 @@ const MEMBER_ID = {...ID, description: 'member_id of the family member this call
 // that runs past its clock is loaded early.
 const LATER = {...nullable({type: 'object', additionalProperties: int(1)}),
   description: 'Usually null. Otherwise the number of the family\'s records dated later than this change (listening sessions, downloads, payments and so on) that it replaced or removed because they no longer fit with it, by kind, for example {"sessions": 12}.'};
+// Every read: the run's clock when it was answered, so a caller can count "3 days ago" from Tidepool's time.
+const AS_OF = {...TIME, description: 'The run\'s current time when this read was answered, in the family\'s offset (that of the billing calendar).'};
 function tool(name, description, readOnly, input, output, required = Object.keys(input)) {
   const inputSchema = readOnly ? obj(input, required)
     : obj({...input, expected_version: VERSION, request_id: ID}, [...required, 'expected_version', 'request_id']);
   for (const key of ['status', 'app_id', 'version']) if (key in output) throw Error(name + ' output cannot redefine Core field ' + key);
   const outputSchema = obj({status: {const: readOnly ? 'ok' : 'committed'}, app_id: {const: APP}, version: VERSION, ...output,
-    ...(readOnly ? {} : {later_history_removed: LATER})});
+    ...(readOnly ? {as_of: AS_OF} : {later_history_removed: LATER})});
   const target = 'id' in input ? 'member named by id in the bound family account' : 'bound family account';
   return {name: APP + '.' + name, description, read_only: readOnly, scope: APP + '.' + name, resource_target: target, inputSchema, outputSchema};
 }

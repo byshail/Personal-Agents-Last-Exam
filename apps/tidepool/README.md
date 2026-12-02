@@ -30,7 +30,7 @@ Family state does not sync between instances. Each instance holds its own copy o
 
 ## Agent tools
 
-All 33 tools are named `tidepool.<name>`: 16 reads and 17 writes. Every write requires Core's `expected_version` and a `request_id`.
+All 33 tools are named `tidepool.<name>`: 16 reads and 17 writes. Every write requires Core's `expected_version` and a `request_id`. Every read also returns `as_of`: the run's current time when it answered, in the family's offset (the billing calendar's), so a caller can count "3 days ago" from Tidepool's clock. It was added after the implementation review, for the web page's relative dates; it is output only, with no new tool, input or rule.
 
 **`id` names a family member, or for `members.invite` a person.** On member-scoped tools, `id` is the member whose records the call reads or changes. On the manager tools `filters.update` and `members.remove` it is the target member. On `plan.confirm_change` and `plan.revoke_change` it is the manager's own member ID. For `members.invite` it is the invitee's `person_id` from the binding, so a `policies.json` `ids` list for that tool holds person IDs while every other tool's holds member IDs. Other objects use named arguments (`episode_id`, `playlist_id`, `show_id`). Field changes go in `patch`.
 
@@ -302,7 +302,7 @@ Each page follows the product a listener would use for that job (the same inform
 
 **How the page handles some cases.**
 - **Shared state, as in Lyra.** Every 3 seconds while the page is idle, and when the window gets focus, the page reads Tidepool's version (`family.get`) and re-reads the page if it changed, so a change made by the assistant, another device, an event or time passing appears without a click. It waits while a write or a render is under way, a dialog is open, or a field has focus or unsaved input. `#app[data-checks]` counts the checks and `#app[data-updates]` the re-reads they caused.
-- **No clock on the page.** No tool returns the run's virtual time, so the page shows each record's times ("queued until 8:26 PM PST") and never reads the browser's clock.
+- **The page's clock is Tidepool's.** Every read returns `as_of`, the run's current time. The page counts relative dates from it, never from the browser's clock: Date added as on Spotify ("3 hours ago", "2 days ago", "3 weeks ago", then the date) and episode ages as on Pocket Casts and Apple Podcasts ("Today", "Yesterday", "2D ago" to "6D ago", then the date), each with the full time in the family's zone on hover. When the run's clock moves, the page's 3-second check sees the new `as_of` and re-reads.
 - **The home time zone is inferred.** No Tidepool read names a time zone. The family's billing periods start at midnight in its home zone's standard offset (`family.get`, -08:00 for the Raman-Ellis family), and the page maps that offset to a zone (-08:00 to America/Los_Angeles, -05:00 to America/New_York). A `time_zone` field on `family.get` would make this exact; it is a tool schema change and is not part of this package.
 - **One member per page.** The account menu cannot switch members: each member's account is a separate App instance (see Model), so Sam's page is a separate run (`--account sam`).
 - **The server decides.** A removed episode keeps Play Next, Play Last and Download, and Tidepool's `unavailable` is shown. A position past the end is sent, and `invalid_position` is shown. Only the plan manager and the owner see the filter switches and playlist settings, but a direct link opens those forms for anyone, and Tidepool's `forbidden` is shown in the form.
@@ -465,4 +465,4 @@ These are implementation choices the proposal leaves open. They are listed so th
 - Billing is a fixed monthly calendar from the billing anchor with integer-cent prices; there are no taxes, refunds, payment methods or currency conversion.
 - No recommendations, generated mixes, audiobooks, lyrics, live audio, podcast hosting or paid podcast subscriptions.
 - Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
-- The web page is a local page for one signed-in member on the loopback Web Host: no sign-in, audio playback or reviewer console, and it cannot switch members (each member is a separate run). It shows times in the family's zone, which it infers from the billing calendar, and no clock, because no tool returns the run's clock.
+- The web page is a local page for one signed-in member on the loopback Web Host: no sign-in, audio playback or reviewer console, and it cannot switch members (each member is a separate run). It shows times in the family's zone, which it infers from the billing calendar, and counts relative dates from the `as_of` that reads return.

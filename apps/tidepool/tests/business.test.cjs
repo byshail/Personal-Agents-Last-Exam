@@ -710,7 +710,9 @@ test('a seed loaded before its latest record shows only what existed at the cloc
   const notices = f.call('tidepool.notifications.list', {id, limit: 200}).notifications;
   assert.deepEqual(notices.map(n => n.notice_id).sort(), solo.notifications.filter(n => Date.parse(n.created_at) <= now).map(n => n.notice_id).sort());
   assert.ok(notices.every(n => n.kind === 'episode_published'), 'the declined-payment notice is later');
-  assert.deepEqual(f.call('tidepool.upnext.get', {id}), {list_version: 1, updated_at: null, total_remaining_s: 0, entries: []});
+  const {as_of: upnextAsOf, ...upnext} = f.call('tidepool.upnext.get', {id});
+  assert.deepEqual(upnext, {list_version: 1, updated_at: null, total_remaining_s: 0, entries: []});
+  assert.equal(Date.parse(upnextAsOf), now);
   const sessions = f.call('tidepool.history.list', {id}).sessions;
   assert.equal(sessions.length, shown(solo.sessions.map(s => s.ended_at)).length);
   assert.ok(f.call('tidepool.progress.get', {id}).progress.every(p => Date.parse(p.updated_at) <= now));
@@ -1395,4 +1397,20 @@ test('every album, show, artist and family member in each delivered dataset has 
   // The committed files are the generator's output, byte for byte.
   for (const [f, body] of files) assert.equal(fs.readFileSync(path.join(root, 'gui/public/img', f), 'utf8'), body, f);
   assert.deepEqual(fs.readdirSync(path.join(root, 'gui/public/img'), {recursive: true}).filter(f => fs.statSync(path.join(root, 'gui/public/img', f)).isFile()).map(f => f.split(path.sep).join('/')).sort(), [...files.keys()].sort());
+});
+
+test('every read returns as_of, the run\'s clock in the family\'s offset, and it follows the clock when it moves', () => {
+  const f = fixture(), clock = require('../fixtures/clock.json').initial_time;
+  const reads = [['tidepool.family.get', {}], ['tidepool.catalog.search', {query: 'harbor'}], ['tidepool.playlists.list', {id: 'mem-priya'}], ['tidepool.notifications.list', {id: 'mem-priya'}],
+    ['tidepool.shows.get_episodes', {show_id: 'show-fieldnotes'}], ['tidepool.history.list', {id: 'mem-priya', limit: 1}]];
+  for (const [name, args] of reads) assert.equal(f.call(name, args).as_of, clock, name);
+  f.advance('2026-11-26T09:30:00-08:00');
+  assert.equal(f.call('tidepool.family.get', {}).as_of, '2026-11-26T09:30:00-08:00');
+  // A summer clock is the same instant, written in the billing calendar's offset.
+  f.advance('2027-07-01T12:00:00-07:00');
+  const asOf = f.call('tidepool.upnext.get', {id: 'mem-priya'}).as_of;
+  assert.equal(asOf, '2027-07-01T11:00:00-08:00');
+  assert.equal(Date.parse(asOf), Date.parse('2027-07-01T12:00:00-07:00'));
+  // Writes are unchanged: their receipts carry no as_of.
+  assert.ok(!('as_of' in f.call('tidepool.library.save', {id: 'mem-priya', item_type: 'album', item_id: 'alb-kestrel-1'})));
 });

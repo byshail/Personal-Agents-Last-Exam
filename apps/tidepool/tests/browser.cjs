@@ -1178,6 +1178,59 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Removed from Up Next; ' + (await queue(gr)).length + ' episodes left';
     });
 
+    // Relative dates count from Tidepool's clock (as_of), worked out here independently in the family's zone; then the run's
+    // clock moves through Infra and the open page follows by itself.
+    const FAMILY_ZONE = 'America/Los_Angeles';
+    const ymd = iso => new Intl.DateTimeFormat('en-CA', {timeZone: FAMILY_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(iso));
+    const dayDiff = (from, to) => Math.round((Date.parse(ymd(to)) - Date.parse(ymd(from))) / 864e5);
+    const n_ = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's') + ' ago';
+    const DATE_ONLY = /^[A-Z][a-z]{2} \d{1,2}(, \d{4})?$/;
+    function expected(kind, iso, asOf) {
+      const ms = Date.parse(asOf) - Date.parse(iso), d = dayDiff(iso, asOf);
+      if (ms < 0) return DATE_ONLY;
+      if (kind === 'added') return ms < 6e4 ? 'Just now' : ms < 36e5 ? n_(Math.floor(ms / 6e4), 'minute') : ms < 864e5 ? n_(Math.floor(ms / 36e5), 'hour')
+        : d < 7 ? n_(d, 'day') : d < 28 ? n_(Math.floor(d / 7), 'week') : DATE_ONLY;
+      return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? d + 'D ago' : DATE_ONLY;
+    }
+    const RELATIVE_PAGES = ['#/playlist/pl-road-trip-ideas', '#/saved', '#/show/show-fieldnotes', '#/upnext', '#/notifications/episodes'];
+    async function relativeLabels(p) {
+      const asOf = (await gr.agent.call('tidepool.family.get')).as_of, wrong = [];
+      let relative = 0, all = 0;
+      const labels = await p.evaluate(() => [...document.querySelectorAll('#page td.date time, #page .date time, #page .q-when time')]
+        .map(x => ({kind: x.closest('td.date') ? 'added' : 'age', iso: x.getAttribute('datetime'), text: x.textContent.trim(), title: x.title})));
+      for (const l of labels) {
+        const want = expected(l.kind, l.iso, asOf); all++;
+        if (!(want instanceof RegExp)) relative++;
+        if (want instanceof RegExp ? !want.test(l.text) : l.text !== want) wrong.push(l.text + ' (expected ' + want + ' for ' + l.iso + ')');
+        if (!/ (PST|PDT)$/.test(l.title)) wrong.push('no full time on hover for ' + l.text);
+      }
+      return {asOf, wrong, relative, all, texts: labels.map(l => l.text)};
+    }
+    await step(pageG, 'Open a playlist, Saved tracks, a show, Up Next and New episodes, and read each date.', 'Recent dates read as on Spotify ("2 days ago") and on Pocket Casts ("Yesterday", "2D ago"), counted from Tidepool\'s clock; older ones are dates; each shows the full time on hover.', async () => {
+      const found = [];
+      let relative = 0;
+      for (const hash of RELATIVE_PAGES) {
+        await direct(pageG, hash);
+        const r = await relativeLabels(pageG);
+        check('Relative dates on ' + hash + ' follow Tidepool\'s clock (' + r.wrong.slice(0, 3).join('; ') + ')', r.wrong.length === 0 && r.all > 0);
+        relative += r.relative; found.push(hash + ': ' + r.texts.slice(0, 3).join(', '));
+      }
+      check('Some dates on these pages are relative (' + relative + ')', relative > 0);
+      return relative + ' relative dates; ' + found.join(' | ');
+    });
+    await step(pageG, 'With the show page open, Infra moves the run\'s clock forward three days; nobody touches the page.', 'Within a few seconds the page re-reads by itself and every date counts from the new time.', async () => {
+      await direct(pageG, '#/show/show-fieldnotes');
+      const before = await relativeLabels(pageG), updates0 = Number(await pageG.getAttribute('#app', 'data-updates') || 0);
+      const to = new Date(Date.parse(before.asOf) + 3 * 864e5).toISOString().replace('.000Z', 'Z');
+      const r = await gr.advance(to);
+      check('Infra moves the clock', r.status === 'committed' || r.status === 'ok' || r.status === 'ready');
+      await pageG.waitForFunction(n => Number(document.querySelector('#app').dataset.updates || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', updates0, {timeout: 15000});
+      const after = await relativeLabels(pageG);
+      check('After the clock moves, every date on the open page counts from the new as_of (' + after.wrong.slice(0, 3).join('; ') + ')', after.wrong.length === 0 && Date.parse(after.asOf) === Date.parse(to));
+      check('The dates on the page changed with the clock', JSON.stringify(after.texts) !== JSON.stringify(before.texts));
+      return 'as_of ' + before.asOf + ' -> ' + after.asOf + '; first dates ' + before.texts.slice(0, 3).join(', ') + ' -> ' + after.texts.slice(0, 3).join(', ');
+    });
+
     // ================= M: small screen (run A) =================
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);

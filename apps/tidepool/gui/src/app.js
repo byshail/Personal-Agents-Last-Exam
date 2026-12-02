@@ -408,6 +408,22 @@ function when(iso, {year = true, date = true, time = true} = {}) {
 }
 const plainDate = ymd => {const [y, m, d] = ymd.split('-').map(Number); return MONTHS[m - 1] + ' ' + d + ', ' + y;};
 const timeEl = (iso, opts) => el('time', {datetime: iso}, when(iso, opts));
+// Relative dates count from Tidepool's clock, the as_of every read returns, never the browser's; each one shows the
+// full time in the family's zone on hover.
+let asOf = null;
+const daysBetween = (from, to) => { const a = dayKey(from), b = dayKey(to); return a && b ? Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5) : null; };
+// Spotify's "Date added": "5 minutes ago", "3 hours ago", "2 days ago", "3 weeks ago", then the date.
+function addedAgo(iso) {
+  const ms = asOf ? Date.parse(asOf) - Date.parse(iso) : NaN, d = asOf ? daysBetween(iso, asOf) : null;
+  const text = !(ms >= 0) ? when(iso, {time: false}) : ms < 60000 ? 'Just now' : ms < 3600000 ? plural(Math.floor(ms / 60000), 'minute') + ' ago'
+    : ms < 86400000 ? plural(Math.floor(ms / 3600000), 'hour') + ' ago' : d < 7 ? plural(d, 'day') + ' ago' : d < 28 ? plural(Math.floor(d / 7), 'week') + ' ago' : when(iso, {time: false});
+  return el('time', {datetime: iso, title: when(iso)}, text);
+}
+// Pocket Casts' and Apple Podcasts' episode ages: Today, Yesterday, 2D ago to 6D ago, then the date.
+function episodeAge(iso, {year = true} = {}) {
+  const d = asOf && Date.parse(iso) <= Date.parse(asOf) ? daysBetween(iso, asOf) : null;
+  return el('time', {datetime: iso, title: when(iso)}, d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d > 1 && d < 7 ? d + 'D ago' : when(iso, {time: false, year}));
+}
 // The calendar day of a time in the family's zone, as a key and as a heading.
 const dayKey = iso => {const p = parts(iso); return p ? p.y + '-' + String(p.mo).padStart(2, '0') + '-' + String(p.d).padStart(2, '0') : '';};
 function dayTitle(iso) { const p = parts(iso); return p ? p.dow + ', ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso; }
@@ -899,7 +915,7 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
         removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null)))),
     album ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
     by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
-    added ? el('td', {class: 'date'}, timeEl(t.added_at || t.saved_at, {time: false})) : null,
+    added ? el('td', {class: 'date'}, addedAgo(t.added_at || t.saved_at)) : null,
     el('td', {class: 'dur'}, mmss(t.duration_s ?? a.duration_s)),
     el('td', {class: 'act'}, el('button', {type: 'button', class: 'menu-btn', 'data-track-menu': t.track_id, 'aria-label': 'More options for ' + t.title,
       onclick: () => trackMenu({...a, ...t, album_id: a.album_id, artist_id: a.artist_id}, {playlist})}, '⋯')));
@@ -969,7 +985,7 @@ async function showSearch(r) {
       cover(s.show_id, s.title, 'show'), el('strong', {}, s.title), el('small', {}, s.publisher + (s.following ? ' · Following' : '')))))) : null,
     eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep with-art', 'data-episode-id': e.episode_id},
       cover(e.show_id, e.show_title, 'show', 'mid'),
-      el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
+      el('div', {}, el('span', {class: 'date'}, episodeAge(e.published_at), ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
         el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null);
 }
 
@@ -1179,7 +1195,7 @@ async function removeDownload(d, devices) {
 function episodeRow(e, ctx) {
   const mine = ctx.dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed'), pos = queueIds(ctx.q).indexOf(e.episode_id);
   return el('div', {class: 'ep' + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
-    el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (e.number ? ' · Episode ' + e.number : '')),
+    el('div', {}, el('span', {class: 'date'}, episodeAge(e.published_at), e.number ? ' · Episode ' + e.number : ''),
       // A queued episode carries Pocket Casts' queued marker before its title.
       el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes'}, e.notes) : null,
       el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, ...progressText(e.progress, e.duration_s),
@@ -1251,7 +1267,7 @@ async function showEpisode(r) {
   const who = p?.updated_at ? (p.set_by === 'agent' ? 'Set in Tidepool ' + when(p.updated_at) + (p.replaced ? '; it replaced ' + replacedText(p.replaced) : '') + '.'
     : 'From your listening, ' + when(p.updated_at) + '.') : 'You haven’t listened to this episode.';
   paint(el('div', {class: 'hero', 'data-hue': String(hue(e.show_id) % 6), 'data-episode-id': id}, cover(e.show_id, e.show_title, 'show', 'big'),
-    el('div', {}, el('span', {class: 'date'}, el('time', {datetime: e.published_at, title: when(e.published_at)}, when(e.published_at, {time: false})), e.number ? ' · Episode ' + e.number : ''),
+    el('div', {}, el('span', {class: 'date'}, episodeAge(e.published_at), e.number ? ' · Episode ' + e.number : ''),
       el('h2', {class: e.title.length > 18 ? 'long' : ''}, e.title),
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
@@ -1306,7 +1322,7 @@ async function showUpnext() {
           el('span', {class: 'muted', 'data-done-after': run}, (e.state === 'unplayed' ? '' : '· ') + 'done after ' + mmss(run) + ' at 1×'),
           e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
           ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
-      el('span', {class: 'q-when'}, it.published_at ? when(it.published_at, {time: false, year: false}) : ''),
+      el('span', {class: 'q-when'}, it.published_at ? episodeAge(it.published_at, {year: false}) : ''),
       el('span', {class: 'q-when'}, e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s)),
       el('div', {class: 'acts'},
         el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
@@ -1463,7 +1479,7 @@ async function showNotifications(r) {
         cover(e.show_id, e.show_title, 'show'),
         el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)),
           el('small', {}, queued.includes(e.episode_id) ? el('span', {class: 'queued-mark', 'aria-label': 'In Up Next'}, '▸≡') : null, e.show_title)),
-        el('span', {class: 'q-when'}, when(e.published_at, {time: false, year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
+        el('span', {class: 'q-when'}, episodeAge(e.published_at, {year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
     el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1],
       all.length ? el('span', {class: 'muted', 'data-shown': shown.length + '/' + all.length}, (shown.length < all.length ? 'Showing ' + shown.length + ' of ' : '') + plural(all.length, 'notification') + ', newest first') : null),
       shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications'),
@@ -1657,7 +1673,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
-    fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; homeZone = zoneFrom(f.billing?.period_start);
+    fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; asOf = f.as_of; homeZone = zoneFrom(f.billing?.period_start);
     const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
     if (mine !== ticket) return;
     side = {playlists: p.playlists, library: l.items, follows: fo.follows};
@@ -1682,8 +1698,8 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
   finally { if (mine === ticket) { refreshing = false; loading(false); } }
 }
 // Shared state, as in Lyra: every 3 seconds while the page is idle, and when the window gets focus, the page reads
-// Tidepool's version and re-reads the page if something changed elsewhere (the assistant, another device, an event,
-// time passing). It waits while a write or a render is under way, a dialog is open, or a field has focus or unsaved
+// Tidepool's version and clock and re-reads the page if something changed elsewhere (the assistant, another device,
+// an event) or the clock moved. It waits while a write or a render is under way, a dialog is open, or a field has focus or unsaved
 // input, so it never undoes what someone is doing. data-checks counts the checks.
 let checks = 0;
 function idle() {
@@ -1695,9 +1711,10 @@ function idle() {
 async function check() {
   if (!idle()) return;
   try {
-    const {version} = await call(T.family);
+    const {version, as_of} = await call(T.family);
     root.dataset.checks = String(++checks);
-    if ((lost || JSON.stringify(version) !== JSON.stringify(pageVersion)) && idle()) await refresh({keepStatus: true, quiet: true});
+    // Re-read after a change made elsewhere, or after the run's clock moved (relative dates and what is out depend on it).
+    if ((lost || JSON.stringify(version) !== JSON.stringify(pageVersion) || as_of !== asOf) && idle()) await refresh({keepStatus: true, quiet: true});
   } catch { /* the next check, or the next action, reports a lost connection */ }
 }
 setInterval(check, 3000);

@@ -399,6 +399,11 @@
             ]
           },
           "maxItems": 50
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -406,7 +411,8 @@
         "app_id",
         "version",
         "total",
-        "results"
+        "results",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -1014,13 +1020,19 @@
               "additionalProperties": false
             }
           ]
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "item"
+        "item",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -1236,6 +1248,11 @@
             "additionalProperties": false
           },
           "maxItems": 200
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -1244,7 +1261,8 @@
         "version",
         "show",
         "total",
-        "episodes"
+        "episodes",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -1860,6 +1878,11 @@
             "additionalProperties": false
           },
           "maxItems": 200
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -1873,7 +1896,8 @@
         "billing",
         "slots",
         "members",
-        "invitations"
+        "invitations",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -2036,6 +2060,11 @@
             "additionalProperties": false
           },
           "maxItems": 200
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -2043,7 +2072,8 @@
         "app_id",
         "version",
         "members",
-        "invitations"
+        "invitations",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -2168,13 +2198,19 @@
             "additionalProperties": false
           },
           "maxItems": 50
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "devices"
+        "devices",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -2364,6 +2400,11 @@
             "additionalProperties": false
           },
           "maxItems": 200
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -2371,7 +2412,8 @@
         "app_id",
         "version",
         "total",
-        "sessions"
+        "sessions",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -2551,13 +2593,19 @@
             "additionalProperties": false
           },
           "maxItems": 5000
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "progress"
+        "progress",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -2672,13 +2720,19 @@
             "additionalProperties": false
           },
           "maxItems": 1000
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "follows"
+        "follows",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -2845,6 +2899,11 @@
             "additionalProperties": false
           },
           "maxItems": 100
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -2854,7 +2913,8 @@
         "list_version",
         "updated_at",
         "total_remaining_s",
-        "entries"
+        "entries",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -3085,6 +3145,11 @@
             "additionalProperties": false
           },
           "maxItems": 50
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
@@ -3092,7 +3157,8 @@
         "app_id",
         "version",
         "downloads",
-        "devices"
+        "devices",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -3210,13 +3276,19 @@
             "additionalProperties": false
           },
           "maxItems": 5000
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "items"
+        "items",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -3347,13 +3419,19 @@
             "additionalProperties": false
           },
           "maxItems": 500
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "playlists"
+        "playlists",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -3573,13 +3651,19 @@
             "tracks"
           ],
           "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "playlist"
+        "playlist",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -3689,13 +3773,19 @@
             "additionalProperties": false
           },
           "maxItems": 200
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "notifications"
+        "notifications",
+        "as_of"
       ],
       "additionalProperties": false
     }
@@ -3931,13 +4021,19 @@
             "next_invoice"
           ],
           "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The run's current time when this read was answered, in the family's offset (that of the billing calendar)."
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "quote"
+        "quote",
+        "as_of"
       ],
       "additionalProperties": false
     }

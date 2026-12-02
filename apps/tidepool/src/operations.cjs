@@ -396,7 +396,9 @@ function handleTool(ctx, data, name, args) {
   if (READS.has(op)) {
     const seen = cutoff.view(data, now).data;
     signedIn(seen, data.account_id, now);
-    return {data, result: read(ctx, a.settle(seen, now), op, args, now)};
+    // as_of: the run's clock, so a page can say "3 days ago" without its own clock; in the family's offset (the
+    // billing calendar's), like the other times a read returns.
+    return {data, result: {...read(ctx, a.settle(seen, now), op, args, now), as_of: inOffsetOf(now, data.billing.anchor)}};
   }
   const out = cutoff.commit(ctx, data, now, view => {
     signedIn(view, data.account_id, now);

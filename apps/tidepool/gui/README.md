@@ -13,6 +13,7 @@ Every record comes from Tidepool's Agent tools through the Host; the page never 
 
 **Times, IDs and covers.**
 - Every time is shown in the family's home zone with its abbreviation ("Nov 22, 2026, 8:01 AM PST"). No read names a zone, so the page takes it from the offset of `family.get`'s billing period, which starts at midnight in the home zone's standard offset. Raw times and dates inside Tidepool's notice and refusal texts are rewritten the same way.
+- Relative dates count from Tidepool's clock, the `as_of` every read returns, never from the browser's: Date added as on Spotify ("3 hours ago", "2 days ago", "3 weeks ago", then the date) and episode ages as on Pocket Casts and Apple Podcasts ("Today", "Yesterday", "2D ago", then the date), with the full time on hover. The 3-second check also re-reads when `as_of` moves.
 - No record ID reaches the page's text, labels, placeholders, inputs or tooltips; a refusal whose wording names one is shown in the page's own words. The invite form lists people by name (`members.list`).
 - **Pictures** are image files in `public/img/`, served by the Host from `pale.web.root` (`gui/public`) and shown as `<img>` with alt text from the record:
   - a cover for every album and show;
