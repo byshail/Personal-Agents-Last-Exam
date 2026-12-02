@@ -21,6 +21,8 @@ const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kinodex-web'));
 // --port-base N starts the Hosts on N, N+1, … instead of free ports chosen by the system.
 const portIndex = process.argv.indexOf('--port-base'), PORT_BASE = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
+// --channel chrome runs installed Google Chrome instead of Playwright's Chromium (installed Chrome asks for an icon).
+const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const json = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const data = file => json('data/evaluation/' + file);
 const SCENARIO = json('examples/scenario.json');
@@ -57,7 +59,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, ...(CHANNEL ? {channel: CHANNEL} : {})});
   const report = {
     schema: 'kinodex.browser-acceptance.v1', app_id: 'kinodex', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
@@ -76,7 +78,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // alert-5, corr-4, notice-7). Prefixes that also start English words (co-star, de-aged) need a digit.
   const ID_PATTERN = /\b(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-[a-z0-9][a-z0-9-]*\b|\b(?:co|de|al|of|diary|list|alert|corr|notice)-\d[a-z0-9-]*\b|\bkinodex-[a-z]+\b/g;
   const ZONES = {'America/Los_Angeles': /^(PST|PDT)$/, 'Europe/London': /^(GMT|BST)$/};
-  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: []};
+  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], empty_values: []};
+  // A value the page failed to fill: "null", "undefined", "NaN" or "[object Object]" where text belongs.
+  const EMPTY_VALUE = /\b(?:null|undefined|NaN)\b|\[object Object\]/g;
   async function readable(page) {
     return page.evaluate(() => document.body.innerText + '\n' + [...document.images].map(x => x.alt).join('\n') + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
       ['checkbox', 'radio', 'hidden'].includes(x.type) || x.tagName === 'SELECT' ? '' : x.value, x.placeholder, x.getAttribute('title'), x.getAttribute('aria-label'),
@@ -86,6 +90,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const body = await readable(page), zone = page.zone || 'America/Los_Angeles';
     report.text_scan.pages++;
     for (const m of body.match(ID_PATTERN) || []) report.text_scan.ids.push(where + ': ' + m);
+    for (const m of body.match(EMPTY_VALUE) || []) report.text_scan.empty_values.push(where + ': ' + m);
     for (const m of body.match(/\bUTC\b|\d{2}:\d{2}(?::\d{2})?Z\b/g) || []) report.text_scan.utc.push(where + ': ' + m);
     for (const m of body.matchAll(/\b\d{1,2}:\d{2} (?:AM|PM)(?: ([A-Z]{2,4}[+-]?\d*))?/g)) if (!ZONES[zone].test(m[1] || '')) report.text_scan.unzoned.push(where + ': ' + m[0]);
   }
@@ -97,10 +102,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // expected failures are recorded with their handling; the recovery is the sequence's next step).
     const shown = await page.evaluate(() => {
       const s = document.querySelector('#status'), box = [...document.querySelectorAll('#page [data-code]')].find(x => x.textContent.trim());
-      return s?.dataset.error === 'true' ? {code: s.dataset.code, message: s.textContent.trim()} : box ? {code: box.dataset.code, message: box.textContent.trim()} : null;
+      const seen = e => { const r = e.getBoundingClientRect(); return r.height >= 12 && r.width >= 40; };
+      return s?.dataset.error === 'true' ? {code: s.dataset.code, message: s.textContent.trim(), visible: seen(s)} : box ? {code: box.dataset.code, message: box.textContent.trim(), visible: seen(box)} : null;
     });
     const key = shown && shown.code + '|' + shown.message;
-    if (shown && key !== page.lastFailure) report.expected_failures.push({sequence: seq.id, step: n, provoked: action, code: shown.code, message: shown.message});
+    if (shown && key !== page.lastFailure) report.expected_failures.push({sequence: seq.id, step: n, provoked: action, code: shown.code, message: shown.message, visible: shown.visible});
     page.lastFailure = key;
     if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
@@ -112,13 +118,69 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const agent = new Client('kinodex', 'agent', run, h.stateDir, 'kinodex-browser-independent-agent', {registry: h.registry});
     const infra = new Client('kinodex', 'infra', run, h.stateDir, 'kinodex-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
-    report.runs[run] = {account: opts.account || 'dana', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir), live_updates: run === 'browser-kinodex-part4' ? 'on' : 'paused'};
+    // The test's own MCP calls wait out Core's lock (the page may be writing): up to 5 tries, 0.2 s apart and longer.
+    for (const c of [agent, infra]) {
+      const once = c.call.bind(c);
+      c.call = async (name, args) => {
+        for (let i = 0; ; i++) {
+          try { return await once(name, args); }
+          catch (e) { if (i >= 4 || !/App is locked/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 200 * (i + 1))); }
+        }
+      };
+    }
+    report.runs[run] = {account: opts.account || 'dana', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir), live_updates: run === 'browser-kinodex-part4' ? 'on, except in the P1 address sweep' : 'paused'};
     const version = async () => (await agent.call('kinodex.account.get')).version;
     let n = 0;
     return {...h, agent, infra, version,
       apply: async e => infra.call('env.apply_event', {expected_version: await version(), event: e}),
       advance: async to => infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
       write: async (name, args) => agent.call(name, {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
+  }
+  // Every page's console, failed requests and /api calls, with the body of each failed one. A failed request is
+  // expected only when classify() can say why: the test provoked it, or it is Core's lock or the Host's timeout and
+  // the page asked the same call again and that call succeeded. Each console line "Failed to load resource: … 4xx"
+  // stands for one failed request and is expected only as far as its failed requests are.
+  const RECOVERABLE = /App is locked|timed out/i;
+  function watch(page, run, toReport) {
+    page.expected = []; page.provoked = {}; page.calls = []; page.consoleFails = []; page.others = []; page.failedRequests = [];
+    page.on('console', m => {
+      if (!['error', 'warning'].includes(m.type())) return;
+      const e = {run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))};
+      if (/Failed to load resource: the server responded with a status of 4\d\d/.test(e.text)) { e.expected = null; page.consoleFails.push(e); } else page.others.push(e);
+      if (toReport) report.console.push(e);
+    });
+    page.on('pageerror', e => { const x = {run, type: 'pageerror', text: e.message, expected: false}; page.others.push(x); if (toReport) report.console.push(x); });
+    // a picture request the page itself cancels by reloading or leaving (net::ERR_ABORTED) is not a failure
+    page.on('requestfailed', r => { const t = r.failure()?.errorText || ''; if (t !== 'net::ERR_ABORTED') page.failedRequests.push({run, path: new URL(r.url()).pathname, error: t, expected: page.expected.some(x => x.test(t))}); });
+    page.on('response', async r => {
+      const u = new URL(r.url());
+      if (!u.pathname.startsWith('/api/') && r.status() < 400) return;
+      let req = {};
+      try { req = JSON.parse(r.request().postData() || '{}'); } catch { /* not JSON */ }
+      const rec = {run, path: u.pathname, name: req.name || null, key: (req.name || u.pathname) + ' ' + JSON.stringify(req.arguments || {}), status: r.status()};
+      page.calls.push(rec);
+      if (r.status() >= 400) { rec.error = (await r.json().catch(() => ({}))).error || null; if (toReport) report.http_errors.push(rec); }
+    });
+  }
+  // Classifies a page's failed requests and returns what is unexpected.
+  function classify(page) {
+    const bad = [], ok = {};
+    page.calls.forEach((c, i) => {
+      if (c.status < 400 || c.classified) return;
+      const again = page.calls.slice(i + 1).some(x => x.key === c.key && x.status < 400);
+      if (page.provoked[c.status] > 0) { page.provoked[c.status]--; c.classified = 'provoked by the test'; }
+      else if (c.status === 400 && RECOVERABLE.test(c.error || '') && again) { c.classified = /locked/i.test(c.error) ? 'Core lock, asked again and recovered' : 'Host timeout, asked again and recovered'; }
+      else { c.classified = 'unexpected'; bad.push('HTTP ' + c.status + ' ' + (c.name || c.path) + ': ' + (c.error || '')); return; }
+      ok[c.status] = (ok[c.status] || 0) + 1;
+    });
+    for (const e of page.consoleFails) {
+      if (e.expected !== null) continue;
+      const st = (e.text.match(/status of (4\d\d)/) || [])[1];
+      e.expected = ok[st] > 0; if (e.expected) ok[st]--; else bad.push(e.type + ': ' + e.text);
+    }
+    for (const e of page.others) if (!e.expected) bad.push(e.type + ': ' + e.text);
+    for (const f of page.failedRequests) if (!f.expected) bad.push('failed: ' + f.path + ' ' + f.error);
+    return bad;
   }
   // Live updates (the page re-reads every 3 s) are paused in the runs whose steps race an outside write against a
   // click; the part-4 run keeps them on and checks them.
@@ -127,11 +189,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     if (!live) await context.addInitScript(() => sessionStorage.setItem('kinodex-live', 'off'));
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
-    page.expected = [];
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
-    // The Host's reason for any HTTP error, so a failure can be read from the report.
-    page.on('response', async r => { if (r.status() >= 400 && new URL(r.url()).pathname.startsWith('/api/')) report.http_errors.push({run: h.run, status: r.status(), error: (await r.json().catch(() => ({}))).error || null}); });
+    watch(page, h.run, true);
     pages.push(page);
     page.zone = h.account === 'ines' ? 'Europe/London' : 'America/Los_Angeles';
     await page.goto(h.accessUrl);
@@ -526,7 +584,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     sequence('w8', 'Suggest an edit: Salt Year\'s runtime', REF.corrections);
     await step(page, 'On Salt Year, click "Suggest an edit", choose "Runtime of a version", pick "Extended · 142 min", enter 142 and evidence. Submit.', 'Refused in plain words: that is already the current value; nothing stored.', async () => {
       await route(page, '#/title/' + SALT);
-      await click(page, '[data-action=suggest-edit]'); await click(page, '.chip[data-field=runtime]');
+      await click(page, '[data-action=suggest-edit]'); await click(page, 'a[data-field=runtime]');
       await page.selectOption('select[name=target]', 'ed-salt-year-extended');
       await page.fill('input[name=proposed]', '142'); await page.fill('textarea[name=evidence]', 'The airline\'s in-flight guide lists Salt Year at 142 minutes.');
       await page.click('[data-action=submit-correction]'); await refused(page, 'no_change');
@@ -831,7 +889,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       if (body.name === 'kinodex.diary.log' && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
       return r.continue();
     });
-    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    page.expected.push(/ERR_CONNECTION_RESET/);   // the reply this sequence drops on purpose
     const pocket = (await entriesOn(a.agent, 'tt-pocket-comets')).length;
     await step(page, 'Log Pocket Comets S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it.', 'The page reports the dropped connection and that a retry cannot apply it twice.', async () => {
       await route(page, '#/log/tt-pocket-comets/ep-pocket-comets-s1e6');
@@ -882,7 +940,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     sequence('s4', 'Read-only account (scenario profile)', null);
     const d = await host('browser-kinodex-read-only', {profile: 'scenario'});
     const pageD = await open(d);
-    const writeControls = '[data-write], form[data-log-form], form[data-list-form], [data-edit-form], [data-alert-form], [data-amend-form], [data-services-form] button, [data-action=log], [data-action=suggest-edit], [data-action=edit-order], [data-action=new-list], [data-action=edit-entry], [data-action=edit-list], [data-action=log-episode], [data-action=edit-alert], [data-action=notify], [data-action=set-services], .chip[data-field]';
+    const writeControls = '[data-write], form[data-log-form], form[data-list-form], [data-edit-form], [data-alert-form], [data-amend-form], [data-services-form] button, [data-action=log], [data-action=suggest-edit], [data-action=edit-order], [data-action=new-list], [data-action=edit-entry], [data-action=edit-list], [data-action=log-episode], [data-action=edit-alert], [data-action=notify], [data-action=set-services], a[data-field]';
     await step(pageD, 'Open Lantern Hill in a run whose policy allows reads only.', 'The title page with a read-only note and no watchlist, log, list, alert or edit controls.', async () => {
       await route(pageD, '#/title/' + LH);
       const tools = await pageD.evaluate(() => fetch('/api/tools').then(r => r.json()).then(x => x.tools.map(t => t.name)));
@@ -905,7 +963,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageD, '#/log/' + LH);
       return await text(pageD, '#page');
     });
-    pageD.expected.push(/status of 403 \(Forbidden\)/);
+    pageD.provoked[403] = (pageD.provoked[403] || 0) + 1;   // the forbidden write this step sends on purpose
     await step(pageD, 'Send a diary log directly to the Host from the page.', 'The Host refuses it; nothing is logged.', async () => {
       const n = (await d.agent.call('kinodex.diary.list', {limit: 500})).total;
       const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'kinodex.diary.log', arguments: {title_id: 'tt-lantern-hill', watched_on: '2026-11-30', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
@@ -985,18 +1043,17 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       '#/title/' + HL + '/episodes/1', '#/title/' + SALT + '/edit/runtime', '#/watch', '#/watch/~wl:0,leaving:1', '#/watchlist', '#/watchlist/~sort:name', '#/watchlist/edit', '#/diary', '#/diary/2025',
       '#/entry/' + seedG.diary[0].entry_id, '#/log/' + LH, '#/reviews', '#/reviews/public/~n:100', '#/lists', '#/list/ls-02', '#/list/ls-02/edit', '#/alerts', '#/corrections', '#/notices', '#/account'];
     // A tab that records console messages, page errors and every failed request or HTTP error.
+    // P1 checks addresses and navigation, so its tabs, and the page behind them, do not re-read every 3 s (L1 checks that).
     async function tab() {
       const t = await pageG.context().newPage();
+      await t.addInitScript(() => sessionStorage.setItem('kinodex-live', 'off'));
       t.setDefaultTimeout(60000);
-      t.problems = [];
-      t.on('console', m => { if (['error', 'warning'].includes(m.type())) t.problems.push(m.type() + ': ' + m.text()); });
-      t.on('pageerror', e => t.problems.push('pageerror: ' + e.message));
-      // A picture request the tab itself cancels by reloading or leaving the page (net::ERR_ABORTED) is not a failure.
-      t.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') t.problems.push('failed: ' + new URL(r.url()).pathname + ' ' + (r.failure()?.errorText || '')); });
-      t.on('response', r => { if (r.status() >= 400) t.problems.push('HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); });
+      watch(t, 'browser-kinodex-part4 (address sweep)', false);
       return t;
     }
-    const settledAt = (t, hash) => t.waitForFunction(h => document.querySelector('#app')?.dataset.rendered === h && document.querySelector('#app').getAttribute('aria-busy') === 'false', hash);
+    // Waits for the route to render; on a timeout, the error says what the tab's status line showed.
+    const settledAt = (t, hash) => t.waitForFunction(h => document.querySelector('#app')?.dataset.rendered === h && document.querySelector('#app').getAttribute('aria-busy') === 'false', hash)
+      .catch(async e => { throw Error(hash + ' did not render; the status line read: ' + (await t.textContent('#status').catch(() => '?')) + ' (' + e.message.split('\n')[0] + ')'); });
     // What a route shows: the address it rendered, its text, and its pictures once every lazy one has been scrolled into view.
     const view = t => t.evaluate(async () => {
       // Lazy pictures below the fold load only when asked: load them all, and wait at most 10 s.
@@ -1006,6 +1063,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         images: document.images.length, broken: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src'))};
     });
     sequence('p1', 'Every route by its address: a reload, back and forward return the same page; no console errors or failed requests; every picture loads', null);
+    await pageG.evaluate(() => sessionStorage.setItem('kinodex-live', 'off'));
     let pictures = 0;
     for (const hash of ROUTES) {
       await step(pageG, 'Open ' + hash + ' by its address in a new tab, reload, go to another page, then Back and Forward.', 'The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.', async () => {
@@ -1020,14 +1078,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const back = await view(t);
         await t.goForward(); await settledAt(t, other);
         check('P1 ' + hash + ': a direct visit, a reload and Back show the same page', first.rendered === hash && again.text === first.text && back.text === first.text);
-        check('P1 ' + hash + ': no console message, page error or failed request' + (t.problems.length ? ' (' + t.problems.join(' | ') + ')' : ''), t.problems.length === 0);
+        const problems = classify(t);
+        check('P1 ' + hash + ': no console message, page error or failed request' + (problems.length ? ' (' + problems.join(' | ') + ')' : ''), problems.length === 0);
+        for (const c of t.calls.filter(c => c.status >= 400)) report.http_errors.push({...c, run: c.run + ' ' + hash});
         check('P1 ' + hash + ': every picture loads', first.broken.length === 0);
+        check('P1 ' + hash + ': no "null", "undefined", "NaN" or "[object Object]" on the page', !(first.text.match(EMPTY_VALUE) || []).length);
         pictures += first.images;
         await t.close();
-        return first.images + ' pictures, none broken; ' + first.text.split('\n').filter(Boolean).slice(0, 2).join(' / ') + (t.problems.length ? '; problems: ' + t.problems.join(' | ') : '');
+        return first.images + ' pictures, none broken; ' + first.text.split('\n').filter(Boolean).slice(0, 2).join(' / ') + (problems.length ? '; problems: ' + problems.join(' | ') : '');
       }, {shot: false});
     }
     check('P1 the routes show ' + pictures + ' pictures, all from files in the package', pictures > 500);
+    await pageG.evaluate(() => sessionStorage.removeItem('kinodex-live'));
 
     // Every visible link, button, select and checkbox either goes to a route, submits a form the page handles, or has its own handler.
     sequence('p2', 'Every visible control on every route responds', null);
@@ -1079,6 +1141,51 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('P2 every notice link opens its own alert or correction (' + hrefs.length + ' links)', hrefs.length > 0 && opened.every(Boolean));
       return hrefs.length + ' record links, each opened on its record';
     }, {shot: false});
+
+    await step(pageG, 'Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/' + LH + '/nonsense.', 'The first shows the not-found page with no tab highlighted and a way back; the second shows the title page under Titles.', async () => {
+      await route(pageG, '#/nonsense');
+      const unknown = {notFound: await pageG.locator('[data-not-found]').count(), current: await pageG.locator('.kx-nav a[aria-current=page]').count(), back: await pageG.locator('#page a[href="#/titles"]').count(), view: await pageG.getAttribute('#app', 'data-view')};
+      check('P2 an unknown address shows the not-found page, with no tab highlighted and a link to Titles', unknown.notFound === 1 && unknown.current === 0 && unknown.back >= 1 && unknown.view === 'not-found');
+      await route(pageG, '#/title/' + LH + '/nonsense');
+      check('P2 an unknown part under a title opens the title page under Titles', (await pageG.locator('[data-genres]').count()) === 1 && (await text(pageG, '.kx-nav a[aria-current=page]')) === 'Titles');
+      return '#/nonsense: ' + (unknown.notFound ? 'the not-found page' : 'no not-found page') + ', ' + unknown.current + ' tab(s) highlighted, ' + unknown.back + ' link(s) to Titles; #/title/' + LH + '/nonsense: the title page under ' + (await text(pageG, '.kx-nav a[aria-current=page]'));
+    }, {shot: false});
+
+    // A slow Host: the Web Host answers 400 when its MCP request times out. The page asks a read again (twice at most);
+    // when the reads run out it shows the error in place of the page, with Retry.
+    const timeOut = async n => {
+      let left = n;
+      pageG.provoked[400] = (pageG.provoked[400] || 0) + n;   // the timeouts this check makes on purpose
+      await pageG.route('**/api/call', async r => {
+        if (left > 0 && JSON.parse(r.request().postData() || '{}').name === 'kinodex.lists.list') { left--; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); }
+        return r.fallback();
+      });
+      return () => left;
+    };
+    await step(pageG, 'Open Lists while the Host times out once on the lists read.', 'The page asks again and shows the lists; no error is shown.', async () => {
+      const left = await timeOut(1);
+      await route(pageG, '#/lists');
+      await pageG.unroute('**/api/call');
+      check('P3 one timed-out read is asked again: the lists show, with no error', left() === 0 && await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() > 0 && await pageG.locator('[data-load-error]').count() === 0 && (await pageG.getAttribute('#status', 'data-error')) === null);
+      return 'Lists shown after one timed-out read; status "' + await status(pageG) + '"';
+    }, {shot: false});
+    await step(pageG, 'Open Lists while the Host times out on every lists read (3 times).', 'The page shows "This page could not be loaded", "Kinodex did not answer in time" and Retry in place of the page, under the Lists tab.', async () => {
+      const left = await timeOut(3);
+      await pageG.evaluate(() => { location.hash = '#/titles'; });
+      await pageG.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/titles' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      await pageG.evaluate(() => { location.hash = '#/lists'; });
+      await pageG.waitForSelector('[data-load-error]');
+      await settled(pageG);
+      check('P3 when the reads run out, the error is shown in place of the page, with Retry, under the Lists tab', left() === 0 && await pageG.locator('[data-load-error] [data-action=retry]').count() === 1
+        && await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() === 0 && (await text(pageG, '.kx-nav a[aria-current=page]')) === 'Lists');
+      return (await text(pageG, '[data-load-error]')).replace(/ — /g, ' | ');
+    });
+    await step(pageG, 'The Host answers again; click Retry.', 'The Lists page shows.', async () => {
+      await pageG.unroute('**/api/call');
+      await act(pageG, () => pageG.click('[data-load-error] [data-action=retry]'));
+      check('P3 Retry loads the page', await pageG.locator('[data-load-error]').count() === 0 && (await pageG.getAttribute('#app', 'data-rendered')) === '#/lists' && await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() > 0);
+      return 'Lists shown: ' + await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() + ' list(s)';
+    });
 
     // The ordered core interaction of each workflow: the action, its visible result, a reload that still shows it, the MCP read that agrees.
     // A reload starts the page again, so its render count starts again too: wait for the route to settle instead.
@@ -1215,6 +1322,34 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Status "' + await status(pageG) + '"';
     });
 
+    // ---------- A background re-read that fails is said so; an error is never replaced by the idle message ----------
+    await step(pageG, 'With Watchlist open, make every account read time out (the Host answers 400 "MCP request timed out"); wait for the page\'s own re-read, then let the Host answer again.', 'While the reads fail, the status line says Kinodex did not answer and the page keeps the watchlist; never "Up to date.". When the Host answers again, the next re-read clears the message.', async () => {
+      await route(pageG, '#/watchlist');
+      let made = 0;
+      await pageG.route('**/api/call', async r => {
+        if (JSON.parse(r.request().postData() || '{}').name === 'kinodex.account.get') { made++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); }
+        return r.fallback();
+      });
+      await pageG.waitForFunction(() => document.querySelector('#status').dataset.code === 'reread_failed', null, {timeout: 40000});
+      const during = {text: await status(pageG), visible: await pageG.evaluate(() => document.querySelector('#status').getBoundingClientRect().height >= 12), grid: await pageG.locator('[data-watchlist] li').count()};
+      await pageG.waitForTimeout(4000);
+      const later = await status(pageG);
+      await pageG.unroute('**/api/call');
+      pageG.provoked[400] = (pageG.provoked[400] || 0) + made;   // the timeouts this step makes on purpose
+      check('L2 a failed background re-read is said, visibly, and the page keeps the watchlist; the status never says "Up to date."', /did not answer/.test(during.text) && during.visible && during.grid > 0 && /did not answer/.test(later) && !/Up to date/.test(during.text + later));
+      await pageG.waitForFunction(() => document.querySelector('#status').dataset.code !== 'reread_failed', null, {timeout: 40000});
+      check('L2 when the Host answers again, the next re-read clears the message', !/did not answer/.test(await status(pageG)) && (await pageG.getAttribute('#status', 'data-error')) === null);
+      return 'During: "' + during.text + '" (' + made + ' account reads timed out); after: the message is cleared';
+    });
+    await step(pageG, 'On Fieldglass, set "When it is on my services" (it already is), then wait for two of the page\'s re-reads.', 'The refusal stays on the status line; the idle message never replaces it.', async () => {
+      await alertOn(pageG, FIELD);
+      await pageG.click('[data-action=create-alert]'); await refused(pageG, 'already_true');
+      const before = await status(pageG);
+      await pageG.waitForTimeout(7000);
+      check('L2 an error on the status line is not replaced by "Up to date." while the page keeps re-reading', (await status(pageG)) === before && (await pageG.getAttribute('#status', 'data-code')) === 'already_true');
+      return 'Status after 7 s: "' + before + '"';
+    }, {shot: false});
+
     // ---------- Dates come from Kinodex in the account's zone, whatever the browser's zone ----------
     sequence('z1', 'The same pages in a browser set to Los Angeles and one set to Kolkata read the same', null);
     const pageZ = await open(g, DESKTOP, {live: true, timezone: 'America/Los_Angeles'});
@@ -1229,16 +1364,25 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Browser zones ' + zones.join(', ') + '; pages that differ: ' + (differ.join(', ') || 'none');
     });
 
+    // Failed requests: each one classified; anything not provoked or recovered fails the run.
+    const unexplained = pages.flatMap(p => classify(p));
+    const recovered = {};
+    for (const c of report.http_errors) if (/recovered/.test(c.classified || '')) recovered[c.classified] = (recovered[c.classified] || 0) + 1;
+    for (const [what, count] of Object.entries(recovered))
+      report.expected_failures.push({sequence: 'any', step: null, provoked: 'not provoked: ' + what.split(',')[0] + ' while the machine was busy', code: 'http_400', message: 'none shown: the page asked the same read again', visible: true, count, recovery: 'the same call, asked again, succeeded and the page rendered'});
+    check('Every failed request was provoked by the test, or was a lock or timeout the page asked again and recovered from' + (unexplained.length ? ' (' + unexplained.join(' | ') + ')' : ''), unexplained.length === 0);
     // Each expected failure's recovery: the next step of its sequence.
     for (const f of report.expected_failures) {
+      if (f.sequence === 'any') continue;
       const next = report.sequences.find(x => x.id === f.sequence).steps.find(x => x.n === f.step + 1);
       f.recovery = next ? next.action + ' → ' + String(next.observed).slice(0, 200) : 'The sequence ends here; the page stays usable.';
     }
-    check(report.expected_failures.length + ' provoked failures each show a message in plain words, with no internal ID', report.expected_failures.length > 0
-      && report.expected_failures.every(f => f.message && !(f.message.match(ID_PATTERN) || []).length));
+    check(report.expected_failures.length + ' provoked failures each show a visible message in plain words, with no internal ID', report.expected_failures.length > 0
+      && report.expected_failures.every(f => f.message && f.visible && !(f.message.match(ID_PATTERN) || []).length));
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: no "null", "undefined", "NaN" or "[object Object]" where a value belongs', report.text_scan.empty_values.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no UTC or "Z" time, and every time carries the account\'s zone abbreviation', report.text_scan.utc.length === 0 && report.text_scan.unzoned.length === 0);
     report.passed = true;
   } catch (e) {

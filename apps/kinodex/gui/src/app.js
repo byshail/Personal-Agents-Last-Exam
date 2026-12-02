@@ -75,6 +75,16 @@ h4{margin:0}
 #app[aria-busy=true]::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--indigo));z-index:50}
 #status[data-error=true]{max-width:none;padding:9px 24px;color:var(--red);background:var(--red-soft);font-weight:500}
 .page{max-width:1280px;margin:0 auto;padding:16px 24px 64px}
+/* Letterboxd's pages (watchlist, diary, logging, reviews, lists, activity) sit in a centred column about 950 px wide */
+#app[data-view=watchlist] .page,#app[data-view=diary] .page,#app[data-view=entry] .page,#app[data-view=log] .page,#app[data-view=reviews] .page,
+#app[data-view=lists] .page,#app[data-view=list] .page,#app[data-view=notices] .page{max-width:998px}
+/* IMDb's "Updating Information": a centred form, one row per part of the title with its own control */
+@media (min-width:700px){#app[data-view=watchlist] .poster-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px}}
+.narrow{max-width:960px;margin:0 auto}
+.field-rows{border-top:1px solid var(--line);margin-top:8px}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 8px;border-bottom:1px solid var(--line);font-size:14.5px}
+.field-row:nth-child(odd){background:#f8f8fb}
+.field-row[aria-current=page]{background:var(--indigo-soft)}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;font-size:13px;color:var(--muted)}
 .crumbs a{color:#3d4256}.crumbs .sep{color:#a7aab8}.crumbs [aria-current=page]{color:var(--ink);font-weight:600}
 .title-xl{font-size:40px;font-weight:750;letter-spacing:-.035em;line-height:1.1;margin-bottom:6px}
@@ -277,6 +287,7 @@ const CSS2 = `
 .with-poster{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:16px;align-items:start}
 .with-poster>:not(.corr-poster){grid-column:2}
 .with-poster>.corr-poster{grid-column:1;grid-row:1/span 12}
+.load-error{max-width:640px;margin:48px auto;padding:28px 30px;border:1px solid var(--line);border-radius:14px;background:#fff;display:grid;gap:12px}
 .card.corr.focus{outline:3px solid var(--teal);outline-offset:2px}
 .diary .t .d-poster{display:inline-block;vertical-align:middle;margin-right:10px}
 @media (max-width:700px){.diary .t .d-poster{display:none}}
@@ -621,8 +632,19 @@ const MESSAGES = {
   permission_denied: 'This account can read Kinodex but cannot make changes.'
 };
 const DETAIL = new Set(['not_found', 'invalid_date', 'invalid_threshold', 'already_true', 'invalid_arguments', 'not_active', 'already_submitted', 'already_decided']);
+// A read the Host gave up on (its MCP request timed out, or Core answered that the App is locked, while Kinodex was busy) is asked again, twice at most, after
+// 0.5 s and then 1.5 s. A write never is: its own retry resends the same request ID (see write()). When the reads run
+// out, the page shows the error in place of the page, with Retry (see refresh()).
+const READ = /\.(list|get|search|for_title)$/, BACKOFF = [500, 1500];
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
+  let r;
+  for (let attempt = 0; ; attempt++) {
+    try { r = await request('/api/call', 'POST', {name, arguments: args}); break; }
+    catch (error) {
+      if (!READ.test(name) || !/timed out|App is locked/i.test(error.message) || attempt >= BACKOFF.length) throw error;
+      await new Promise(done => setTimeout(done, BACKOFF[attempt]));
+    }
+  }
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }
@@ -700,7 +722,7 @@ function renderHeader(r) {
 // The status line speaks every result to assistive tools; an idle "Up to date." is not shown on screen.
 function say(text, {quiet = false} = {}) { status.textContent = text; status.toggleAttribute('data-quiet', quiet); delete status.dataset.error; delete status.dataset.code; }
 function fail(error, box) {
-  status.textContent = scrub(error.message); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  status.textContent = scrub(error.message); status.removeAttribute('data-quiet'); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
   if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
 }
 function loading(on) {
@@ -1324,13 +1346,14 @@ async function showEdit(id, fieldName) {
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'submit-correction'}, 'Submit'), link(['title', id], {class: 'btn'}, 'Cancel')), box);
     if (!targets.length) form = empty('Nothing to correct here', 'This title has no ' + FIELD_LABEL[fieldName].toLowerCase() + ' records to correct.');
   }
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Suggest an edit'}),
-    el('h2', {class: 'title-l'}, 'Suggest an edit'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ')'),
+  paint(el('div', {class: 'narrow', 'data-edit-page': ''}, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Suggest an edit'}),
+    el('h2', {class: 'title-l'}, 'Suggest an edit for ' + t.name + ' (' + yearOf(t) + ')'),
     readOnlyNote(),
     can(T.submit) ? [el('h4', {class: 'section'}, 'What would you like to correct?'),
-      el('div', {class: 'field-pick'}, ...fields.map(([k, text]) => link(['title', id, 'edit', k], {class: 'chip', 'aria-current': k === fieldName ? 'page' : false, 'data-field': k}, text))),
+      el('div', {class: 'field-rows'}, ...fields.map(([k, text]) => el('div', {class: 'field-row', 'aria-current': k === fieldName ? 'page' : false},
+        el('span', {}, text), link(['title', id, 'edit', k], {class: 'btn' + (k === fieldName ? ' primary' : ''), 'data-field': k}, k === fieldName ? 'Editing below' : 'Suggest a change')))),
       form || el('p', {class: 'muted'}, 'Choose what is wrong.')] : null,
-    el('p', {class: 'section'}, link(['corrections'], {}, 'All your corrections ›')));
+    el('p', {class: 'section'}, link(['corrections'], {}, 'All your corrections ›'))));
 }
 
 // ---------- Where to watch (JustWatch search): offers by Stream, Free, Rent and Buy, and Notify me ----------
@@ -1876,7 +1899,17 @@ function rendered() {
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
-async function refresh({keepStatus = false} = {}) {
+// A page that could not be read: the error in place of the page, with Retry, so it is never blank or stale.
+function loadError(error) {
+  root.dataset.view = 'load-error';
+  if (account) renderHeader(route());   // the tab of the page that was asked for, not the last one shown
+  paint(el('div', {class: 'load-error', role: 'alert', 'data-load-error': error.code || 'error'},
+    el('h2', {class: 'title-l'}, 'This page could not be loaded'),
+    el('p', {}, /timed out|App is locked/i.test(error.message) ? 'Kinodex did not answer in time.' : scrub(error.message)),
+    el('p', {class: 'muted'}, 'Kinodex may be busy. Nothing was changed.'),
+    el('p', {}, el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Retry'))));
+}
+async function refresh({keepStatus = false, background = false} = {}) {
   const mine = ++ticket, r = route();
   loading(true);
   try {
@@ -1885,9 +1918,11 @@ async function refresh({keepStatus = false} = {}) {
     const [acc, svc] = await Promise.all([call(T.account), services.length ? {services} : call(T.services)]);
     if (mine !== ticket) return;
     account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
-    root.dataset.view = VIEWS[r.view] ? r.view : 'titles';
+    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
     if (r.view !== 'titles') searchBox.value = '';
-    try { await (VIEWS[r.view] || showTitles)(r); }
+    // An address Kinodex has no page for shows a not-found page, never another page under no highlighted tab.
+    const view = VIEWS[r.view] || (() => { throw Object.assign(Error('Kinodex has no page at this address.'), {code: 'not_found'}); });
+    try { await view(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
       if (mine !== ticket) return;
@@ -1904,7 +1939,11 @@ async function refresh({keepStatus = false} = {}) {
     }
     if (!keepStatus) say('Up to date.', {quiet: true});
     rendered();
-  } catch (error) { if (mine === ticket) fail(error); }
+  } catch (error) {
+    if (mine !== ticket) return;
+    if (background) { if (!status.dataset.error || status.dataset.code === 'reread_failed') rereadFailed(); }
+    else { fail(error); loadError(error); }
+  }
   finally { if (mine === ticket) loading(false); }
 }
 
@@ -1915,17 +1954,23 @@ async function refresh({keepStatus = false} = {}) {
 const editing = r => r.view === 'log' || r.view === 'account' || (r.view === 'watchlist' && r.args[0] === 'edit') || (r.view === 'entry' && r.args[1] === 'edit')
   || (r.view === 'list' && (r.args[0] === 'new' || r.args[1] === 'edit')) || (r.view === 'title' && r.args[1] === 'edit');
 let polling = false;
+// A background re-read that failed, after its own retries, says so on the status line (never "Up to date."); the page
+// keeps what it last read, and the next re-read that succeeds clears the message.
+const rereadFailed = () => fail(Object.assign(Error('Kinodex did not answer just now. This page shows what was last read; it will try again.'), {code: 'reread_failed'}));
 async function poll() {
   if (polling || busy || !pageVersion || root.getAttribute('aria-busy') === 'true' || document.visibilityState !== 'visible' || sessionStorage.getItem('kinodex-live') === 'off') return;
   polling = true;
   try {
-    const now = (await call(T.account)).version;
+    let now;
+    try { now = (await call(T.account)).version; }
+    catch { if (!status.dataset.error || status.dataset.code === 'reread_failed') rereadFailed(); return; }
+    if (status.dataset.code === 'reread_failed') say('Up to date.', {quiet: true});
     if (now.epoch === pageVersion.epoch && now.revision === pageVersion.revision) return;
     if (editing(route()) || document.activeElement?.closest?.('form') || dialog.open) {
       if (!status.dataset.error) say('Kinodex changed since this page opened. Refresh to see the change.');
       return;
     }
-    await refresh({keepStatus: true});
+    await refresh({keepStatus: true, background: true});
     if (!status.dataset.error) say('Updated with a change made elsewhere.');
   } catch { /* the next tick tries again */ } finally { polling = false; }
 }

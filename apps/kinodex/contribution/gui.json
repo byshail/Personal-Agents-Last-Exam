@@ -43,6 +43,7 @@
         "page": "gui/index.html",
         "controller": "gui/src/app.js",
         "root": "gui/public",
+        "icon": "gui/favicon.svg",
         "audience": [
           "agent",
           "user"
