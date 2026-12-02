@@ -4,5 +4,27 @@
   "app_id": "kinodex",
   "dataset_ref": "dataset.json",
   "assets": [],
-  "extensions": []
+  "extensions": [
+    {
+      "namespace": "kinodex.artwork",
+      "version": "1",
+      "required": false,
+      "data": {
+        "folder": "gui/public/img",
+        "generator": "dev/build-art.cjs",
+        "index": "gui/public/img/index.json",
+        "format": "image/svg+xml",
+        "provenance": "Original artwork drawn by the contributor for Kinodex by the generator, under the App licence (MIT). Nothing is downloaded or copied.",
+        "files": 1655,
+        "bytes": 5876313,
+        "sha256": "7b635e02635202316bcfb6ac38c61fb4f03745dcc22e16f18ed35ef35fa56171",
+        "posters": 184,
+        "stills": 184,
+        "episodes": 311,
+        "people": 905,
+        "avatars": 64,
+        "services": 6
+      }
+    }
+  ]
 }

@@ -388,6 +388,8 @@ node apps/kinodex/examples/web.cjs                    # Dana Marsh's account (da
 node apps/kinodex/examples/web.cjs --account ines     # Ines Calloway's account (examples/task-data/), a separate run
 ```
 
+`examples/web.cjs` is the command that loads the evaluation dataset. Starting the Host directly (`node runtime/web/server.cjs --app kinodex …`) serves the package fixture instead (`fixtures/minimal.json`, the smoke fixture). No file outside the repository is needed: the page, its pictures (`gui/public/img/`) and the dataset are all in the package.
+
 Options:
 - `--account dana|ines` (default `dana`): which seed the run holds. Ines's task data uses the same catalog and has no clock of its own, so it loads at the dataset clock.
 - `--run` (default `web-demo`).
@@ -424,15 +426,25 @@ Each page follows the product a viewer would use for that job (the same informat
 - **Alerts (W4),** set from the title page's Alerts panel (on my services, price below for rent or buy, or a new season, with an optional end date) or with **Notify me** in the search results. The Alerts page groups rules as Active, Triggered (with the offer or season that fired them and why), Expired and Deleted; active rules can be changed or deleted.
 - **Suggest an edit and Corrections (W5),** as IMDb's contribution flow (`kx-imdb-contribute.jpg`): choose what is wrong (runtime of a version, release date, certification, a credit or a parents guide item), the target, the proposed value and the evidence. The Corrections page shows current → proposed, the evidence and every decision with its note; a correction that needs more information can be amended once, and an open one withdrawn after a confirmation.
 - **Notices:** alerts that fired, correction decisions and guide updates, newest first, with links. A decision notice names what was corrected in words (the version, the region, the person and the part, or the guide item), as Kinodex writes it.
-- **Posters:** Kinodex ships no images. Each title's poster is painted on a `<canvas>` from its ID and name, the same on every page: a palette and a motif chosen by the title's words (snow, the sea, night, fire, fields, the road) or its ID, layered gradients and shapes with a figure, boat, lighthouse or trees, film grain, the title in a system font and a billing block. No image files, SVG, data URLs or `style` attributes are used.
+- **Pictures:** original artwork made for Kinodex, as SVG files in `gui/public/img/`, shown as `<img>` elements with the record's name in the alt text:
+  - a poster for each of the 184 titles, with the title and its billing (top-billed cast and the director) — on browse and search rows, the title page, the watchlist, lists, the diary, reviews and Where to watch;
+  - a still for each title (the title page's Photos) and for each of the 311 episodes, including the episode the season-3 event adds (the episode list). An episode's still is drawn from its name, which the page always shows, never from its synopsis, so a still gives nothing away when the synopsis is hidden as a spoiler; no two episodes of a series share framing, time of day and subject;
+  - a headshot for each of the 900 people and the household (Top cast, full cast, the person page, the header);
+  - an avatar for each of the 64 review authors (a portrait, or an emblem their handle names, as members choose on Letterboxd);
+  - a mark for each of the six services (offer rows, Streaming and the account page).
+
+  `dev/build-art.cjs` draws them from a hand-written row per title in `dev/art/titles.cjs` (the setting, palette, layout, type style and the objects and people of its story) and a library of hand-drawn motifs (`dev/art/`), with a fixed seed: every run writes the same bytes, and `--check` reports any difference. `img/index.json` lists every picture; a record without one (a title an event adds later) shows a plain block with its name, never a broken image. The Host serves the folder through `pale.web` `root` (`contribution/gui.json`).
 - **No internal IDs on the page.** Records are named by their titles, people and labels; a refusal or not-found message that names a record by its ID is reworded ("That title does not exist in Kinodex.").
 - **Times:** every time is shown in the account's IANA time zone (`time_zone` from `kinodex.account.get`) with its abbreviation, for example `Oct 6, 2026, 1:00 AM PDT` for Dana and GMT or BST for Ines, whatever the browser's time zone and whatever offset the record was written with. Dates such as `watched_on` and release dates stay calendar dates.
 - **Writes** send the version read for the current page (an editor keeps the version from when it opened) and a request ID:
-  - a change made elsewhere (by the assistant, a catalog event or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
+  - a change made elsewhere (by the assistant, a catalog event or time passing) is reported as a conflict, not overwritten, and the page then reloads the current state under the message; an open editor keeps the person's edit until **Refresh**;
   - after a lost response, a retry resends the same request, so it is applied once;
   - Remove, Delete and Withdraw ask for confirmation, with a Cancel button.
 - **Refusals** are shown in plain words, in the form that caused them where there is one: `not_found`, `invalid_date` (naming today in the account's time zone), `invalid_rating`, `invalid_threshold`, `already_true` (naming the service that already carries the title), `duplicate_alert`, `not_active`, `already_submitted`, `already_decided`, `no_change`, `object_version_conflict`, `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
 - **Read-only runs:** a policy that allows only reads hides every write control and shows a note; the Host refuses write tools.
+- **One state, kept current (as Lyra).** The page re-reads Kinodex every 3 seconds while idle and when the window regains focus, so a change made elsewhere (the assistant over MCP, a catalog event, the clock) shows without a click, with "Updated with a change made elsewhere." An open editor, a field being typed in or an open dialog is never replaced: the page says Kinodex changed, and saving reports the conflict until **Refresh**. While a page loads, a bar shows at the top and the old content dims; the navigation highlight changes with the new content.
+- **The address keeps the view.** Filters, sort, the page of results and how many rows are shown live in the route as a last `~key:value,…` segment (for example `#/titles/~genre:Drama,page:2` or `#/watch/~wl:0,leaving:1`), so a reload, back and forward, or a link opens the same view. Spoiler reveals are deliberately not kept: a reload hides them again.
+- **Long lists are never cut silently.** Browse pages 25 titles at a time with "1–25 of 184"; the diary reads every entry (by date, past `diary.list`'s 500-row maximum); Reviews, Notices and Where to watch show the newest rows with **Show more**, and say so when they reach the most a tool returns at once (200 reviews per source).
 
 **How the page handles some cases.**
 - **The clock.** No tool returns the run's clock by itself, but offer reads return `as_of`. The page shows it in Where to watch, uses its date in the account's time zone as the default "Watched on" date, and dates an alert's end at 23:59 on the chosen day in the account's time zone.
@@ -440,7 +452,7 @@ Each page follows the product a viewer would use for that job (the same informat
 - **Editors keep their starting version.** The watchlist and list editors send the versions read when they opened. If the list changed meanwhile, the page says so; **Refresh** starts again from the saved state and discards the unsaved edit.
 - **Refusals the page cannot cause.** The rating picker offers only half stars (`invalid_rating`); Change and Delete appear only on active rules (`not_active`); Withdraw only on open corrections (`already_decided`). A rule or correction that changes after the page was loaded moves the version, so the page reports a conflict first. These codes still have their wording.
 
-`tests/browser.cjs` is the browser acceptance test (Playwright, Chromium in the `Asia/Kolkata` time zone). It drives the page against the evaluation dataset and checks every step through a separate Agent MCP client on the same run; catalog events and clock moves come from a separate Infra client. It covers the five workflows and the three example requests in one run whose clock moves forward from Dec 1 to Dec 11, Ines's run, a region change in its own run, a stale page, a lost response, not-found pages, empty states at Jan 1, 2025, a read-only run and a 390 × 844 pass. Every step's page is read for Kinodex IDs, for UTC or `Z` times and for times without the account's zone abbreviation, in visible text, form values, placeholders, labels and tooltips; a sequence opens the notices, alerts, reviews, diary, corrections and a diary entry and checks every time on them. It writes `report.json` (`kinodex.browser-acceptance.v1`) with an action, expected and observed record and a screenshot per step.
+`tests/browser.cjs` is the browser acceptance test (Playwright, Chromium in the `Asia/Kolkata` time zone). It drives the page against the evaluation dataset and checks every step through a separate Agent MCP client on the same run; catalog events and clock moves come from a separate Infra client. It covers the five workflows and the three example requests in one run whose clock moves forward from Dec 1 to Dec 11, Ines's run, a region change in its own run, a stale page, a lost response, not-found pages, empty states at Jan 1, 2025, a read-only run and a 390 × 844 pass. For the GUI standard's part 4 it opens 27 routes by their address and reloads, goes back and forward on each (same page; no console message, failed request or broken picture), checks that every visible control on them goes to a route, submits a handled form or has its own handler, and runs an ordered core interaction per workflow (action, visible result, reload, MCP readback); it checks that an MCP write shows on an open page without a click, and that a browser in Los Angeles and one in Kolkata show the same text. `--port-base N` starts its Hosts on ports N, N+1, … instead of free ports. Every step's page is read for Kinodex IDs, for UTC or `Z` times and for times without the account's zone abbreviation, in visible text, form values, placeholders, labels and tooltips; a sequence opens the notices, alerts, reviews, diary, corrections and a diary entry and checks every time on them. It writes `report.json` (`kinodex.browser-acceptance.v1`) with an action, expected and observed record and a screenshot per step, and `expected_failures`: every refusal or interrupted request a step provokes (stale version, lost response, invalid date, already true, duplicate alert, no change, already submitted, …), with the code, the message the page showed and the recovery (the sequence's next step). The console and network errors those steps cause on purpose (the dropped connection, the Host's 403 for a write outside the policy) are listed as `expected` in `console` and `http_errors`; anything else fails the test.
 
 ## Commands
 
@@ -456,13 +468,14 @@ npm run test:browser  # browser acceptance (needs Playwright: npm ci and npx pla
 node tests/realism.cjs [seed.json] [--json]   # realism limits on the evaluation dataset (or another seed); exit 1 when a limit fails
 npm run build:contracts && npm run build:fixtures   # maintainer generators; reproduce the committed files byte for byte
 npm run build:dataset && npm run dataset:coverage   # rebuild the evaluation dataset; print its coverage report
+npm run build:art -- --check                         # the pictures in gui/public/img match the generator byte for byte (without --check: rewrite them)
 ```
 
 From the repository root:
 
 ```sh
 npm run app:verify -- --app apps/kinodex --output .artifacts/kinodex.json
-node apps/kinodex/tests/browser.cjs [--out DIR]     # default .artifacts/kinodex-web/: report.json and screenshots
+node apps/kinodex/tests/browser.cjs [--out DIR] [--port-base N]   # default .artifacts/kinodex-web/: report.json and screenshots
 node runtime/build-contracts.cjs --check
 ```
 
@@ -593,18 +606,18 @@ These are listed so they are not read as drift.
 | `src/events.cjs` | The four event handlers |
 | `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional, ID-only diagnostics adapter |
 | `schemas/` | Seed, event and state schemas plus the shared dataset/catalog contracts |
-| `contribution/` | Contribution declaration, the web page declaration (`gui.json`, `pale.web` version 1), dataset provenance, empty asset catalog |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`, `pale.web` version 1), dataset provenance, the asset catalog (no per-file entries; its `kinodex.artwork` extension names the picture generator and folder) |
 | `fixtures/` | Dana's seed, binding, policies, clock |
 | `data/evaluation/` | The 2025–2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
-| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the compatible reviewer renderer `src/view.js` |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js`, the compatible reviewer renderer `src/view.js`, and `public/img/`, the pictures written by `dev/build-art.cjs` |
 | `examples/` | App-only example, approved event (`scenario.json`), further events, task data for Ines, real-MCP walkthrough, real-MCP dataset demo, and the web page launcher (`web.cjs`) |
 | `tests/` | Business tests, App-only harness, verifier cases, schema validator, the browser acceptance test (`browser.cjs`) and the realism limits (`realism.cjs`) |
-| `dev/` | Hand-written catalog and text data (`authored-films.cjs`, `authored-series.cjs`, `authored-text.cjs`); maintainer generators for schemas and `tools.json` (`build-contracts.cjs`), for fixtures, events, task data and dataset counts (`build-fixtures.cjs`), and for the evaluation dataset (`build-dataset.cjs`) and its coverage report (`coverage-report.cjs`). Not run by the verifier; the business tests check the dataset's counts and hash. |
+| `dev/` | Hand-written catalog and text data (`authored-films.cjs`, `authored-series.cjs`, `authored-text.cjs`); maintainer generators for schemas and `tools.json` (`build-contracts.cjs`), for fixtures, events, task data and dataset counts (`build-fixtures.cjs`), and for the evaluation dataset (`build-dataset.cjs`) and its coverage report (`coverage-report.cjs`); the picture generator `build-art.cjs` with its motif library and per-title table in `art/`. Not run by the verifier; the business tests check the dataset's counts and hash. |
 
 ## Limitations
 
-- The web page is a local, single-account page for the loopback Web Host: no sign-in, playback or reviewer console. Posters are painted on a canvas; there are no photographs or stills. The diary has no "liked" field, so the diary page and reviews have no Like heart, and there are no like or comment counts on reviews. The page learns the run's clock only from `as_of` in offer reads.
-- No image files, stills, trailers or other media; resources are not used.
+- The web page is a local, single-account page for the loopback Web Host: no sign-in, playback or reviewer console. The pictures are original artwork made for Kinodex (drawn posters, stills, headshots and marks), not photographs of real films, people or services. The diary has no "liked" field, so the diary page and reviews have no Like heart, and there are no like or comment counts on reviews. The page learns the run's clock only from `as_of` in offer reads.
+- No trailers or other media, and resources are not used. The pictures are page files, not catalogued assets: the runtime's asset catalog takes at most 64 entries, checks only PNG and JPEG signatures among images, and the App declares no resources capability, so `contribution/assets.catalog.json` records the generator, folder, count, bytes and digest in its non-required `kinodex.artwork` extension instead.
 - No playback, purchases or subscription management: a subscription is only a record of what the person pays for elsewhere. There are no showtimes, tickets, recommendations, following, comments or box-office data.
 - One account per App instance. The catalog is copied into each instance, so Infra applies every catalog event to every account instance.
 - Approved corrections change only the submitting instance's catalog. A title.update event can carry release-date, certification and guide-version changes to other account instances, but no event sets an edition runtime or a credit, so approved runtime and credit corrections cannot be propagated to other instances in v1.

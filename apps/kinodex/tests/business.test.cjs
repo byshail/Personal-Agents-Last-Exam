@@ -1137,3 +1137,24 @@ test('titles.search pages through every match with offset; total counts all of t
   assert.equal(new Set(pages).size, seed.titles.length);
   assert.deepEqual(f.call('kinodex.titles.search', {query: 'harbor', offset: 1}).titles, f.call('kinodex.titles.search', {query: 'harbor'}).titles.slice(1));
 });
+
+test('Every title, episode, person, review author and service has its own picture file, and the generator is up to date (GUI standard, pictures)', () => {
+  const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+  const img = path.join(__dirname, '../gui/public/img'), index = JSON.parse(fs.readFileSync(path.join(img, 'index.json'), 'utf8'));
+  const has = (kind, ids) => { const listed = new Set(index[kind]); for (const id of ids) assert.ok(listed.has(id), kind + ' has no picture for ' + id); };
+  for (const s of [seed, inesSeed]) {
+    has('posters', s.titles.map(t => t.title_id)); has('stills', s.titles.map(t => t.title_id));
+    has('episodes', s.episodes.map(e => e.episode_id)); has('people', s.people.map(p => p.person_id));
+    has('avatars', s.public_reviews.map(r => r.author)); has('services', s.services.map(v => v.service_id));
+  }
+  has('episodes', ev('harbor-lights-season-3').payload.add_seasons.flatMap(x => x.episodes.map(e => e.episode_id)));
+  // Each listed picture is a file, and no two posters, headshots or stills are the same picture.
+  const file = (dir, name) => fs.readFileSync(path.join(img, dir, name + '.svg'));
+  for (const [kind, dir] of [['posters', 'posters'], ['stills', 'stills'], ['episodes', 'episodes'], ['people', 'people']]) {
+    const digests = index[kind].map(id => crypto.createHash('sha256').update(file(dir, id)).digest('hex'));
+    assert.equal(new Set(digests).size, digests.length, kind + ': two records share a picture');
+  }
+  // dev/build-art.cjs --check exits 0 only when every file is byte-identical to a fresh run.
+  const run = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '../dev/build-art.cjs'), '--check'], {encoding: 'utf8'});
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});

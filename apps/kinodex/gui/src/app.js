@@ -60,7 +60,7 @@ h4{margin:0}
 .kx-account{margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0;color:#fff;text-decoration:none}
 .kx-account .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
 .kx-account .who strong{font-size:13px}.kx-account .who small{font-size:11.5px;color:#cfd0ef}
-.avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
+.avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 22%;background:var(--teal);color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
 .kx-refresh{border-radius:8px;padding:7px 12px;background:transparent;border-color:#6b69b8;color:#fff}
 .kx-refresh:hover{background:#3b398f;color:#fff}
 .kx-nav{display:flex;gap:2px;max-width:1280px;margin:0 auto;padding:0 18px;overflow-x:auto;scrollbar-width:none}
@@ -70,6 +70,9 @@ h4{margin:0}
 .kx-nav a[aria-current=page]{color:#fff}
 .kx-nav a[aria-current=page]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#6fd3c6}
 #status{max-width:1280px;margin:0 auto;padding:4px 24px 6px;font-size:12px;color:var(--muted);background:transparent}
+#status[data-quiet]{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#app[aria-busy=true] .page{opacity:.55;transition:opacity .12s .2s}
+#app[aria-busy=true]::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--indigo));z-index:50}
 #status[data-error=true]{max-width:none;padding:9px 24px;color:var(--red);background:var(--red-soft);font-weight:500}
 .page{max-width:1280px;margin:0 auto;padding:16px 24px 64px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;font-size:13px;color:var(--muted)}
@@ -122,16 +125,19 @@ dialog{border:0;border-radius:16px;padding:24px 26px;max-width:560px;width:calc(
 dialog::backdrop{background:#1b1e2c8c}
 dialog h2{font-size:24px;margin-bottom:12px}
 dialog .close-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;padding:0;font-size:20px;line-height:1}
-.poster{position:relative;display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#20222e;box-shadow:0 1px 3px #0003,inset 0 0 0 1px #0000001a;flex-shrink:0}
-.poster canvas{display:block;width:100%;height:100%}
-.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff14,#0000 35%,#0000 70%,#0000002e);pointer-events:none}
+.poster{position:relative;display:block;aspect-ratio:2/3;height:auto;object-fit:cover;border-radius:6px;overflow:hidden;background:#20222e;box-shadow:0 1px 3px #0003;flex-shrink:0}
+.poster.blank{display:grid;place-items:center;padding:6px;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:1.2}
+.still{display:block;width:100%;max-width:640px;height:auto;aspect-ratio:16/9;border-radius:8px;background:#20222e}
+.ep-still{display:block;width:160px;height:90px;object-fit:cover;border-radius:6px;background:#20222e;color:#fff;font-size:12px;font-weight:700}
+.ep-still.blank{display:grid;place-items:center}
+.avatar{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:13px;flex-shrink:0}
 .poster.xs{width:34px;border-radius:4px}
 .poster.sm{width:56px}
 .poster.md{width:110px}
 .poster.lg{width:190px}
 .stars{color:var(--star);letter-spacing:1px;font-size:15px;white-space:nowrap}
 .stars.none{color:#a5a8b5;letter-spacing:0}
-.svc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-weight:800;font-size:12px;flex-shrink:0}
+.svc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-weight:800;font-size:12px;flex-shrink:0;object-fit:contain}
 .sv0{background:#b0412f}.sv1{background:#1f5fa8}.sv2{background:#6a3c99}.sv3{background:#227a55}.sv4{background:#a06b12}.sv5{background:#3a7a86}
 `;
 const CSS2 = `
@@ -211,7 +217,7 @@ const CSS2 = `
 .on-list:hover{background:#0a645c;color:#fff}
 .cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 20px}
 .cast{display:flex;align-items:center;gap:12px}
-.cast .face{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:17px;flex-shrink:0}
+.cast .face{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:50% 22%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:17px;flex-shrink:0}
 .cast a{font-weight:600;text-decoration:none;color:var(--ink)}
 .cast small{display:block}
 .guide-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
@@ -233,6 +239,9 @@ const CSS2 = `
 .alert-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .alert-row:first-child{border-top:0}
 .review{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.review-by .avatar{width:28px;height:28px;font-size:11px}
+.cast-row{display:flex;align-items:center;gap:10px}
+.cast-row .face{width:32px;height:40px;border-radius:4px;object-fit:cover;object-position:50% 22%;background:var(--indigo-soft);color:var(--indigo);font-size:11px;font-weight:700;display:grid;place-items:center}
 .review.no-poster{grid-template-columns:minmax(0,1fr)}
 .review-by{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:#454a5c}
 .review-by strong{color:var(--ink)}
@@ -265,6 +274,12 @@ const CSS2 = `
 .cal-chip b{font-size:13px;letter-spacing:.06em}.cal-chip small{font-size:11px;color:#d8d7f6}
 .daynum{font-size:22px;font-weight:300;color:#454a5c;width:34px;display:inline-block;text-align:center}
 .diary .t a{font-weight:700;color:var(--ink);text-decoration:none}
+.with-poster{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:16px;align-items:start}
+.with-poster>:not(.corr-poster){grid-column:2}
+.with-poster>.corr-poster{grid-column:1;grid-row:1/span 12}
+.card.corr.focus{outline:3px solid var(--teal);outline-offset:2px}
+.diary .t .d-poster{display:inline-block;vertical-align:middle;margin-right:10px}
+@media (max-width:700px){.diary .t .d-poster{display:none}}
 .diary .t a:hover{text-decoration:underline}
 .ep-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:5px;background:#eef0f6;font-size:12px;color:#454a5c;font-weight:600}
 .icon{font-size:16px;color:#8b8fa1}
@@ -289,9 +304,10 @@ const CSS2 = `
 .chooser{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
 .chooser button{display:flex;justify-content:space-between;text-align:left;border-radius:9px}
 .chooser button.saved{background:var(--teal-soft);border-color:#a9dcd5}
-.ep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ep{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ep .ep-still{grid-row:span 2}
 .ep h4{font-size:16px;font-weight:700}
-.ep .syn{grid-column:1/-1;font-size:14.5px;line-height:1.55;color:#2c3142}
+.ep .syn{grid-column:2/-1;font-size:14.5px;line-height:1.55;color:#2c3142}
 .ep .withheld{color:var(--muted);font-style:italic}
 .ep-actions{display:flex;gap:8px;align-items:center}
 .guide-cat ul,.spoilers ul{margin:8px 0 0;padding-left:20px}
@@ -306,7 +322,7 @@ const CSS2 = `
 .known{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .known a{display:flex;gap:12px;align-items:center;padding:10px;text-decoration:none;color:var(--ink)}
 .person-hero{display:flex;align-items:center;gap:20px}
-.person-hero .face{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:750;font-size:36px;flex-shrink:0}
+.person-hero .face{display:grid;place-items:center;width:140px;height:175px;border-radius:8px;object-fit:cover;background:var(--indigo-soft);color:var(--indigo);font-weight:750;font-size:36px;flex-shrink:0}
 .result{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;padding:18px;border-bottom:1px solid var(--line)}
 .result:last-child{border-bottom:0}
 .result h3{font-size:19px;font-weight:700}.result h3 a{color:var(--ink);text-decoration:none}
@@ -481,6 +497,12 @@ function when(iso, {year = true, date = true} = {}) {
   if (!p) return iso || '';
   return (date ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' : '') + clock(p.h, p.mi) + ' ' + p.abbr;
 }
+// How long ago, by the run's clock (as_of from an offer read), as Letterboxd's activity shows it.
+function ago(iso, now) {
+  const s = (Date.parse(now) - Date.parse(iso)) / 1000, unit = (v, w) => plural(Math.floor(v), w) + ' ago';
+  if (!(s >= 0)) return 'Upcoming';
+  return s < 60 ? 'Just now' : s < 3600 ? unit(s / 60, 'minute') : s < 86400 ? unit(s / 3600, 'hour') : s < 86400 * 14 ? unit(s / 86400, 'day') : s < 86400 * 61 ? unit(s / 604800, 'week') : s < 86400 * 730 ? unit(s / 2629800, 'month') : unit(s / 31557600, 'year');
+}
 const timeEl = (iso, opts) => el('time', {datetime: iso, title: when(iso)}, when(iso, opts));
 // The calendar date of an instant in the account's zone ("today" for the run's clock).
 const localDate = iso => parts(iso)?.date || '';
@@ -523,132 +545,33 @@ const scrub = text => String(text || '')
   .replace(new RegExp('\\s*\\(' + ID_SHAPE + '\\)', 'g'), '')
   .replace(ID_IN_TEXT, (m, k) => 'the ' + ID_WORDS[k]);
 
-// ---------- posters: drawn on a canvas, the same for a title on every page ----------
-// Kinodex ships no images. Each title gets a poster painted from its ID and name: a palette and a motif chosen by
-// the title's words (snow, sea, night, fire, fields, the road) or its ID, layered gradients and shapes, film grain,
-// the title in a system font and a smudge of billing lines, as a one-sheet would have.
-const PALETTES = [['#0b1d33', '#1d4e6e', '#f2b35b', '#fdf2df'], ['#2a0f1c', '#7c1f3c', '#f06b4f', '#ffe9d6'], ['#0f2a24', '#2e6b57', '#d9c36a', '#f4f1dc'],
-  ['#1b1336', '#4b2c83', '#e86fb1', '#f7e6ff'], ['#2b1c0e', '#8a4b19', '#f3c26b', '#fff3da'], ['#101418', '#39434d', '#e0533c', '#f2f2ee'],
-  ['#08263a', '#0f7c8c', '#f7e27a', '#eafcff'], ['#3a1010', '#b0362a', '#f8d36a', '#fff1d8'], ['#14201a', '#55734a', '#e8a85c', '#f5f0e2'],
-  ['#1a1a2e', '#3f3d7a', '#7fd1c7', '#eef7ff'], ['#2f1f12', '#b06a2c', '#5fb0c9', '#fff6e8'], ['#18121f', '#5b2d4f', '#f2a65a', '#fbe9e7']];
-// A motif from the title's words (matched at the start of a word), each with its own palettes.
-const MOTIF_WORDS = [['snow', /\b(snow|ice|winter|frost|polar|arctic|overwinter)/i, [0, 9, 6]], ['sea', /\b(sea|harbou?r|tide|water|fish|swim|shoal|trawler|pearl|spindrift|ferry|wave|lido|marsh|flood|lake|bay|island|creek|mayday|salt)/i, [6, 0, 10]],
-  ['night', /\b(night|moon|star|comet|lodestar|elevation|generation|parallax|mayfly|dark|hush|neon)/i, [3, 9, 11]], ['fire', /\b(fire|tinder|heat|ash|cinder|burn|ember)/i, [7, 1, 5]],
-  ['fields', /\b(farm|field|garden|orchard|fallow|wild|bramble|plum|allotment|meadow|grist|thistle|hollyhock|marigold|chalk|prairie|kingfisher)/i, [8, 2, 4]],
-  ['road', /\b(road|lane|bus|train|haul|halfway|shoulder|junction|station|tamworth|moving|way)/i, [5, 4, 1]]];
-const MOTIFS = ['sun', 'hills', 'rings', 'figure', 'window', 'stripes', 'arch', 'mountains'];
-function seeded(id) {
-  let h = 2166136261 >>> 0;
-  for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+// ---------- pictures: original artwork for Kinodex, files under gui/public/img written by dev/build-art.cjs ----------
+// img/index.json lists every picture, so a record without one (say, an episode an event adds later) gets a plain block
+// with its name instead of a broken image. Posters, stills, headshots, avatars and service marks vary per record.
+const art = {posters: new Set(), stills: new Set(), episodes: new Set(), people: new Set(), avatars: new Set(), services: new Set()};
+async function loadArt() {
+  const r = await fetch('/img/index.json');
+  if (!r.ok) return;
+  const index = await r.json();
+  for (const k of Object.keys(art)) art[k] = new Set(index[k] || []);
 }
-function paintPoster(canvas, t) {
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  const W = canvas.width, H = canvas.height, r = seeded(t.title_id), name = t.name || t.title_name || '', u = W / 100;
-  const hit = MOTIF_WORDS.find(([, re]) => re.test(name));
-  const [ink, deep, accent, paper] = PALETTES[hit ? hit[2][hashOf8(t.title_id, 3)] : hashOf8(t.title_id, PALETTES.length)];
-  const motif = hit ? hit[0] : MOTIFS[Math.floor(r() * MOTIFS.length)];
-  // Sky: a vertical gradient with a soft glow.
-  const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, ink); sky.addColorStop(0.55 + r() * 0.2, deep); sky.addColorStop(1, ink);
-  g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  const gx = W * (0.2 + r() * 0.6), gy = H * (0.25 + r() * 0.3), glow = g.createRadialGradient(gx, gy, 0, gx, gy, W * 0.9);
-  glow.addColorStop(0, accent + '66'); glow.addColorStop(1, accent + '00');
-  g.fillStyle = glow; g.fillRect(0, 0, W, H);
-  const horizon = H * (0.55 + r() * 0.15);
-  g.save();
-  if (motif === 'sun' || motif === 'fire') {
-    g.fillStyle = accent; g.beginPath(); g.arc(gx, horizon - W * 0.05, W * (0.18 + r() * 0.12), 0, Math.PI * 2); g.fill();
-    g.fillStyle = ink + 'cc'; for (let i = 0; i < 5; i++) g.fillRect(0, horizon - W * 0.02 + i * u * 2.6, W, u * (0.8 + i * 0.25));
-    if (motif === 'fire') for (let i = 0; i < 9; i++) { g.fillStyle = (i % 2 ? accent : paper) + '99'; const x = r() * W; g.beginPath(); g.moveTo(x - u * 6, H); g.quadraticCurveTo(x, horizon - r() * H * 0.25, x + u * 6, H); g.fill(); }
-  } else if (motif === 'night' || motif === 'snow') {
-    for (let i = 0; i < 70; i++) { g.fillStyle = paper + (motif === 'snow' ? 'cc' : '99'); g.beginPath(); g.arc(r() * W, r() * (motif === 'snow' ? H : horizon), u * (0.25 + r() * (motif === 'snow' ? 0.9 : 0.4)), 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = motif === 'snow' ? paper + 'ee' : accent; g.beginPath(); g.arc(gx, gy, W * 0.12, 0, Math.PI * 2); g.fill();
-    if (motif === 'night') { g.fillStyle = deep; g.beginPath(); g.arc(gx + W * 0.05, gy - W * 0.03, W * 0.11, 0, Math.PI * 2); g.fill(); }
-  } else if (motif === 'rings') {
-    g.strokeStyle = accent; for (let i = 0; i < 6; i++) { g.lineWidth = u * (0.6 + r() * 1.6); g.globalAlpha = 0.25 + r() * 0.6; g.beginPath(); g.arc(gx, gy, W * (0.08 + i * 0.07), 0, Math.PI * 2); g.stroke(); }
-    g.globalAlpha = 1;
-  } else if (motif === 'stripes') {
-    g.translate(W / 2, H / 2); g.rotate(-0.35 - r() * 0.4); g.translate(-W, -H);
-    for (let i = 0; i < 14; i++) { g.fillStyle = (i % 3 === 0 ? accent : i % 3 === 1 ? paper : deep) + (i % 2 ? '55' : 'aa'); g.fillRect(0, i * H * 0.16, W * 2, H * 0.06 + r() * H * 0.05); }
-  } else if (motif === 'window') {
-    g.fillStyle = paper + '22'; g.fillRect(W * 0.18, H * 0.16, W * 0.64, H * 0.5);
-    g.fillStyle = accent + 'dd'; g.fillRect(W * 0.24, H * 0.22, W * 0.52, H * 0.38);
-    g.fillStyle = ink; g.fillRect(W * 0.495, H * 0.22, u * 1.2, H * 0.38); g.fillRect(W * 0.24, H * 0.405, W * 0.52, u * 1.2);
-  } else if (motif === 'arch') {
-    g.fillStyle = accent + 'cc'; g.beginPath(); g.moveTo(W * 0.22, horizon); g.lineTo(W * 0.22, H * 0.32); g.arc(W / 2, H * 0.32, W * 0.28, Math.PI, 0); g.lineTo(W * 0.78, horizon); g.fill();
-    g.fillStyle = paper + '33'; g.fillRect(0, horizon, W, H - horizon);
-  }
-  // Ground: hills, mountains, waves, furrows or a road, by motif.
-  if (motif === 'sea') {
-    for (let k = 0; k < 6; k++) {
-      g.fillStyle = (k % 2 ? deep : accent) + (k < 3 ? '88' : 'cc'); g.beginPath(); const y = horizon + k * H * 0.055; g.moveTo(0, H);
-      for (let x = 0; x <= W; x += u * 4) g.lineTo(x, y + Math.sin(x / (u * 9) + k * 1.7 + r()) * u * 2.2);
-      g.lineTo(W, H); g.fill();
-    }
-    // A boat on the water or a lighthouse on the point.
-    g.fillStyle = ink;
-    if (r() < 0.5) { const bx = W * (0.25 + r() * 0.5), by = horizon + H * 0.02; g.beginPath(); g.moveTo(bx - u * 9, by); g.lineTo(bx + u * 9, by); g.lineTo(bx + u * 6, by + u * 3.5); g.lineTo(bx - u * 6, by + u * 3.5); g.fill();
-      g.fillRect(bx - u * 0.4, by - u * 13, u * 0.8, u * 13); g.beginPath(); g.moveTo(bx + u * 0.6, by - u * 12); g.lineTo(bx + u * 7, by - u * 1.5); g.lineTo(bx + u * 0.6, by - u * 1.5); g.fill(); }
-    else { const lx = W * (r() < 0.5 ? 0.18 : 0.8); g.beginPath(); g.moveTo(lx - u * 3, horizon + u * 2); g.lineTo(lx - u * 1.8, horizon - u * 22); g.lineTo(lx + u * 1.8, horizon - u * 22); g.lineTo(lx + u * 3, horizon + u * 2); g.fill();
-      g.fillStyle = accent; g.fillRect(lx - u * 1.6, horizon - u * 25, u * 3.2, u * 3); g.fillStyle = accent + '33'; g.beginPath(); g.moveTo(lx, horizon - u * 23.5); g.lineTo(lx + W, horizon - u * 33); g.lineTo(lx + W, horizon - u * 14); g.fill(); }
-  } else if (motif === 'road') {
-    g.fillStyle = ink; g.fillRect(0, horizon, W, H - horizon);
-    g.fillStyle = deep; g.beginPath(); g.moveTo(W * 0.46, horizon); g.lineTo(W * 0.54, horizon); g.lineTo(W * 0.95, H); g.lineTo(W * 0.05, H); g.fill();
-    g.fillStyle = accent; for (let i = 0; i < 6; i++) { const t0 = i / 6, t1 = t0 + 0.07, y0 = horizon + (H - horizon) * t0 * t0, y1 = horizon + (H - horizon) * t1 * t1; g.fillRect(W / 2 - u * (0.3 + t0 * 2), y0, u * (0.6 + t0 * 4), y1 - y0); }
-  } else if (motif === 'fields') {
-    if (r() < 0.5) { g.fillStyle = accent; g.beginPath(); g.arc(gx, horizon - W * 0.12, W * 0.1, 0, Math.PI * 2); g.fill(); }
-    for (let k = 0; k < 7; k++) { g.fillStyle = (k % 2 ? accent : deep) + 'bb'; const y = horizon + k * (H - horizon) / 7; g.beginPath(); g.moveTo(0, y + u * 4); g.quadraticCurveTo(W / 2, y - u * (4 + r() * 6), W, y + u * 3); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
-    // A row of trees on the rise.
-    g.fillStyle = ink; for (let i = 0, n = 1 + Math.floor(r() * 4), x0 = W * (0.1 + r() * 0.5); i < n; i++) { const tx = x0 + i * u * 9, ts = u * (4 + r() * 4); g.fillRect(tx - u * 0.5, horizon - ts * 0.4, u, ts); g.beginPath(); g.arc(tx, horizon - ts * 0.9, ts * 0.7, 0, Math.PI * 2); g.fill(); }
-  } else if (motif === 'mountains' || motif === 'snow' || motif === 'hills' || motif === 'night') {
-    for (let k = 0; k < 3; k++) {
-      g.fillStyle = k === 2 ? ink : (k ? deep : accent + '55'); g.beginPath(); g.moveTo(0, H); let x = 0, y = horizon - H * (0.12 - k * 0.04);
-      g.lineTo(0, y);
-      while (x < W) { x += W * (0.12 + r() * 0.18); y = horizon - H * (motif === 'hills' ? 0.04 + r() * 0.06 : 0.02 + r() * 0.22) + k * H * 0.06; motif === 'hills' ? g.quadraticCurveTo(x - W * 0.08, y - H * 0.06, x, y) : g.lineTo(x, y); }
-      g.lineTo(W, H); g.fill();
-      if (motif === 'snow' && k === 0) { g.fillStyle = paper + '55'; g.fillRect(0, horizon + H * 0.02, W, H); }
-    }
-  }
-  g.restore();
-  if (motif === 'figure' || r() < 0.35) {
-    // A lone figure on the skyline.
-    const fx = W * (0.3 + r() * 0.4), fy = horizon + u * 2, s = u * (motif === 'figure' ? 7 : 4);
-    g.fillStyle = ink; g.beginPath(); g.arc(fx, fy - s * 2.35, s * 0.42, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.moveTo(fx - s * 0.55, fy); g.lineTo(fx - s * 0.42, fy - s * 1.9); g.quadraticCurveTo(fx, fy - s * 2.1, fx + s * 0.42, fy - s * 1.9); g.lineTo(fx + s * 0.55, fy); g.fill();
-  }
-  // Film grain and a vignette.
-  for (let i = 0; i < W * H / 60; i++) { g.fillStyle = r() < 0.5 ? '#ffffff0d' : '#0000000f'; g.fillRect(r() * W, r() * H, u * 0.5, u * 0.5); }
-  const vig = g.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, H * 0.75);
-  vig.addColorStop(0, '#00000000'); vig.addColorStop(1, '#0000008c'); g.fillStyle = vig; g.fillRect(0, 0, W, H);
-  // The title: wrapped to fit, at the top or bottom, in capitals or as written.
-  const top = r() < 0.45, caps = r() < 0.6, text = caps ? name.toUpperCase() : name, words = text.split(/\s+/);
-  let size = W * (text.length > 22 ? 0.11 : text.length > 12 ? 0.135 : 0.17), lines;
-  for (;;) {
-    g.font = (caps ? '800 ' : '700 ') + size + 'px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-    if ('letterSpacing' in g) g.letterSpacing = caps ? (size * 0.04) + 'px' : '0px';
-    lines = [];
-    for (const w of words) { const line = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(line).width <= W * 0.84) lines[lines.length - 1] = line; else lines.push(w); }
-    if ((lines.length <= 4 && lines.every(l => g.measureText(l).width <= W * 0.86)) || size < W * 0.06) break;
-    size *= 0.9;
-  }
-  const lh = size * 1.05, block = lines.length * lh, y0 = top ? H * 0.08 + size : H * 0.86 - block + size * 0.9;
-  g.textAlign = 'center'; g.fillStyle = paper; g.shadowColor = '#000000aa'; g.shadowBlur = u * 1.5;
-  lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
-  g.shadowBlur = 0;
-  // Billing block: faint lines of credits at the foot.
-  g.fillStyle = paper + '55';
-  for (let i = 0; i < 3; i++) { const lw = W * (0.5 + r() * 0.3); g.fillRect((W - lw) / 2, H * 0.92 + i * u * 1.6, lw, u * 0.55); }
-}
-// Canvas sizes per poster size, at twice the displayed width for sharp edges.
-const POSTER_PX = {xs: [68, 102], sm: [112, 168], md: [220, 330], lg: [380, 570]};
+const picture = (src, alt, cls, [w, h], attrs = {}) => el('img', {src, alt, class: cls, width: w, height: h, loading: 'lazy', decoding: 'async', ...attrs});
+const POSTER_PX = {xs: [34, 51], sm: [56, 84], md: [110, 165], lg: [190, 285]};
 const poster = (t, size = 'sm') => {
-  const [w, h] = POSTER_PX[size] || POSTER_PX.md, canvas = el('canvas', {width: w, height: h});
-  paintPoster(canvas, {title_id: t.title_id, name: t.name || t.title_name});
-  return el('span', {class: 'poster ' + size, 'aria-hidden': 'true', 'data-poster': t.title_id}, canvas);
+  const name = t.name || t.title_name || '';
+  return art.posters.has(t.title_id) ? picture('/img/posters/' + t.title_id + '.svg', 'Poster for ' + name, 'poster ' + size, POSTER_PX[size] || POSTER_PX.md, {'data-poster': t.title_id})
+    : el('span', {class: 'poster blank ' + size, 'data-poster': t.title_id}, el('span', {}, name));
 };
-const svcTile = id => el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
+const face = (id, name, cls = 'face') => art.people.has(id) ? picture('/img/people/' + id + '.svg', name, cls, [240, 300], {'data-photo': id})
+  : el('span', {class: cls, 'aria-hidden': 'true'}, initials(name));
+const avatarFile = handle => String(handle).toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+const avatar = handle => art.avatars.has(handle) ? picture('/img/avatars/' + avatarFile(handle) + '.svg', handle, 'avatar', [160, 160])
+  : el('span', {class: 'avatar', 'aria-hidden': 'true'}, initials(handle));
+const titleStill = t => art.stills.has(t.title_id) ? picture('/img/stills/' + t.title_id + '.svg', 'Still from ' + t.name, 'still', [640, 360], {'data-still': t.title_id}) : null;
+const episodeStill = e => art.episodes.has(e.episode_id) ? picture('/img/episodes/' + e.episode_id + '.svg', 'Still from ' + epCode(e) + ', ' + e.name, 'ep-still', [320, 180])
+  : el('span', {class: 'ep-still blank', 'aria-hidden': 'true'}, epCode(e));
+const svcTile = id => art.services.has(id) ? picture('/img/services/' + id + '.svg', serviceName(id), 'svc', [96, 96], {'data-service-mark': id})
+  : el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
 const starText = r => r == null ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
 const stars = r => r == null ? el('span', {class: 'stars none'}, 'No rating') : el('span', {class: 'stars', 'aria-label': r + ' stars', 'data-rating': String(r)}, starText(r));
 const badge = (text, tone) => el('span', {class: 'badge', 'data-tone': tone || false}, text);
@@ -658,7 +581,17 @@ const sevEl = s => el('span', {class: 'sev', 'data-sev': s}, el('i'), el('i'), e
 const epCode = e => 'S' + e.season_number + '.E' + e.number;
 
 // ---------- Host connection ----------
+// Kinodex answers one request at a time and the Host gives each one 6 s, so the page keeps at most three in flight:
+// a page that reads a dozen things never leaves its last request queued behind its own first ones.
+let inFlight = 0;
+const waiting = [];
+const slot = () => inFlight < 3 ? (inFlight++, Promise.resolve()) : new Promise(r => waiting.push(r));
+const release = () => { const next = waiting.shift(); if (next) next(); else inFlight--; };
 async function request(url, method = 'GET', value) {
+  await slot();
+  try { return await send(url, method, value); } finally { release(); }
+}
+async function send(url, method, value) {
   let r;
   try {
     r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
@@ -670,7 +603,7 @@ async function request(url, method = 'GET', value) {
 }
 // Plain wording for each Kinodex and Core refusal; explain() adds the specifics Kinodex reports.
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Refresh, then try again.',
+  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Nothing was saved; the page now shows the current state, so try again.',
   connection_lost: 'The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.',
   not_found: 'Kinodex has no such record.',
   invalid_date: 'That date is not allowed.',
@@ -697,11 +630,22 @@ const can = name => tools.has(name);
 const writable = () => [T.log, T.saveWatchlist, T.createList, T.createAlert, T.submit, T.updateServices].some(can);
 
 // ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+// View settings (filters, sort, page, rows shown) ride in the address as a last "~key:value,…" segment, so a reload,
+// back/forward or a shared link opens the same view with the same settings.
 function route() {
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return {view: view || 'titles', args};
+  const [view, ...rest] = location.hash.replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const s = rest.find(a => a.startsWith('~')), state = {};
+  if (s) for (const kv of s.slice(1).split(',')) { const i = kv.indexOf(':'); if (i > 0) try { state[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch { /* ignore a damaged setting */ } }
+  return {view: view || 'titles', args: rest.filter(a => !a.startsWith('~')), state};
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
+const stateSeg = state => { const s = Object.entries(state).filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + ':' + encodeURIComponent(v)).join(','); return s ? '~' + s : null; };
+// Changes a view setting: a new history entry, and the hashchange renders it.
+function setView(patch) {
+  const r = route(), href = hashOf(r.view, ...r.args, stateSeg({...r.state, ...patch}));
+  if (location.hash === href) refresh(); else location.hash = href;
+}
+const go = path => { const href = hashOf(...path); if (location.hash === href) refresh(); else location.hash = href; };
 let scrollNext = true;
 window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
 // A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
@@ -725,7 +669,7 @@ async function navigate(path) {
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const nav = el('nav', {class: 'kx-nav', 'aria-label': 'Kinodex sections'});
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search films and series', 'aria-label': 'Search titles'});
-const searchForm = el('form', {class: 'kx-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.titles = {}; const h = hashOf('titles', searchBox.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }},
+const searchForm = el('form', {class: 'kx-search', role: 'search', onsubmit: e => { e.preventDefault(); const h = hashOf('titles', searchBox.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }},
   el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
 const who = link(['account'], {class: 'kx-account', 'data-account': ''});
 const page = el('main', {class: 'page', id: 'page'});
@@ -747,13 +691,14 @@ function renderHeader(r) {
   const owner = people.find(p => p.owner) || {name: account.owner_person_id};
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, owner.name),
     el('small', {}, account.region + ' · ' + (account.service_ids.map(serviceName).join(', ') || 'no services'))),
-  el('span', {class: 'avatar-dot', 'aria-hidden': 'true'}, initials(owner.name)));
+  face(owner.person_id, owner.name, 'avatar-dot'));
   who.dataset.account = account.account_id;
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+// The status line speaks every result to assistive tools; an idle "Up to date." is not shown on screen.
+function say(text, {quiet = false} = {}) { status.textContent = text; status.toggleAttribute('data-quiet', quiet); delete status.dataset.error; delete status.dataset.code; }
 function fail(error, box) {
   status.textContent = scrub(error.message); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
   if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
@@ -783,6 +728,7 @@ function explain(error) {
 // ID kept only after a lost response.
 async function write(tool, args, {done, then, box, version, stale} = {}) {
   if (busy) return null;
+  let reload = false;
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
@@ -800,9 +746,11 @@ async function write(tool, args, {done, then, box, version, stale} = {}) {
       pending.delete(signature);
       const conflict = stale && ['stale_version', 'object_version_conflict'].includes(error.code);
       fail(conflict ? Object.assign(Error(stale), {code: error.code, detail: error.detail}) : explain(error), box);
+      // A conflict outside an editor: the refusal stays on screen and the page reloads the current state under it.
+      reload = error.code === 'stale_version' && !stale;
     }
     return null;
-  } finally { busy = false; loading(false); }
+  } finally { busy = false; loading(false); if (reload) refresh({keepStatus: true}); }
 }
 // A confirmation that can be cancelled; resolves true only for the confirming button.
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
@@ -947,8 +895,8 @@ function watchSection(fo, t) {
 function reviewEl(rv, {withPoster = false, catalogInfo, entry} = {}) {
   const gate = rv.contains_spoilers && !ui.revealed.has(rv.review_id);
   const by = rv.source === 'mine'
-    ? [el('span', {}, (entry?.rewatch ? 'Rewatched' : 'Watched') + ' by ', el('strong', {}, 'you')), entry ? dateEl(entry.watched_on, {dow: false}) : null, el('span', {class: 'muted'}, '· posted'), timeEl(rv.posted_at)]
-    : [el('span', {}, 'Review by ', el('strong', {}, rv.author)), timeEl(rv.posted_at)];
+    ? [face(people.find(p => p.owner)?.person_id, people.find(p => p.owner)?.name || 'You', 'avatar'), el('span', {}, (entry?.rewatch ? 'Rewatched' : 'Watched') + ' by ', el('strong', {}, 'you')), entry ? dateEl(entry.watched_on, {dow: false}) : null, el('span', {class: 'muted'}, '· posted'), timeEl(rv.posted_at)]
+    : [avatar(rv.author), el('span', {}, 'Review by ', el('strong', {}, rv.author)), timeEl(rv.posted_at)];
   return el('article', {class: 'review' + (withPoster ? '' : ' no-poster'), 'data-review-id': rv.review_id, 'data-spoiler': String(rv.contains_spoilers)},
     withPoster ? link(['title', rv.title_id], {'aria-label': rv.title_name}, poster(rv, 'sm')) : null,
     el('div', {},
@@ -980,6 +928,24 @@ async function readReviews(args) {
   return safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r);
 }
 
+// Every matching diary entry. diary.list returns at most 500, newest first, with the total; older entries are read
+// by date until the total is reached.
+async function diaryAll(args = {}) {
+  let got = await call(T.diary, {...args, limit: 500});
+  const total = got.total, entries = [...got.entries], seen = new Set(entries.map(e => e.entry_id));
+  while (entries.length < total && got.entries.length) {
+    got = await call(T.diary, {...args, to: entries[entries.length - 1].watched_on, limit: 500});
+    const fresh = got.entries.filter(e => !seen.has(e.entry_id));
+    if (!fresh.length) break;
+    for (const e of fresh) { seen.add(e.entry_id); entries.push(e); }
+  }
+  return {total, entries};
+}
+// "Show more" for a list that has no offset: each click asks for the next step of rows, up to the tool's maximum.
+const moreButton = (n, step, what) => el('div', {class: 'pager', 'data-more': ''}, el('span', {class: 'muted'}, 'Showing the newest ' + plural(n, what)),
+  el('button', {type: 'button', 'data-action': 'more', onclick: () => setView({n: String(n + step)})}, 'Show more'));
+const capNote = (n, what, where) => el('p', {class: 'muted', 'data-cap': String(n)}, 'Showing the newest ' + plural(n, what) + ', the most Kinodex returns at once. ' + where);
+
 // A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
 function readOnlyPage(title, back) {
   paint(el('h2', {class: 'title-l'}, title), readOnlyNote(), el('p', {class: 'section'}, link(back, {class: 'btn'}, 'Back')));
@@ -987,9 +953,9 @@ function readOnlyPage(title, back) {
 
 // ---------- Titles: search and browse ----------
 async function showTitles(r) {
-  const query = r.args[0] || '', f = ui.titles ||= {};
+  const query = r.args[0] || '', f = r.state, page = Math.max(1, Number(f.page) || 1);
   searchBox.value = query;
-  const args = {limit: 25, offset: f.offset || 0};
+  const args = {limit: 25, offset: (page - 1) * 25};
   if (query) args.query = query;
   for (const k of ['kind', 'genre']) if (f[k]) args[k] = f[k];
   for (const k of ['year_from', 'year_to']) if (f[k]) args[k] = Number(f[k]);
@@ -997,7 +963,8 @@ async function showTitles(r) {
   const [result, all] = await Promise.all([call(T.search, args), catalog()]);
   const genres = [...new Set([...all.values()].flatMap(t => t.genres))].sort();
   const form = el('form', {class: 'filters', 'aria-label': 'Title filters', onsubmit: e => {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(form)); ui.titles = {...v, on_watchlist: !!v.on_watchlist, offset: 0}; refresh();
+    e.preventDefault(); const v = Object.fromEntries(new FormData(form));
+    setView({kind: v.kind, genre: v.genre, year_from: v.year_from, year_to: v.year_to, on_watchlist: v.on_watchlist ? '1' : '', page: ''});
   }},
     field('Type', select('kind', [['', 'Films and series'], ['film', 'Films'], ['series', 'Series']], f.kind)),
     field('Genre', select('genre', [['', 'Any genre'], ...genres.map(g => [g, g])], f.genre)),
@@ -1005,9 +972,9 @@ async function showTitles(r) {
     field('Released to', el('input', {name: 'year_to', type: 'number', min: 1900, max: 2100, value: f.year_to || ''})),
     el('label', {class: 'check'}, el('input', {type: 'checkbox', name: 'on_watchlist', value: '1', checked: f.on_watchlist || false}), 'On my watchlist'),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary'}, 'Apply'),
-      el('button', {type: 'button', onclick: () => { ui.titles = {}; refresh(); }}, 'Clear')));
+      el('button', {type: 'button', 'data-action': 'clear', onclick: () => go(['titles', query])}, 'Clear')));
   const from = args.offset + 1, to = args.offset + result.titles.length;
-  const page_ = d => { ui.titles = {...f, offset: Math.max(0, (f.offset || 0) + d)}; refresh(); };
+  const page_ = d => setView({page: String(Math.max(1, page + Math.sign(d)))});
   paint(
     el('h2', {class: 'title-l'}, query ? 'Results for “' + query + '”' : 'Browse titles'),
     form,
@@ -1031,8 +998,8 @@ async function showTitle(r) {
   if (sub === 'edit') return showEdit(id, r.args[2]);
   const {title: t} = await call(T.title, {title_id: id, hide_spoilers: true});
   const [credits, fo, reviews, diary, wl, alerts, corrections] = await Promise.all([
-    call(T.credits, {title_id: id}).then(x => x.credits), call(T.forTitle, {title_id: id}), readReviews({title_id: id, limit: 50}),
-    call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), call(T.watchlist),
+    call(T.credits, {title_id: id}).then(x => x.credits), call(T.forTitle, {title_id: id}), readReviews({title_id: id, limit: 200}),
+    diaryAll({title_id: id}).then(x => x.entries), call(T.watchlist),
     can(T.alerts) ? call(T.alerts, {title_id: id}).then(x => x.alerts) : [], call(T.corrections, {title_id: id}).then(x => x.corrections)]);
   const byRole = role => credits.filter(c => c.role === role);
   const peopleLinks = xs => xs.map(c => link(['person', c.person_id], {'data-person-id': c.person_id}, c.person_name));
@@ -1087,8 +1054,9 @@ async function showTitle(r) {
           el('div', {class: 'chips'}, ...t.seasons.map(s => link(['title', id, 'episodes', s.season_number], {class: 'chip', 'data-season': s.season_number}, s.name + ' · ' + s.episode_count))),
           t.spoiler_boundary ? el('p', {class: 'muted'}, t.spoiler_boundary.furthest_episode ? 'You have logged up to ' + epCode(t.spoiler_boundary.furthest_episode) + '. Later synopses are hidden.' : 'You have not logged an episode yet, so episode synopses are hidden.') : null) : null,
         el('section', {class: 'section', 'data-top-cast': ''}, head('Top cast', link(['title', id, 'credits'], {}, 'All ' + credits.length + ' ›')),
-          el('div', {class: 'cast-grid'}, ...byRole('actor').slice(0, 8).map(c => el('div', {class: 'cast'}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(c.person_name)),
+          el('div', {class: 'cast-grid'}, ...byRole('actor').slice(0, 8).map(c => el('div', {class: 'cast'}, face(c.person_id, c.person_name),
             el('div', {}, link(['person', c.person_id], {}, c.person_name), el('small', {class: 'muted'}, c.character)))))),
+        titleStill(t) ? el('section', {class: 'section', 'data-photos': ''}, head('Photos'), titleStill(t)) : null,
         el('section', {class: 'section', 'data-guide-summary': '', 'data-guide-version': t.guide.version},
           head('Parents guide', link(['title', id, 'guide'], {'data-action': 'guide'}, 'View the full guide ›')),
           el('p', {class: 'muted'}, 'Certified ' + t.certification + ' in ' + account.region + ' · guide version ' + t.guide.version + (withheld ? ' · ' + plural(withheld, 'spoiler') + ' hidden' : '')),
@@ -1103,7 +1071,8 @@ async function showTitle(r) {
             el('td', {}, link(['entry', e.entry_id], {}, day(e.watched_on))), el('td', {}, e.episodes.map(epCode).join(', ')), el('td', {}, stars(e.rating)),
             el('td', {}, e.rewatch ? 'Rewatch' : ''), el('td', {class: 'with'}, e.watched_with.map(personName).join(', ')))))) : el('p', {class: 'muted'}, 'You have not logged this title.')),
         el('section', {class: 'section', 'data-reviews': ''}, head('Reviews', link(['reviews'], {}, 'All reviews ›')),
-          reviews.length ? el('div', {class: 'card pad'}, ...reviews.map(rv => reviewEl(rv, {entry: entries.get(rv.review_id)}))) : el('p', {class: 'muted'}, 'No reviews yet.')),
+          reviews.length ? el('div', {class: 'card pad'}, ...reviews.map(rv => reviewEl(rv, {entry: entries.get(rv.review_id)}))) : el('p', {class: 'muted'}, 'No reviews yet.'),
+          reviews.length >= 200 ? capNote(reviews.length, 'review', '') : null),
         // IMDb: "Contribute to this page", a row to the contributions, then the edit button.
         el('section', {class: 'section', 'data-contribute': ''}, head('Contribute to this page'),
           el('p', {class: 'muted'}, 'Suggest an edit or add missing content.'),
@@ -1173,7 +1142,8 @@ async function showCredits(id) {
       const xs = credits.filter(c => c.role === role);
       return xs.length ? el('section', {class: 'section', 'data-role': role}, head(heading + ' (' + xs.length + ')'),
         el('table', {class: 'table card credits-table'}, el('tbody', {}, ...xs.map(c => el('tr', {'data-credit-id': c.credit_id},
-          el('td', {}, link(['person', c.person_id], {}, c.person_name)), el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
+          el('td', {}, role === 'actor' ? el('span', {class: 'cast-row'}, face(c.person_id, c.person_name), link(['person', c.person_id], {}, c.person_name)) : link(['person', c.person_id], {}, c.person_name)),
+          el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
           role === 'actor' ? el('td', {class: 'muted'}, 'billed #' + c.billing_order) : null))))) : null;
     }));
 }
@@ -1183,7 +1153,7 @@ async function showPerson(r) {
   const {person, credits} = await call(T.person, {person_id: r.args[0]});
   const known = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).slice(0, 4);
   paint(crumbs({text: 'Titles', path: ['titles']}, {text: person.name}),
-    el('div', {class: 'person-hero', 'data-person-id': person.person_id}, el('span', {class: 'face', 'aria-hidden': 'true'}, initials(person.name)),
+    el('div', {class: 'person-hero', 'data-person-id': person.person_id}, face(person.person_id, person.name),
       el('div', {}, el('h2', {class: 'title-xl'}, person.name), el('p', {class: 'muted'}, [...new Set(credits.map(c => ROLES.find(x => x[0] === c.role)?.[2] || label(c.role)))].join(' · ')))),
     el('section', {class: 'section'}, head('Known for'), el('div', {class: 'known'}, ...known.map(c => link(['title', c.title_id], {class: 'card'}, poster(c, 'sm'),
       el('span', {}, el('strong', {}, c.title_name), el('small', {class: 'muted'}, c.year + (c.character ? ' · ' + c.character : ' · ' + label(c.role)))))))),
@@ -1238,7 +1208,7 @@ async function showGuide(id, version) {
 // ---------- Episodes: by season, synopses after the person's furthest logged episode hidden ----------
 async function showEpisodes(id, season, person) {
   const all = ui.allSynopses.has(id);
-  const [{title: t}, diary] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.diary, {title_id: id, limit: 200}).then(x => x.entries)]);
+  const [{title: t}, diary] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), diaryAll({title_id: id}).then(x => x.entries)]);
   if (t.kind !== 'series') throw Object.assign(Error(t.name + ' is a film and has no episodes.'), {code: 'not_found'});
   const s = Number(season || t.seasons[0]?.season_number || 1);
   const ep = await call(T.episodes, {title_id: id, season_number: s, hide_spoilers: !all, ...(person ? {as_of_person: person} : {})});
@@ -1259,7 +1229,7 @@ async function showEpisodes(id, season, person) {
         : (person ? who_ + ' has' : 'You have') + ' not watched an episode yet, so every synopsis is hidden.'),
     el('div', {class: 'card pad'}, ...ep.episodes.map(e => {
       const seen = watched.get(e.episode_id);
-      return el('article', {class: 'ep', 'data-episode-id': e.episode_id, 'data-withheld': String(!!e.synopsis_withheld)},
+      return el('article', {class: 'ep', 'data-episode-id': e.episode_id, 'data-withheld': String(!!e.synopsis_withheld)}, episodeStill(e),
         el('div', {}, el('h4', {}, epCode(e) + ' ∙ ' + e.name), el('small', {class: 'muted'}, day(e.air_date) + ' · ' + runtime(e.runtime_minutes))),
         el('div', {class: 'ep-actions'}, seen ? badge('Watched ' + day(seen.watched_on, {dow: false}), 'ok') : null,
           can(T.log) ? link(['log', id, e.episode_id], {class: 'btn', 'data-action': 'log-episode'}, 'Log') : null),
@@ -1354,9 +1324,10 @@ async function showEdit(id, fieldName) {
 
 // ---------- Where to watch (JustWatch search): offers by Stream, Free, Rent and Buy, and Notify me ----------
 async function showWatch(r) {
-  const query = r.args[0] || '', f = ui.watch ||= {mine: true, watchlist: true, leaving: false, types: []};
+  const query = r.args[0] || '', s = r.state, n = Math.min(500, Math.max(100, Number(s.n) || 100));
+  const f = {mine: s.mine !== '0', watchlist: s.wl !== '0', leaving: s.leaving === '1', types: s.types ? s.types.split('+') : []};
   const wl = await call(T.watchlist);
-  const args = {limit: 100};
+  const args = {limit: n};
   if (query) args.query = query;
   if (f.watchlist) args.title_ids = wl.items.map(x => x.title_id);
   if (f.mine) args.on_my_services = true;
@@ -1368,7 +1339,7 @@ async function showWatch(r) {
   const pos = new Map(wl.items.map(x => [x.title_id, x.position]));
   const rows = result.results.filter(x => x.offers.length || !(f.leaving || f.types.length)).sort((a, b) => f.watchlist ? pos.get(a.title_id) - pos.get(b.title_id) : 0);
   const leaving = rows.filter(x => x.my_subscriptions?.status === 'leaving_soon'), rest = rows.filter(x => !leaving.includes(x));
-  const toggle = (k, v) => { ui.watch = {...f, [k]: v}; refresh(); };
+  const toggle = (k, v) => setView(k === 'types' ? {types: v.join('+')} : k === 'mine' ? {mine: v ? '' : '0'} : k === 'watchlist' ? {wl: v ? '' : '0'} : {leaving: v ? '1' : ''});
   const typeChip = (type, text) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.types.includes(type)), 'data-filter': type,
     onclick: () => toggle('types', f.types.includes(type) ? f.types.filter(x => x !== type) : [...f.types, type])}, text);
   const q = el('input', {type: 'search', name: 'q', value: query, placeholder: 'Title', 'aria-label': 'Search where to watch'});
@@ -1408,7 +1379,9 @@ async function showWatch(r) {
     el('p', {class: 'muted', 'data-count': rows.length}, plural(rows.length, 'title') + (f.watchlist ? ', in your watchlist order' : '')),
     !rows.length ? empty('No offers found', 'Try other words or turn a filter off.') : null,
     leaving.length ? el('section', {class: 'section', 'data-leaving-group': ''}, head('Leaving your services within 7 days'), el('div', {class: 'card'}, ...leaving.map(resultEl))) : null,
-    rest.length ? el('section', {class: 'section', 'data-other-group': ''}, leaving.length ? head(f.watchlist ? 'Also on your watchlist' : 'Other titles') : null, el('div', {class: 'card'}, ...rest.map(resultEl))) : null);
+    rest.length ? el('section', {class: 'section', 'data-other-group': ''}, leaving.length ? head(f.watchlist ? 'Also on your watchlist' : 'Other titles') : null, el('div', {class: 'card'}, ...rest.map(resultEl))) : null,
+    result.total > result.results.length ? el('div', {class: 'pager', 'data-more': ''}, el('span', {class: 'muted', 'data-shown': result.results.length}, 'Showing ' + result.results.length + ' of ' + plural(result.total, 'title')),
+      n < 500 ? el('button', {type: 'button', 'data-action': 'more', onclick: () => setView({n: String(n + 100)})}, 'Show more') : el('span', {class: 'muted'}, 'Narrow the search to see the rest.')) : null);
 }
 
 // ---------- Watchlist: a poster grid, and an ordered editor saved once ----------
@@ -1416,7 +1389,7 @@ async function showWatch(r) {
 function filterBar(state, controls, extra) {
   return el('div', {class: 'lb-bar', 'aria-label': 'Filter and sort'}, extra || null, ...controls.map(([name, text, options]) => {
     const s = select(name, options, state[name] || '');
-    s.addEventListener('change', () => { state[name] = s.value; refresh({keepStatus: true}); });
+    s.addEventListener('change', () => setView({[name]: s.value}));
     return el('label', {}, text, s);
   }));
 }
@@ -1433,7 +1406,7 @@ function arrange(items, f, status) {
 async function showWatchlist(r) {
   if (r.args[0] === 'edit') return showWatchlistEdit();
   ui.order = null;
-  const wl = await call(T.watchlist), f = ui.watchlistView || (ui.watchlistView = {});
+  const wl = await call(T.watchlist), f = r.state;
   const on = wl.items.length ? (await call(T.offers, {title_ids: wl.items.map(x => x.title_id), on_my_services: true})).results : [];
   const status = new Map(on.map(x => [x.title_id, x.my_subscriptions?.status]));
   const shown = arrange(wl.items, f, status);
@@ -1488,12 +1461,13 @@ async function showWatchlistEdit() {
 
 // ---------- Diary: watch entries grouped by month ----------
 async function showDiary(r) {
-  const [all, cat] = await Promise.all([call(T.diary, {limit: 500, ...(ui.diaryWith ? {with_person: ui.diaryWith} : {})}), catalog()]);
+  const withWho = r.state.with || '';
+  const [all, cat] = await Promise.all([diaryAll(withWho ? {with_person: withWho} : {}), catalog()]);
   const years = [...new Set(all.entries.map(e => e.watched_on.slice(0, 4)))];
   const year = years.includes(r.args[0]) ? r.args[0] : years[0];
   const entries = all.entries.filter(e => e.watched_on.startsWith(year || ''));
-  const withPick = select('with', [['', 'Everyone'], ...people.filter(p => !p.owner).map(p => [p.person_id, 'With ' + p.name])], ui.diaryWith || '');
-  withPick.addEventListener('change', () => { ui.diaryWith = withPick.value || null; refresh(); });
+  const withPick = select('with', [['', 'Everyone'], ...people.filter(p => !p.owner).map(p => [p.person_id, 'With ' + p.name])], withWho);
+  withPick.addEventListener('change', () => setView({with: withPick.value}));
   let month = '';
   const rows = entries.map(e => {
     const m = e.watched_on.slice(0, 7), first = m !== month; month = m;
@@ -1501,7 +1475,7 @@ async function showDiary(r) {
     return el('tr', {class: first ? 'month-start' : '', 'data-entry-id': e.entry_id, 'data-month': m},
       el('td', {class: 'c-month'}, first ? el('span', {class: 'cal-chip'}, el('b', {}, MONTHS[+m.slice(5) - 1].toUpperCase()), el('small', {}, m.slice(0, 4))) : null),
       el('td', {class: 'c-day'}, el('span', {class: 'daynum', title: day(e.watched_on)}, String(+e.watched_on.slice(8)))),
-      el('td', {class: 't'}, link(['entry', e.entry_id], {}, e.title_name), ...e.episodes.map(x => el('span', {class: 'ep-chip'}, epCode(x)))),
+      el('td', {class: 't'}, link(['entry', e.entry_id], {class: 'd-poster', tabindex: '-1', 'aria-hidden': 'true'}, poster(e, 'xs')), link(['entry', e.entry_id], {}, e.title_name), ...e.episodes.map(x => el('span', {class: 'ep-chip'}, epCode(x)))),
       el('td', {class: 'c-year muted'}, t ? String(t.year) : ''),
       el('td', {class: 'c-rating'}, stars(e.rating)),
       el('td', {class: 'c-with with'}, e.watched_with.length ? 'with ' + e.watched_with.map(personName).join(', ') : ''),
@@ -1518,7 +1492,7 @@ async function showDiary(r) {
       : empty('No diary entries yet', 'Log a film or an episode from its title page and it appears here.'));
 }
 async function entryById(id) {
-  const e = (await call(T.diary, {limit: 500})).entries.find(x => x.entry_id === id);
+  const e = (await diaryAll()).entries.find(x => x.entry_id === id);
   if (!e) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', detail: 'Diary entry ' + id + ' does not exist in Kinodex.'});
   return e;
 }
@@ -1559,7 +1533,7 @@ async function showLogForm({titleId, episodeId, entryId}) {
   if (!can(entryId ? T.updateEntry : T.log)) return readOnlyPage(entryId ? 'Edit diary entry' : 'Log a watch', entryId ? ['entry', entryId] : ['title', titleId]);
   const entry = entryId ? await entryById(entryId) : null;
   const id = entry ? entry.title_id : titleId;
-  const [{title: t}, history, fo] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), call(T.forTitle, {title_id: id, region: account.region})]);
+  const [{title: t}, history, fo] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), diaryAll({title_id: id}).then(x => x.entries), call(T.forTitle, {title_id: id, region: account.region})]);
   const box = errorBox(), before = history.filter(e => e.entry_id !== entryId);
   const today = parts(fo.as_of)?.date || '';
   const date = el('input', {type: 'date', name: 'watched_on', required: true, value: entry ? entry.watched_on : today});
@@ -1618,13 +1592,18 @@ async function showLogForm({titleId, episodeId, entryId}) {
 
 // ---------- Reviews ----------
 async function showReviews(r) {
-  const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all';
-  const [reviews, cat, diary] = await Promise.all([readReviews({source, limit: 100}), catalog(), source === 'public' ? [] : call(T.diary, {limit: 500}).then(x => x.entries)]);
+  const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all', n = Math.max(50, Number(r.state.n) || 50), ask = Math.min(200, n + 1);
+  // "All" reads yours and others' separately (reviews.list returns at most 200 per call) and merges them newest first.
+  const parts = await Promise.all((source === 'all' ? ['mine', 'public'] : [source]).map(src => readReviews({source: src, limit: ask})));
+  const merged = parts.flat().sort((a, b) => Date.parse(b.posted_at) - Date.parse(a.posted_at)), capped = parts.some(x => x.length >= 200);
+  const reviews = merged.slice(0, n), more = merged.length > n;
+  const [cat, diary] = await Promise.all([catalog(), source === 'public' ? [] : diaryAll().then(x => x.entries)]);
   const entries = new Map(diary.map(e => [e.entry_id, e]));
   paint(el('h2', {class: 'title-l'}, 'Reviews'),
     el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
     el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
-    reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.'));
+    reviews.length ? el('div', {class: 'card pad', 'data-review-list': '', 'data-shown': reviews.length}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.'),
+    more ? moreButton(reviews.length, 50, 'review') : capped ? capNote(reviews.length, 'review', 'Every title page lists all of its own reviews.') : null);
 }
 
 // ---------- Lists ----------
@@ -1643,8 +1622,8 @@ async function showLists() {
 async function showList(r) {
   const [id, mode] = r.args;
   if (id === 'new' || mode === 'edit') return showListEdit(id);
-  const [{list: l}, {entries}] = await Promise.all([call(T.list, {list_id: id}), call(T.diary, {limit: 500})]);
-  const f = ui.listView || (ui.listView = {}), seen = new Set(entries.map(e => e.title_id)), watched = l.items.filter(x => seen.has(x.title_id)).length;
+  const [{list: l}, {entries}] = await Promise.all([call(T.list, {list_id: id}), diaryAll()]);
+  const f = r.state, seen = new Set(entries.map(e => e.title_id)), watched = l.items.filter(x => seen.has(x.title_id)).length;
   const shown = arrange(l.items, f, new Map());
   const del = async () => {
     if (!(await confirmDialog({title: 'Delete “' + l.name + '”?', text: 'The list and its order are deleted. The titles stay in Kinodex and on your watchlist and diary.', ok: 'Delete list'}))) return say('Nothing was deleted.');
@@ -1686,7 +1665,7 @@ async function showListEdit(id) {
     }
   }
   const s = ui.listEdit, box = errorBox();
-  const found = s.query ? (await call(T.search, {query: s.query, limit: 8})).titles : [];
+  const search = s.query ? await call(T.search, {query: s.query, limit: 8}) : {titles: [], total: 0}, found = search.titles;
   const rerender = () => refresh({keepStatus: true});
   const move = (i, j) => { const xs = s.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); s.items = xs; rerender(); };
   const name = el('input', {name: 'name', required: true, maxlength: 120, value: s.name}); name.addEventListener('input', () => { s.name = name.value; });
@@ -1719,6 +1698,7 @@ async function showListEdit(id) {
           el('button', {type: 'button', 'data-action': 'down', disabled: i === s.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
           el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { s.items = s.items.filter((_, k) => k !== i); rerender(); }}, 'Remove'))))) : el('p', {class: 'muted'}, 'No titles yet.'),
       el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: () => { s.query = q.value.trim(); rerender(); }}, 'Find')),
+        search.total > found.length ? el('p', {class: 'muted', 'data-shown': found.length}, 'Showing ' + found.length + ' of ' + search.total + ' matches. Type more of the title to narrow them.') : null,
         found.length ? el('div', {class: 'pick', 'data-found': ''}, ...found.map(t => el('div', {'data-title-id': t.title_id}, poster(t, 'xs'), el('span', {}, t.name + ' (' + yearOf(t) + ')'),
           s.items.some(x => x.title_id === t.title_id) ? el('small', {class: 'muted'}, 'On the list') : el('button', {type: 'button', 'data-action': 'add', onclick: () => { s.items = [...s.items, {title_id: t.title_id, name: t.name}]; rerender(); }}, 'Add')))) :
           s.query ? el('p', {class: 'muted'}, 'No titles match “' + s.query + '”.') : null),
@@ -1727,7 +1707,7 @@ async function showListEdit(id) {
 }
 
 // ---------- Alerts ----------
-async function showAlerts() {
+async function showAlerts(r) {
   const [{alerts}, {as_of}] = await Promise.all([call(T.alerts), call(T.offers, {limit: 1})]);
   const groups = [['active', 'Active'], ['triggered', 'Triggered'], ['expired', 'Expired'], ['deleted', 'Deleted']];
   const card = a => {
@@ -1751,7 +1731,8 @@ async function showAlerts() {
       if (!(await confirmDialog({title: 'Delete this alert?', text: a.title_name + ': ' + alertText(a) + '. Kinodex stops watching for it.', ok: 'Delete alert'}))) return say('Nothing was deleted.');
       write(T.deleteAlert, {id: a.alert_id}, {box, done: 'Alert deleted.'});
     };
-    return el('article', {class: 'card corr', 'data-alert-id': a.alert_id, 'data-status': a.status, 'data-kind': a.kind},
+    return el('article', {class: 'card corr with-poster', 'data-alert-id': a.alert_id, 'data-status': a.status, 'data-kind': a.kind},
+      link(['title', a.title_id], {class: 'corr-poster', tabindex: '-1', 'aria-hidden': 'true'}, poster({title_id: a.title_id, name: a.title_name}, 'sm')),
       el('div', {class: 'meta-line'}, el('h3', {}, link(['title', a.title_id], {}, a.title_name)), alertStatus(a)),
       el('p', {}, alertText(a) + (a.kind === 'available_on_my_services' ? ' in ' + account.region : '') + '.'),
       el('p', {class: 'muted'}, 'Set ' + when(a.created_at) + (a.expires_at ? ' · ' + (a.status === 'expired' ? 'expired ' : 'until ') + when(a.expires_at) : '') + (a.kind === 'new_season' && a.known_seasons.length ? ' · seasons known then: ' + a.known_seasons.join(', ') : '')),
@@ -1774,7 +1755,7 @@ async function showAlerts() {
 }
 
 // ---------- Corrections ----------
-async function showCorrections() {
+async function showCorrections(r) {
   const {corrections} = await call(T.corrections);
   const titles = new Map(await Promise.all([...new Set(corrections.filter(c => c.field === 'runtime' || c.field === 'credit').map(c => c.title_id))].map(async id => {
     const [{title}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
@@ -1810,7 +1791,8 @@ async function showCorrections() {
       if (!(await confirmDialog({title: 'Withdraw this correction?', text: FIELD_LABEL[c.field] + ' of ' + c.title_name + ': ' + valueText(c.field, c.proposed_value) + '. Kinodex will not decide it.', ok: 'Withdraw'}))) return say('Nothing was withdrawn.');
       write(T.withdraw, {id: c.correction_id}, {box, done: 'Correction withdrawn.'});
     };
-    return el('article', {class: 'card corr', 'data-correction-id': c.correction_id, 'data-status': c.status},
+    return el('article', {class: 'card corr with-poster', 'data-correction-id': c.correction_id, 'data-status': c.status},
+      link(['title', c.title_id], {class: 'corr-poster', tabindex: '-1', 'aria-hidden': 'true'}, poster({title_id: c.title_id, name: c.title_name}, 'sm')),
       el('div', {class: 'meta-line'}, el('h3', {}, link(['title', c.title_id], {}, c.title_name)), corrStatus(c)),
       el('p', {class: 'muted'}, FIELD_LABEL[c.field] + ' · ' + target(c) + ' · submitted ' + when(c.submitted_at) + (c.amended_at ? ' · amended ' + when(c.amended_at) : '') + (c.withdrawn_at ? ' · withdrawn ' + when(c.withdrawn_at) : '')),
       el('p', {class: 'change'}, el('span', {class: 'from', 'data-current': ''}, valueText(c.field, c.current_value, c.proposed_value)), el('span', {'aria-hidden': 'true'}, '→'), el('strong', {'data-proposed': ''}, valueText(c.field, c.proposed_value))),
@@ -1828,16 +1810,19 @@ async function showCorrections() {
 }
 
 // ---------- Notices ----------
-async function showNotices() {
-  const {notices} = await call(T.notices, {limit: 200});
+async function showNotices(r) {
+  const n = Math.max(50, Number(r.state.n) || 50);
+  const [{notices: got}, {as_of}, cat] = await Promise.all([call(T.notices, {limit: Math.min(500, n + 1)}), call(T.offers, {limit: 1}), catalog()]), notices = got.slice(0, n);
   const KIND = {alert_triggered: ['Alert', 'ok'], correction_decided: ['Correction', 'info'], guide_updated: ['Parents guide', 'warn']};
   paint(el('h2', {class: 'title-l'}, 'Notices'),
     el('p', {class: 'muted'}, 'Alerts that fired, decisions on your corrections and parents guide updates for titles on your watchlist, newest first.'),
-    notices.length ? el('div', {class: 'card pad section'}, ...notices.map(n => el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
-      el('div', {class: 'meta-line'}, badge(...(KIND[n.kind] || [label(n.kind)])), timeEl(n.at)), el('p', {}, n.text),
-      el('small', {}, ...[link(['title', n.title_id], {}, 'Title page'), n.alert_id ? link(['alerts'], {}, 'Alerts') : null, n.correction_id ? link(['corrections'], {}, 'Corrections') : null,
+    notices.length ? el('div', {class: 'card pad section'}, ...notices.map(n => el('article', {class: 'notice with-poster', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
+      link(['title', n.title_id], {class: 'corr-poster', tabindex: '-1', 'aria-hidden': 'true'}, poster({title_id: n.title_id, name: cat.get(n.title_id)?.name || ''}, 'sm')),
+      el('div', {class: 'meta-line'}, badge(...(KIND[n.kind] || [label(n.kind)])), as_of ? el('span', {'data-ago': ''}, ago(n.at, as_of)) : null, timeEl(n.at)), el('p', {}, n.text),
+      el('small', {}, ...[link(['title', n.title_id], {}, 'Title page'), n.alert_id ? link(['alerts', n.alert_id], {}, 'The alert') : null, n.correction_id ? link(['corrections', n.correction_id], {}, 'The correction') : null,
         n.guide_version ? link(['title', n.title_id, 'guide', n.guide_version], {}, 'Guide version ' + n.guide_version) : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])))))
-      : empty('No notices', 'Nothing has fired or been decided yet.'));
+      : empty('No notices', 'Nothing has fired or been decided yet.'),
+    got.length > n ? moreButton(notices.length, 50, 'notice') : got.length >= 500 ? capNote(notices.length, 'notice', 'Older notices stay with their alerts and corrections.') : null);
 }
 
 // ---------- Account: region and services ----------
@@ -1887,11 +1872,10 @@ async function refresh({keepStatus = false} = {}) {
   const mine = ++ticket, r = route();
   loading(true);
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    if (!tools.size) tools = new Set((await request('/api/tools')).tools.map(t => t.name));  // the run's policy does not change
     const [acc, svc] = await Promise.all([call(T.account), call(T.services)]);
     if (mine !== ticket) return;
     account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
-    renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'titles';
     if (r.view !== 'titles') searchBox.value = '';
     try { await (VIEWS[r.view] || showTitles)(r); }
@@ -1902,11 +1886,43 @@ async function refresh({keepStatus = false} = {}) {
         el('p', {class: 'section'}, link(['titles'], {class: 'btn primary'}, 'Browse titles')));
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say('Up to date.');
+    renderHeader(r);
+    // #/alerts/<id> and #/corrections/<id> open on that record: it is scrolled to and outlined.
+    if (['alerts', 'corrections'].includes(r.view) && r.args[0]) {
+      const attr = 'data-' + (r.view === 'alerts' ? 'alert' : 'correction') + '-id';
+      const target = [...page.querySelectorAll('[' + attr + ']')].find(x => x.getAttribute(attr) === r.args[0]);
+      if (target) { target.classList.add('focus'); target.scrollIntoView({block: 'center'}); scrollNext = false; }
+    }
+    if (!keepStatus) say('Up to date.', {quiet: true});
     rendered();
   } catch (error) { if (mine === ticket) fail(error); }
   finally { if (mine === ticket) loading(false); }
 }
+
+// ---------- live updates (as Lyra): re-read Kinodex every 3 s while idle and when the window regains focus ----------
+// A change made elsewhere (the assistant over MCP, a catalog event, the clock) shows without a click. An open editor,
+// a field being typed in or an open dialog is never replaced: the page says Kinodex changed, and the editor's save
+// reports the conflict. sessionStorage 'kinodex-live' = 'off' pauses it (the browser test does, for steps that race).
+const editing = r => r.view === 'log' || r.view === 'account' || (r.view === 'watchlist' && r.args[0] === 'edit') || (r.view === 'entry' && r.args[1] === 'edit')
+  || (r.view === 'list' && (r.args[0] === 'new' || r.args[1] === 'edit')) || (r.view === 'title' && r.args[1] === 'edit');
+let polling = false;
+async function poll() {
+  if (polling || busy || !pageVersion || root.getAttribute('aria-busy') === 'true' || document.visibilityState !== 'visible' || sessionStorage.getItem('kinodex-live') === 'off') return;
+  polling = true;
+  try {
+    const now = (await call(T.account)).version;
+    if (now.epoch === pageVersion.epoch && now.revision === pageVersion.revision) return;
+    if (editing(route()) || document.activeElement?.closest?.('form') || dialog.open) {
+      if (!status.dataset.error) say('Kinodex changed since this page opened. Refresh to see the change.');
+      return;
+    }
+    await refresh({keepStatus: true});
+    if (!status.dataset.error) say('Updated with a change made elsewhere.');
+  } catch { /* the next tick tries again */ } finally { polling = false; }
+}
+setInterval(poll, 3000);
+window.addEventListener('focus', poll);
+document.addEventListener('visibilitychange', poll);
 
 // ---------- start ----------
 (async () => {
@@ -1916,6 +1932,7 @@ async function refresh({keepStatus = false} = {}) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/titles');
     } else ({csrf} = await request('/session'));
+    await loadArt();
     await refresh();
   } catch (error) { fail(error); }
 })();

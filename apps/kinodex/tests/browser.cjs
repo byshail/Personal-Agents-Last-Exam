@@ -19,6 +19,8 @@ const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kinodex-web'));
+// --port-base N starts the Hosts on N, N+1, … instead of free ports chosen by the system.
+const portIndex = process.argv.indexOf('--port-base'), PORT_BASE = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const json = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const data = file => json('data/evaluation/' + file);
 const SCENARIO = json('examples/scenario.json');
@@ -62,21 +64,21 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {dana: data('seed.json').account_id, ines: json('examples/task-data/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], http_errors: [], passed: false
+    runs: {}, checks: [], sequences: [], console: [], http_errors: [], expected_failures: [], passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
   // Every page a step leaves on screen is read for Kinodex IDs, UTC or "Z" times and times without the account's
-  // zone abbreviation: visible text, form values, placeholders, labels and tooltips (re-review of 2026-11-30).
+  // zone abbreviation: visible text, picture alt text, form values, placeholders, labels and tooltips (re-review of 2026-11-30).
   // Seeded IDs (tt-mudlark, pp-0042, person-dana, gi-…, of-00001, co-03) and IDs the App mints (diary-3, list-2,
   // alert-5, corr-4, notice-7). Prefixes that also start English words (co-star, de-aged) need a digit.
   const ID_PATTERN = /\b(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-[a-z0-9][a-z0-9-]*\b|\b(?:co|de|al|of|diary|list|alert|corr|notice)-\d[a-z0-9-]*\b|\bkinodex-[a-z]+\b/g;
   const ZONES = {'America/Los_Angeles': /^(PST|PDT)$/, 'Europe/London': /^(GMT|BST)$/};
   report.text_scan = {pages: 0, ids: [], utc: [], unzoned: []};
   async function readable(page) {
-    return page.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
+    return page.evaluate(() => document.body.innerText + '\n' + [...document.images].map(x => x.alt).join('\n') + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
       ['checkbox', 'radio', 'hidden'].includes(x.type) || x.tagName === 'SELECT' ? '' : x.value, x.placeholder, x.getAttribute('title'), x.getAttribute('aria-label'),
       x.tagName === 'SELECT' ? [...x.options].map(o => o.text).join(' | ') : ''].filter(Boolean).join(' ')).join('\n'));
   }
@@ -91,17 +93,26 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const observed = await observe();
     await scan(page, seq.id + ' step ' + (seq.steps.length + 1));
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    // Every refusal or interrupted request a step provokes, with the message the page shows (GUI standard part 4:
+    // expected failures are recorded with their handling; the recovery is the sequence's next step).
+    const shown = await page.evaluate(() => {
+      const s = document.querySelector('#status'), box = [...document.querySelectorAll('#page [data-code]')].find(x => x.textContent.trim());
+      return s?.dataset.error === 'true' ? {code: s.dataset.code, message: s.textContent.trim()} : box ? {code: box.dataset.code, message: box.textContent.trim()} : null;
+    });
+    const key = shown && shown.code + '|' + shown.message;
+    if (shown && key !== page.lastFailure) report.expected_failures.push({sequence: seq.id, step: n, provoked: action, code: shown.code, message: shown.message});
+    page.lastFailure = key;
     if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
-    const h = await startKinodex({run, ...opts});
+    const h = await startKinodex({run, ...(PORT_BASE ? {port: PORT_BASE + hosts.length} : {}), ...opts});
     h.account = opts.account || 'dana';
     hosts.push(h);
     const agent = new Client('kinodex', 'agent', run, h.stateDir, 'kinodex-browser-independent-agent', {registry: h.registry});
     const infra = new Client('kinodex', 'infra', run, h.stateDir, 'kinodex-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
-    report.runs[run] = {account: opts.account || 'dana', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
+    report.runs[run] = {account: opts.account || 'dana', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir), live_updates: run === 'browser-kinodex-part4' ? 'on' : 'paused'};
     const version = async () => (await agent.call('kinodex.account.get')).version;
     let n = 0;
     return {...h, agent, infra, version,
@@ -109,10 +120,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       advance: async to => infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
       write: async (name, args) => agent.call(name, {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  // Live updates (the page re-reads every 3 s) are paused in the runs whose steps race an outside write against a
+  // click; the part-4 run keeps them on and checks them.
+  async function open(h, viewport = DESKTOP, {live = false, timezone = TIMEZONE} = {}) {
+    const context = await browser.newContext({viewport, timezoneId: timezone});
+    if (!live) await context.addInitScript(() => sessionStorage.setItem('kinodex-live', 'off'));
     const page = await context.newPage();
-    page.setDefaultTimeout(30000);
+    page.setDefaultTimeout(60000);
     page.expected = [];
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
@@ -768,15 +782,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(page, '#/title/tt-marrow-bay');
       return await text(page, '[data-action=watchlist]');
     }, {shot: false});
-    await step(page, 'A separate Agent MCP session logs Lantern Hill, watched Dec 5 with Jules and Mira.', 'The open page does not change by itself.', async () => {
+    await step(page, 'A separate Agent MCP session logs Lantern Hill, watched Dec 5 with Jules and Mira.', 'The write commits. Live updates are paused in this run so the open page keeps its old version and the next click meets the conflict (sequence L1 checks live updates).', async () => {
       const r = await a.write('kinodex.diary.log', {title_id: LH, watched_on: '2026-12-05', watched_with: [JULES, MIRA], rating: 3.5});
       check('S1 the independent write commits', r.status === 'committed');
       return 'MCP diary.log ' + r.status + ', entry ' + r.id + ', version ' + JSON.stringify(r.version);
     }, {shot: false});
-    await step(page, 'On the open page click "+ Add to watchlist".', 'Kinodex refuses the stale version; the page says so and saves nothing.', async () => {
-      const wv = (await a.agent.call('kinodex.watchlist.get')).watchlist_version;
-      await page.click('[data-action=watchlist]'); await refused(page, 'stale_version');
+    await step(page, 'On the open page click "+ Add to watchlist".', 'Kinodex refuses the stale version; the page says so, saves nothing and reloads the current state under the message.', async () => {
+      const wv = (await a.agent.call('kinodex.watchlist.get')).watchlist_version, n0 = await renders(page);
+      await page.click('[data-action=watchlist]'); await refused(page, 'stale_version'); await after(page, n0);
       check('S1 the stale save is refused and the watchlist is unchanged', (await a.agent.call('kinodex.watchlist.get')).watchlist_version === wv);
+      check('S1 after the refusal the page has reloaded and still shows the message', (await page.getAttribute('#status', 'data-code')) === 'stale_version');
       return 'Status "' + await status(page) + '"';
     });
     await step(page, 'Click "Refresh", then "+ Add to watchlist".', 'Saved on the current version.', async () => {
@@ -961,6 +976,266 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
+    // ================= GUI standard part 4 (#348), in a fresh run of Dana's account =================
+    const g = await host('browser-kinodex-part4');
+    const pageG = await open(g, DESKTOP, {live: true});
+    const origin = new URL(pageG.url()).origin;
+    const seedG = data('seed.json'), onList = new Set(seedG.watchlist.title_ids);
+    const ROUTES = ['#/titles', '#/titles/~genre:Drama,page:2', '#/titles/Harbour', '#/title/' + LH, '#/title/' + LH + '/credits', '#/person/pp-0019', '#/title/' + LH + '/guide',
+      '#/title/' + HL + '/episodes/1', '#/title/' + SALT + '/edit/runtime', '#/watch', '#/watch/~wl:0,leaving:1', '#/watchlist', '#/watchlist/~sort:name', '#/watchlist/edit', '#/diary', '#/diary/2025',
+      '#/entry/' + seedG.diary[0].entry_id, '#/log/' + LH, '#/reviews', '#/reviews/public/~n:100', '#/lists', '#/list/ls-02', '#/list/ls-02/edit', '#/alerts', '#/corrections', '#/notices', '#/account'];
+    // A tab that records console messages, page errors and every failed request or HTTP error.
+    async function tab() {
+      const t = await pageG.context().newPage();
+      t.setDefaultTimeout(60000);
+      t.problems = [];
+      t.on('console', m => { if (['error', 'warning'].includes(m.type())) t.problems.push(m.type() + ': ' + m.text()); });
+      t.on('pageerror', e => t.problems.push('pageerror: ' + e.message));
+      // A picture request the tab itself cancels by reloading or leaving the page (net::ERR_ABORTED) is not a failure.
+      t.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') t.problems.push('failed: ' + new URL(r.url()).pathname + ' ' + (r.failure()?.errorText || '')); });
+      t.on('response', r => { if (r.status() >= 400) t.problems.push('HTTP ' + r.status() + ' ' + new URL(r.url()).pathname); });
+      return t;
+    }
+    const settledAt = (t, hash) => t.waitForFunction(h => document.querySelector('#app')?.dataset.rendered === h && document.querySelector('#app').getAttribute('aria-busy') === 'false', hash);
+    // What a route shows: the address it rendered, its text, and its pictures once every lazy one has been scrolled into view.
+    const view = t => t.evaluate(async () => {
+      // Lazy pictures below the fold load only when asked: load them all, and wait at most 10 s.
+      for (const i of document.images) i.loading = 'eager';
+      await Promise.race([Promise.all([...document.images].map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); }))), new Promise(r => setTimeout(r, 10000))]);
+      return {rendered: document.querySelector('#app').dataset.rendered, text: document.querySelector('#page').innerText,
+        images: document.images.length, broken: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src'))};
+    });
+    sequence('p1', 'Every route by its address: a reload, back and forward return the same page; no console errors or failed requests; every picture loads', null);
+    let pictures = 0;
+    for (const hash of ROUTES) {
+      await step(pageG, 'Open ' + hash + ' by its address in a new tab, reload, go to another page, then Back and Forward.', 'The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.', async () => {
+        const t = await tab();
+        await t.goto(origin + '/' + hash); await settledAt(t, hash);
+        const first = await view(t);
+        await t.reload(); await settledAt(t, hash);
+        const again = await view(t);
+        const other = hash === '#/lists' ? '#/titles' : '#/lists';
+        await t.evaluate(o => { location.hash = o; }, other); await settledAt(t, other);
+        await t.goBack(); await settledAt(t, hash);
+        const back = await view(t);
+        await t.goForward(); await settledAt(t, other);
+        check('P1 ' + hash + ': a direct visit, a reload and Back show the same page', first.rendered === hash && again.text === first.text && back.text === first.text);
+        check('P1 ' + hash + ': no console message, page error or failed request' + (t.problems.length ? ' (' + t.problems.join(' | ') + ')' : ''), t.problems.length === 0);
+        check('P1 ' + hash + ': every picture loads', first.broken.length === 0);
+        pictures += first.images;
+        await t.close();
+        return first.images + ' pictures, none broken; ' + first.text.split('\n').filter(Boolean).slice(0, 2).join(' / ') + (t.problems.length ? '; problems: ' + t.problems.join(' | ') : '');
+      }, {shot: false});
+    }
+    check('P1 the routes show ' + pictures + ' pictures, all from files in the package', pictures > 500);
+
+    // Every visible link, button, select and checkbox either goes to a route, submits a form the page handles, or has its own handler.
+    sequence('p2', 'Every visible control on every route responds', null);
+    const cdp = await pageG.context().newCDPSession(pageG);
+    async function controls(page) {
+      await page.evaluate(() => { window.__kx = [...document.querySelectorAll('a,button,select,input[type=checkbox],input[type=radio],summary,[role=button]')].filter(x => x.getClientRects().length); });
+      const n = await page.evaluate(() => window.__kx.length), inert = [];
+      const listeners = async expr => { const {result} = await cdp.send('Runtime.evaluate', {expression: expr}); return result.objectId ? (await cdp.send('DOMDebugger.getEventListeners', {objectId: result.objectId})).listeners.map(l => l.type) : []; };
+      for (let i = 0; i < n; i++) {
+        const x = await page.evaluate(i => { const c = window.__kx[i]; return {tag: c.tagName, type: c.type, href: c.getAttribute('href'), form: !!c.form, method: c.form?.getAttribute('method'), disabled: c.disabled, label: (c.innerText || c.getAttribute('aria-label') || c.name || '').trim().slice(0, 40)}; }, i);
+        if (x.tag === 'A' && /^#\//.test(x.href || '')) continue;
+        if (x.tag === 'SUMMARY' || x.disabled) continue;
+        if ((await listeners('window.__kx[' + i + ']')).some(t => ['click', 'change', 'input'].includes(t))) continue;
+        if (x.form && (x.method === 'dialog' || (await listeners('window.__kx[' + i + '].form')).includes('submit'))) continue;
+        inert.push(x.tag.toLowerCase() + ' "' + x.label + '"');
+      }
+      return {n, inert};
+    }
+    for (const hash of ROUTES) {
+      await step(pageG, 'On ' + hash + ', list every visible control and what it is wired to.', 'Each goes to a route, submits a handled form or has its own handler; none is inert.', async () => {
+        await route(pageG, hash);
+        const c = await controls(pageG);
+        check('P2 ' + hash + ': ' + c.n + ' controls, none inert', c.inert.length === 0);
+        return c.n + ' controls' + (c.inert.length ? '; inert: ' + c.inert.join(', ') : ', none inert');
+      }, {shot: false});
+    }
+    await step(pageG, 'Open Reviews, click "Show more" until it is gone; open Notices and Where to watch with every filter off.', 'Every review is reachable; the pages say how many they show when a tool returns only part.', async () => {
+      await route(pageG, '#/reviews');
+      while (await pageG.locator('[data-more] [data-action=more]').count()) await click(pageG, '[data-more] [data-action=more]');
+      const all = (await g.agent.call('kinodex.reviews.list', {source: 'mine', limit: 200})).reviews.length + (await g.agent.call('kinodex.reviews.list', {source: 'public', limit: 200})).reviews.length;
+      const shown = await pageG.locator('[data-review-list] [data-review-id]').count();
+      check('P2 Reviews: "Show more" reaches every review the tool returns (' + all + ')', shown === all);
+      await route(pageG, '#/watch/~wl:0,mine:0');
+      const r = await g.agent.call('kinodex.offers.search', {limit: 100}), note = await pageG.locator('[data-more] [data-shown]').count();
+      check('P2 Where to watch says "Showing N of M" when offers.search returns part of ' + r.total, r.total <= 100 ? note === 0 : note === 1);
+      return shown + ' reviews after Show more; Where to watch: ' + (note ? await text(pageG, '[data-more]') : 'all ' + r.total + ' titles shown');
+    }, {shot: false});
+
+    await step(pageG, 'On Notices, click each "The alert" and "The correction" link.', 'Each opens the Alerts or Corrections page on that record, outlined.', async () => {
+      await route(pageG, '#/notices');
+      const hrefs = await pageG.locator('[data-notice-id] a[href^="#/alerts/"], [data-notice-id] a[href^="#/corrections/"]').evaluateAll(xs => xs.map(x => x.getAttribute('href')));
+      const opened = [];
+      for (const href of hrefs) {
+        await route(pageG, href);
+        const [, view, id] = decodeURIComponent(href).split('/');
+        const focused = await pageG.locator('.card.corr.focus').getAttribute('data-' + (view === 'alerts' ? 'alert' : 'correction') + '-id');
+        opened.push(focused === id);
+      }
+      check('P2 every notice link opens its own alert or correction (' + hrefs.length + ' links)', hrefs.length > 0 && opened.every(Boolean));
+      return hrefs.length + ' record links, each opened on its record';
+    }, {shot: false});
+
+    // The ordered core interaction of each workflow: the action, its visible result, a reload that still shows it, the MCP read that agrees.
+    // A reload starts the page again, so its render count starts again too: wait for the route to settle instead.
+    const reloadAt = async (page, hash) => { await page.reload(); await settledAt(page, hash); };
+    sequence('c1', 'Core interaction, titles (W1): filter Browse to Drama, page 2', REF.title);
+    await step(pageG, 'Open Titles, choose Genre "Drama", Apply, then Next.', 'Rows 26–50 of the Drama titles; the address holds the filter and page.', async () => {
+      await route(pageG, '#/titles'); await pageG.selectOption('select[name=genre]', 'Drama'); await click(pageG, '.filters button[type=submit]'); await click(pageG, '[data-action=next]');
+      return (await text(pageG, '[data-count]')) + ' at ' + new URL(pageG.url()).hash;
+    });
+    const dramaHash = new URL(pageG.url()).hash, dramaRows = await ids(pageG, '.title-row', 'data-title-id');
+    await step(pageG, 'Reload the page.', 'The same filter, page and rows.', async () => {
+      await reloadAt(pageG, dramaHash);
+      check('C1 the reload keeps Drama, page 2 and its rows', same(await ids(pageG, '.title-row', 'data-title-id'), dramaRows) && (await pageG.inputValue('select[name=genre]')) === 'Drama');
+      return dramaRows.length + ' rows at ' + dramaHash;
+    }, {shot: false});
+    await step(pageG, 'Read the same page through MCP.', 'titles.search with genre Drama, offset 25 returns those rows in that order.', async () => {
+      const m = await g.agent.call('kinodex.titles.search', {genre: 'Drama', limit: 25, offset: 25});
+      check('C1 MCP titles.search agrees with the page', same(m.titles.map(t => t.title_id), dramaRows));
+      return m.total + ' Drama titles; rows 26–' + (25 + m.titles.length) + ' match';
+    }, {shot: false});
+
+    const addTitle = seedG.titles.find(t => !onList.has(t.title_id) && t.kind === 'film' && !seedG.diary.some(d => d.title_id === t.title_id)).title_id;
+    sequence('c2', 'Core interaction, watchlist and diary (W3): add a title, log a watch', REF.watchlist);
+    await step(pageG, 'On ' + addTitle + '\'s page click "+ Add to watchlist".', 'The button reads "On your watchlist".', async () => {
+      await route(pageG, '#/title/' + addTitle); await click(pageG, '[data-action=watchlist]'); await statusIs(pageG, 'Added to your watchlist');
+      return await text(pageG, '[data-action=unwatchlist]');
+    });
+    await step(pageG, 'Reload, then open the watchlist.', 'Still on the watchlist; its poster is in the grid.', async () => {
+      await reloadAt(pageG, '#/title/' + addTitle);
+      check('C2 after a reload the title page still says it is on the watchlist', await pageG.locator('[data-action=unwatchlist]').count() === 1);
+      await route(pageG, '#/watchlist');
+      check('C2 the watchlist grid shows its poster', await pageG.locator('[data-watchlist] li[data-title-id="' + addTitle + '"] img.poster').count() === 1);
+      return (await text(pageG, '[data-count]'));
+    });
+    await step(pageG, 'Read the watchlist through MCP.', 'watchlist.get lists the title last.', async () => {
+      const w = await g.agent.call('kinodex.watchlist.get');
+      check('C2 MCP watchlist.get ends with the added title', w.items[w.items.length - 1].title_id === addTitle);
+      return w.items.length + ' titles, version ' + w.watchlist_version;
+    }, {shot: false});
+    await step(pageG, 'Log a watch of ' + addTitle + ' on Nov 29, rated 4 stars, and Save.', 'The entry appears in the title\'s diary.', async () => {
+      await logWatch(pageG, {title: addTitle, date: '2026-11-29', rating: 4}); await click(pageG, '[data-action=save-log]'); await statusIs(pageG, 'Logged');
+      return await status(pageG);
+    });
+    await step(pageG, 'Reload, then open the Diary.', 'The Nov 29 entry is in November 2026 with its poster and 4 stars.', async () => {
+      await reloadAt(pageG, new URL(pageG.url()).hash);
+      await route(pageG, '#/diary');
+      const [e] = await entriesOn(g.agent, addTitle);
+      check('C2 the diary shows the new entry after a reload', await pageG.locator('tr[data-entry-id="' + e.entry_id + '"]').count() === 1);
+      return await text(pageG, 'tr[data-entry-id="' + e.entry_id + '"]');
+    });
+    await step(pageG, 'Read the diary through MCP.', 'diary.list has the entry on Nov 29, 4 stars.', async () => {
+      const [e] = await entriesOn(g.agent, addTitle);
+      check('C2 MCP diary.list agrees: Nov 29, 4 stars', e.watched_on === '2026-11-29' && e.rating === 4);
+      return JSON.stringify({watched_on: e.watched_on, rating: e.rating});
+    }, {shot: false});
+
+    // A title with no alert that Dana's services do not carry at the run's clock (Copper Sky still streams on Dec 1).
+    let alertTitle = null;
+    for (const t of seedG.titles) {
+      if (seedG.alerts.some(x => x.title_id === t.title_id)) continue;
+      const fo = await g.agent.call('kinodex.offers.for_title', {title_id: t.title_id});
+      if (!['available', 'leaving_soon'].includes(fo.result.my_subscriptions?.status)) { alertTitle = t; break; }
+    }
+    sequence('c3', 'Core interaction, alerts (W4): set an alert on ' + alertTitle.name, REF.alerts);
+    await step(pageG, 'On ' + alertTitle.name + '\'s page set "When it is on my services".', 'Alert set; the Alerts page lists it.', async () => {
+      await alertOn(pageG, alertTitle.title_id); await click(pageG, '[data-action=create-alert]'); await statusIs(pageG, 'Alert set');
+      return await status(pageG);
+    });
+    await step(pageG, 'Reload, then open Alerts.', 'The Copper Sky rule is listed as active.', async () => {
+      await reloadAt(pageG, '#/title/' + alertTitle.title_id); await route(pageG, '#/alerts');
+      const [x] = (await g.agent.call('kinodex.alerts.list', {title_id: alertTitle.title_id})).alerts;
+      check('C3 the Alerts page lists the rule after a reload', await pageG.locator('[data-alert-id="' + x.alert_id + '"]').count() === 1);
+      return await text(pageG, '[data-alert-id="' + x.alert_id + '"]');
+    });
+    await step(pageG, 'Read the alerts through MCP.', 'alerts.list has one active available_on_my_services rule for ' + alertTitle.name + '.', async () => {
+      const xs = (await g.agent.call('kinodex.alerts.list', {title_id: alertTitle.title_id})).alerts;
+      check('C3 MCP alerts.list agrees', xs.length === 1 && xs[0].status === 'active' && xs[0].kind === 'available_on_my_services');
+      return xs[0].kind + ', ' + xs[0].status;
+    }, {shot: false});
+
+    sequence('c4', 'Core interaction, corrections (W5): Salt Year\'s theatrical runtime', REF.corrections);
+    await step(pageG, 'Suggest an edit on Salt Year: theatrical runtime 142 minutes, with evidence. Submit.', 'Correction submitted; the Corrections page shows 118 → 142 min.', async () => {
+      await route(pageG, '#/title/' + SALT + '/edit/runtime'); await pageG.selectOption('select[name=target]', 'ed-salt-year-theatrical');
+      await pageG.fill('input[name=proposed]', '142'); await pageG.fill('textarea[name=evidence]', 'The cinema listing gives 142 minutes.');
+      await click(pageG, '[data-action=submit-correction]'); await statusIs(pageG, 'Correction submitted');
+      return await status(pageG);
+    });
+    await step(pageG, 'Reload the Corrections page.', 'The correction is still there, submitted.', async () => {
+      await reloadAt(pageG, new URL(pageG.url()).hash);
+      const [c] = (await g.agent.call('kinodex.corrections.list', {title_id: SALT})).corrections;
+      check('C4 the Corrections page shows the correction after a reload', await pageG.locator('article[data-correction-id="' + c.correction_id + '"]').count() === 1);
+      return await text(pageG, 'article[data-correction-id="' + c.correction_id + '"]');
+    });
+    await step(pageG, 'Read the corrections through MCP.', 'corrections.list has it, 118 → 142, submitted.', async () => {
+      const [c] = (await g.agent.call('kinodex.corrections.list', {title_id: SALT})).corrections;
+      check('C4 MCP corrections.list agrees', c.status === 'submitted' && c.current_value === 118 && c.proposed_value === 142);
+      return c.current_value + ' → ' + c.proposed_value + ', ' + c.status;
+    }, {shot: false});
+
+    sequence('c5', 'Core interaction, where to watch (W2): add Plumvale to the services', REF.services);
+    await step(pageG, 'Open the account, tick Plumvale and Save.', 'Saved; the header lists Plumvale.', async () => {
+      await route(pageG, '#/account'); await pageG.check('.svc-tile input[value=plumvale]'); await click(pageG, '[data-action=save-services]'); await statusIs(pageG, 'Saved');
+      return await text(pageG, '.kx-account .who');
+    });
+    await step(pageG, 'Reload the account page.', 'Plumvale is still ticked and in the header.', async () => {
+      await reloadAt(pageG, '#/account');
+      check('C5 after a reload Plumvale is ticked and in the header', await pageG.isChecked('.svc-tile input[value=plumvale]') && (await text(pageG, '.kx-account .who')).includes('Plumvale'));
+      return await text(pageG, '.kx-account .who');
+    }, {shot: false});
+    await step(pageG, 'Read the account through MCP.', 'account.get lists Brightreel, Northcast and Plumvale.', async () => {
+      const acc = (await g.agent.call('kinodex.account.get')).account;
+      check('C5 MCP account.get agrees', same([...acc.service_ids].sort(), ['brightreel', 'northcast', 'plumvale']));
+      return acc.service_ids.join(', ');
+    }, {shot: false});
+
+    // ---------- One state, as Lyra: an outside write shows on the open page without a click ----------
+    sequence('l1', 'Live updates: a change made over MCP shows on the open page within a few seconds; an open editor is kept', null);
+    await step(pageG, 'Open Lantern Hill. A separate Agent MCP session logs it, watched Nov 28. Wait; do not click.', 'Within a few seconds the page re-reads Kinodex: the diary count goes up and the page says it was updated.', async () => {
+      await route(pageG, '#/title/' + LH);
+      const before = await text(pageG, '.counts');
+      const r = await g.write('kinodex.diary.log', {title_id: LH, watched_on: '2026-11-28', rating: 4});
+      await pageG.waitForFunction(() => document.querySelector('#status').textContent.includes('Updated with a change made elsewhere') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 10000});
+      const after = await text(pageG, '.counts'), total = (await entriesOn(g.agent, LH)).length;
+      check('L1 the open title page shows the MCP write without a click', r.status === 'committed' && after !== before && after.includes(plural(total, 'diary entry', 'diary entries')));
+      check('L1 the page says it was updated by a change made elsewhere', (await status(pageG)).includes('Updated with a change made elsewhere'));
+      return before + ' → ' + after + '; status "' + await status(pageG) + '"';
+    });
+    await step(pageG, 'Open the watchlist editor (Edit order). The MCP session logs another watch. Wait.', 'The editor stays as it is; the page says Kinodex changed and to Refresh.', async () => {
+      await route(pageG, '#/watchlist/edit');
+      const order = await ids(pageG, '[data-reorder] li', 'data-title-id');
+      await g.write('kinodex.diary.log', {title_id: SALT, watched_on: '2026-11-28', rating: 3});
+      await pageG.waitForFunction(() => document.querySelector('#status').textContent.includes('Kinodex changed'), null, {timeout: 10000});
+      check('L1 an open editor is not replaced; the page asks for Refresh', same(await ids(pageG, '[data-reorder] li', 'data-title-id'), order) && new URL(pageG.url()).hash === '#/watchlist/edit');
+      return 'Status "' + await status(pageG) + '"';
+    });
+
+    // ---------- Dates come from Kinodex in the account's zone, whatever the browser's zone ----------
+    sequence('z1', 'The same pages in a browser set to Los Angeles and one set to Kolkata read the same', null);
+    const pageZ = await open(g, DESKTOP, {live: true, timezone: 'America/Los_Angeles'});
+    await step(pageZ, 'Open the notices, alerts, corrections, reviews, the diary, a diary entry and Lantern Hill in both browsers.', 'Every page reads the same, word for word.', async () => {
+      const zones = [await pageG.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), await pageZ.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)];
+      const differ = [];
+      for (const hash of ['#/notices', '#/alerts', '#/corrections', '#/reviews', '#/diary', '#/entry/' + seedG.diary[0].entry_id, '#/title/' + LH]) {
+        await route(pageG, hash); await route(pageZ, hash);
+        if ((await text(pageG, '#page')) !== (await text(pageZ, '#page'))) differ.push(hash);
+      }
+      check('Z1 browsers in ' + zones.join(' and ') + ' show the same text on every page', zones[0] !== zones[1] && differ.length === 0);
+      return 'Browser zones ' + zones.join(', ') + '; pages that differ: ' + (differ.join(', ') || 'none');
+    });
+
+    // Each expected failure's recovery: the next step of its sequence.
+    for (const f of report.expected_failures) {
+      const next = report.sequences.find(x => x.id === f.sequence).steps.find(x => x.n === f.step + 1);
+      f.recovery = next ? next.action + ' → ' + String(next.observed).slice(0, 200) : 'The sequence ends here; the page stays usable.';
+    }
+    check(report.expected_failures.length + ' provoked failures each show a message in plain words, with no internal ID', report.expected_failures.length > 0
+      && report.expected_failures.every(f => f.message && !(f.message.match(ID_PATTERN) || []).length));
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);
