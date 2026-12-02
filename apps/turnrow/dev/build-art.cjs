@@ -1,7 +1,7 @@
 'use strict';
 // Maintainer script (not run by the verifier; tests/business.test.cjs runs it with --check). Writes the web page's
 // pictures, original artwork made for Turnrow, as SVG files under gui/public/img/ (served by the Web Host from the
-// page's static root, gui/public):
+// page's public folder, gui/public, as /img/...):
 // - events/<show>.svg: one picture per show, as a StubHub event card shows the performer or the teams (dev/art/events.cjs);
 // - seats/<venue>/<section>-<band>.svg: the view from the front, middle and back rows of every section (dev/art/seats.cjs);
 // - venues/<venue>.svg: each venue from outside (dev/art/venues.cjs).
@@ -47,7 +47,7 @@ function catalogWith(text) {
   const note = {namespace: 'turnrow.gui-artwork', version: '1', required: false, data: {
     description: 'Pictures of the web page: one per show, the view from the front, middle and back rows of each section, and each venue. Original artwork made for Turnrow by its contributor, under the App licence; not photographs.',
     generator: 'dev/build-art.cjs', folder: 'gui/public/img', media_type: 'image/svg+xml', files: files.size, bytes,
-    served_by: 'runtime/web/server.cjs from the page static root gui/public (contribution/gui.json)',
+    served_by: 'runtime/web/server.cjs from the page public folder gui/public, as /img/... (contribution/gui.json pale.web public)',
     not_listed_as_assets: 'The local runtime profile allows 64 assets of 1 MiB in all and no SVG media type, and catalog assets belong to the run state bundle, not the page.'}};
   catalog.extensions = [...catalog.extensions.filter(e => e.namespace !== note.namespace), note];
   return JSON.stringify(catalog, null, 2) + '\n';

@@ -148,6 +148,11 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-amount small{color:var(--tr-muted);font-size:12px;max-width:200px}
 .tr-order>.tr-banner,.tr-order>.tr-actions{grid-column:2 / -1;margin:6px 0 0}
 .tr-focus{outline:3px solid var(--tr-coral);outline-offset:2px}
+.tr-sellhead{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;margin:6px 0 12px}.tr-sellhead .tr-thumb{width:120px;border-radius:8px}
+.tr-loading{display:grid;gap:12px;padding:18px 0}
+.tr-loading span{display:block;height:84px;border-radius:12px;background:linear-gradient(90deg,#eef0f2 25%,#f7f8f9 50%,#eef0f2 75%);background-size:200% 100%;animation:tr-shimmer 1.2s linear infinite}
+.tr-loading span:first-child{height:34px;width:40%}
+@keyframes tr-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 .tr-venue{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start}
 .tr-venue .tr-thumb{aspect-ratio:16/9}
 .tr-table{width:100%;border-collapse:collapse;font-size:13px}
@@ -305,6 +310,8 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
+  // Core answers a call that waited too long for its lock with "App is locked; retry later": nothing was written.
+  if (!r.ok && /App is locked/.test(out.error || '')) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
   if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
   return out;
 }
@@ -331,10 +338,11 @@ const MESSAGES = {
   claim_window_closed: 'The claim window for this show has closed.',
   already_true: 'A listing already matches this alert, so no alert was saved.',
   duplicate_alert: 'You already have an active alert with the same terms.',
-  stale_version: 'Something changed since this page was loaded (in another window, by your assistant or by the market). Refresh, then try again.',
+  stale_version: 'Something changed since this page was drawn (in another window, by your assistant or by the market), so nothing was changed. The page now shows the current state; try again if you still want to.',
   permission_denied: 'This run can look at Turnrow but cannot change anything.',
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
+  busy: 'Turnrow is busy for a moment, so nothing was changed. Try again.',
   connection_lost: 'The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.',
 };
 async function call(name, args = {}) {
@@ -375,7 +383,8 @@ root.replaceChildren(el('div', {class: 'tr-shell'},
 const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My listings'], ['sales', 'Sales'], ['payments', 'Payments'],
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
 function renderNav(r) {
-  nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': r.view === view || (view === 'explore' && r.view === 'show') ? 'page' : false,
+  const under = {show: 'explore', sell: 'wallet'}[r.view] || (VIEWS[r.view] ? r.view : 'explore');
+  nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': under === view ? 'page' : false,
     'data-tab': view}, label)), refreshButton);
 }
 function say(text) {status.textContent = text; delete status.dataset.error; delete status.dataset.code;}
@@ -505,6 +514,8 @@ async function write(tool, args, {done, quiet = false} = {}) {
   } catch (error) {
     if (error.code !== 'connection_lost') pending.delete(signature);
     fail(error);
+    // A version conflict is shown, then the page reloads the authoritative state (the message stays).
+    if (error.code === 'stale_version') await refresh({keepStatus: true});
     throw error;
   } finally {busy = false; loading(false);}
 }
@@ -576,7 +587,7 @@ async function showExplore(r) {
   const lastDay = month ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate() : 0;
   const filters = {...(query ? {query} : {}), ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(month ? {from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0')} : {})};
   const found = await allShows(filters), every = Object.keys(filters).length ? await allShows() : found;
-  setVersion(found);
+  setVersion(found, r);
   const upcoming = found.shows.filter(s => !over(s)), past = found.shows.filter(over).reverse();
   const to = (k, c, m) => ['explore', query, k, c, m];
   const cities = [...new Set(every.shows.map(s => s.city))].sort();
@@ -604,7 +615,7 @@ async function showExplore(r) {
   };
   const render = query ? list => el('div', {class: 'tr-rows'}, ...list.map(row)) : grid;
   const what = (KINDS.find(([k]) => k === kind)?.[1] || 'All events').replace('All events', 'Events') + (city ? ' in ' + city : '') + (month ? ' · ' + monthName(month) : '');
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : kind || city || month ? what : 'Explore events'), bar,
+  draw(r, el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : kind || city || month ? what : 'Explore events'), bar,
     el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
     upcoming.length ? el('section', {'data-list': 'upcoming', 'aria-label': 'Upcoming events'}, more(upcoming, render))
       : empty('No upcoming events', query ? 'Nothing coming up matches “' + query + '”.' : kind || city || month ? 'No upcoming events match these filters.' : 'There are no upcoming events yet.'),
@@ -651,7 +662,7 @@ async function showEvent(r) {
   // list is never cut by the other sections; a cut list says so.
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
   const [market, wallet, venue] = [await call(T.market, filters), await call(T.wallet, {show_id: id}), await call(T.venue, {venue_id: show.venue.venue_id})];
-  setVersion(market);
+  setVersion(market, r);
   const inSection = section ? await call(T.market, {...filters, section_ids: [section]}) : market;
   const listings = [...inSection.listings];
   if (soonest) listings.sort((x, y) => Date.parse(x.for_quantity.deliver_by) - Date.parse(y.for_quantity.deliver_by) || x.for_quantity.all_in_per_ticket_cents - y.for_quantity.all_in_per_ticket_cents);
@@ -725,7 +736,7 @@ async function showEvent(r) {
     link(['wallet'], {}, 'Open My tickets')) : '';
   const about = el('section', {class: 'tr-card', 'aria-label': 'Venue'}, el('h3', {}, 'About ' + venue.venue.name),
     el('div', {class: 'tr-venue'}, venuePic(venue.venue), el('div', {}, el('p', {class: 'tr-sub'}, venue.venue.address), seating)));
-  main.replaceChildren(changeBanner(show), header,
+  draw(r, changeBanner(show), header,
     el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, yours), list),
     el('div', {class: 'tr-details'}, rules, about));
 }
@@ -841,8 +852,8 @@ async function showSell(r) {
   const id = r.a;
   const {show} = await call(T.show, {show_id: id});
   const wallet = await call(T.wallet, {show_id: id, status: ['held']});
-  setVersion(wallet);
-  if (!wallet.tickets.length) {main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
+  setVersion(wallet, r);
+  if (!wallet.tickets.length) {draw(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
   const rows = new Map();
   for (const k of wallet.tickets) rows.set(k.section_id + '|' + k.row, [...(rows.get(k.section_id + '|' + k.row) || []), k]);
   const cap = sec => show.face_values.find(f => f.section_id === sec)?.price_cap_per_ticket_cents ?? null;
@@ -892,7 +903,9 @@ async function showSell(r) {
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),
       field('Take it down on (optional)', el('input', {type: 'datetime-local', name: 'expires'}), 'Otherwise it stays up until it sells or listings close (' + when(show.listing_cutoff_at) + '). In ' + zoneLabel() + '.')),
     formError, el('div', {class: 'tr-actions'}, link(['show', id], {}, 'Back to the event'), el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'list'}, 'List tickets')));
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), form);
+  // The event being sold, with its picture, above the steps (as StubHub's sell flow shows the chosen event).
+  draw(r, el('div', {class: 'tr-sellhead'}, eventPic(show), el('div', {}, el('h2', {class: 'tr-page-title'}, 'Sell tickets'),
+    el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name))), form);
 }
 function sellFields(form, ticketOf) {
   const f = new FormData(form), a = {ticket_ids: f.getAll('ticket').map(seat => ticketOf.get(seat)), price_per_ticket_cents: cents(f.get('price')), split_rule: f.get('split'), delivery_method: f.get('delivery')};
@@ -902,9 +915,9 @@ function sellFields(form, ticketOf) {
   return a;
 }
 
-async function showWallet() {
+async function showWallet(r) {
   const {tickets, version} = await call(T.wallet, {});
-  setVersion({version});
+  setVersion({version}, r);
   const shows = new Map((await allShows()).shows.map(x => [x.show_id, x]));
   const groups = new Map();
   for (const k of tickets) groups.set(k.show_id, [...(groups.get(k.show_id) || []), k]);
@@ -923,7 +936,7 @@ async function showWallet() {
   const over = id => shows.get(id)?.ended || shows.get(id)?.status === 'cancelled';
   const all = [...groups], upcoming = all.filter(([id]) => !over(id)).sort((x, y) => Date.parse(x[1][0].starts_at ?? '9999') - Date.parse(y[1][0].starts_at ?? '9999'));
   const past = all.filter(([id]) => over(id)).reverse();
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My tickets'), el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + ' · ' + plural(past.length, 'past event')),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'My tickets'), el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + ' · ' + plural(past.length, 'past event')),
     ...(upcoming.length ? upcoming.map(card) : [empty('No upcoming tickets', 'Tickets you import or buy on Turnrow appear here.', link(['explore'], {}, 'Explore events'))]),
     ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past events (' + past.length + ')'), ...past.map(card))] : []));
 }
@@ -945,9 +958,9 @@ function orderCard(attrs, r, {seats, meta, status, amount, note, banner = '', ac
 
 async function showListings(r) {
   const {listings, version} = await call(T.mine, {});
-  setVersion({version});
+  setVersion({version}, r);
   const STATUS = {active: ['Active', 'good'], paused: ['Paused', 'warn'], sold: ['Sold', ''], delisted: ['Delisted', 'grey'], closed: ['Closed', 'grey'], expired: ['Expired', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My listings'), el('p', {class: 'tr-sub'}, plural(listings.length, 'listing') + ', newest first'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'My listings'), el('p', {class: 'tr-sub'}, plural(listings.length, 'listing') + ', newest first'),
     ...(listings.length ? listings.map(l => {
       names.set(l.listing_id, 'your listing of ' + seatsText(l.remaining_seat_ids.length ? l.remaining_seat_ids : l.seat_ids));
       const [label, tone] = STATUS[l.status], editable = ['active', 'paused'].includes(l.status);
@@ -995,10 +1008,10 @@ function editListing(l) {
 
 async function showSales(r) {
   const {sales, version} = await call(T.sales, {});
-  setVersion({version});
+  setVersion({version}, r);
   const STATUS = {awaiting_delivery: ['Transfer the tickets', 'warn'], late: ['Late: transfer now', 'bad'], failed: ['Failed: not delivered', 'bad'], delivered: ['Delivered', 'good'],
     delivered_late: ['Delivered late', 'warn'], cancelled_by_seller: ['Cancelled by you', 'grey'], cancelled_show: ['Event cancelled', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sales'), el('p', {class: 'tr-sub'}, plural(sales.length, 'sale') + ', newest first. Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '.'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'Sales'), el('p', {class: 'tr-sub'}, plural(sales.length, 'sale') + ', newest first. Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '.'),
     ...(sales.length ? sales.map(s => {
       names.set(s.sale_id, 'the sale of ' + seatsText(s.seat_ids));
       const [label, tone] = STATUS[s.status], open = ['awaiting_delivery', 'late'].includes(s.status), cancelled = s.payout.status === 'cancelled';
@@ -1033,14 +1046,14 @@ function deliverForm(s) {
     submit: (form, ui) => writeFrom(T.deliver, {id: s.sale_id, transfer_to: new FormData(form).get('transfer_to').trim()}, 'Tickets transferred.', ui)});
 }
 
-async function showPayments() {
+async function showPayments(r) {
   const {entries, version} = await call(T.ledger, {});
-  setVersion({version});
+  setVersion({version}, r);
   await nameIds(entries.map(e => e.description));
   const KIND_WORD = {charge: 'Purchase', refund: 'Refund', payout: 'Payout', penalty: 'Penalty'};
   const payouts = entries.filter(e => e.kind === 'payout'), other = entries.filter(e => e.kind !== 'payout');
   const sum = (list, st) => list.filter(e => e.status === st).reduce((n, e) => n + e.amount_cents, 0);
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Payments'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'Payments'),
     el('p', {class: 'tr-sub'}, 'Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '; purchases, refunds and penalties use ' + account.card_label + '.'),
     el('div', {class: 'tr-row'}, badge('Pending ' + money(sum(payouts, 'pending'))), badge('Paid ' + money(sum(payouts, 'paid')), 'good'), sum(payouts, 'on_hold') ? badge('On hold ' + money(sum(payouts, 'on_hold')), 'warn') : ''),
     el('h3', {class: 'tr-month'}, 'Payouts'),
@@ -1057,9 +1070,9 @@ async function showPayments() {
 
 async function showPurchases(r) {
   const {purchases, version} = await call(T.purchases, {});
-  setVersion({version});
+  setVersion({version}, r);
   const STATUS = {awaiting_delivery: ['Awaiting delivery', 'warn'], late: ['Late: not delivered', 'bad'], delivered: ['Delivered', 'good'], refunded: ['Refunded', 'grey'], replaced: ['Replaced by Turnrow', 'good']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Purchases'), el('p', {class: 'tr-sub'}, plural(purchases.length, 'purchase') + ', newest first. Every purchase is covered by the Turnrow guarantee.'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'Purchases'), el('p', {class: 'tr-sub'}, plural(purchases.length, 'purchase') + ', newest first. Every purchase is covered by the Turnrow guarantee.'),
     ...(purchases.length ? purchases.map(p => {
       names.set(p.purchase_id, 'your purchase of ' + seatsText(p.seat_ids));
       const [label, tone] = STATUS[p.status];
@@ -1104,9 +1117,9 @@ function claimForm(p) {
 
 async function showClaims(r) {
   const {claims, version} = await call(T.claims, {});
-  setVersion({version});
+  setVersion({version}, r);
   const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), el('p', {class: 'tr-sub'}, plural(claims.length, 'claim') + ', newest first'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), el('p', {class: 'tr-sub'}, plural(claims.length, 'claim') + ', newest first'),
     ...(claims.length ? claims.map(c => {
       names.set(c.claim_id, 'your claim on ' + c.show_title);
       const [label, tone] = STATUS[c.status];
@@ -1128,9 +1141,9 @@ async function showClaims(r) {
 
 async function showAlerts(r) {
   const {alerts, version} = await call(T.alerts, {});
-  setVersion({version});
+  setVersion({version}, r);
   const STATUS = {active: ['Watching', 'good'], triggered: ['Found tickets', 'warn'], expired: ['Expired', 'grey'], deleted: ['Deleted', 'grey'], closed: ['Closed: event cancelled', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Price alerts'), el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'Price alerts'), el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
     ...(alerts.length ? alerts.map(a => {
       names.set(a.alert_id, 'your price alert for ' + a.show_title);
       const [label, tone] = STATUS[a.status];
@@ -1163,9 +1176,9 @@ function editAlert(a) {
     }});
 }
 
-async function showNotices() {
+async function showNotices(r) {
   const {notices, version} = await allNotices();
-  setVersion({version});
+  setVersion({version}, r);
   // Notices name records by ID; the reads that know them give them names first.
   await nameIds(notices.map(n => n.summary.replace(/\bListing (mkt|lst)-[a-z0-9-]+/g, '')));
   // A reschedule notice quotes the event's new time as written; the page takes it from the show's change record
@@ -1186,7 +1199,7 @@ async function showNotices() {
     el('span', {class: 'tr-icon', 'aria-hidden': 'true'}, ICON[n.kind]),
     el('div', {}, el('strong', {}, TITLE[n.kind]), ' · ', timeEl(n.created_at), el('p', {}, summary(n)),
       target(n) ? link(target(n), {class: 'tr-sub', 'data-open': target(n)[0]}, OPEN[n.kind]) : ''));
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub'}, plural(notices.length, 'notice') + ', newest first'),
+  draw(r, el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub'}, plural(notices.length, 'notice') + ', newest first'),
     notices.length ? more(notices, list => el('section', {class: 'tr-group'}, ...list.map(article)), {size: 100, noun: 'notices'})
       : empty('No notices', 'Turnrow writes here when your tickets sell, tickets you bought arrive, a claim is decided, an event changes or a price alert finds seats.'));
 }
@@ -1204,15 +1217,20 @@ const VIEWS = {explore: showExplore, show: showEvent, sell: showSell, wallet: sh
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can
 // tell when a navigation or write has finished.
 let ticket = 0, renders = 0, versionTicket = -1, flash = null; // flash: a message for the page a write moves to
-function setVersion(read) {if (versionTicket !== ticket) {pageVersion = read.version; versionTicket = ticket;}}
+// A render draws and takes its version only while it is the latest one: a slower render that a newer one has replaced
+// (a navigation during a background re-read) leaves the page alone.
+function setVersion(read, r) {if (r.ticket === ticket && versionTicket !== ticket) {pageVersion = read.version; versionTicket = ticket;}}
+const draw = (r, ...nodes) => {if (r.ticket === ticket) main.replaceChildren(...nodes);};
 async function refresh({keepStatus = false, scroll = false} = {}) {
-  const mine = ++ticket, r = route();
+  const mine = ++ticket, r = {...route(), ticket: mine};
+  // Moving to another page shows its tab and a loading state at once, never the old page under the new tab.
+  if (location.hash !== root.dataset.rendered) {renderNav(r); main.replaceChildren(el('div', {class: 'tr-loading', 'aria-label': 'Loading'}, el('span'), el('span'), el('span')));}
   loading(true);
   try {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const acct = await call(T.account, {});
     // The earliest read of this render gives the page its version.
-    setVersion(acct);
+    setVersion(acct, r);
     account = acct.account; zone = account.time_zone;
     if (!sectionNames.size) await loadSections();
     if (mine !== ticket) return;
@@ -1224,11 +1242,11 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     try {await (VIEWS[r.view] || showExplore)(r);}
     catch (error) {
       if (error.code !== 'not_found') throw error;
-      main.replaceChildren(empty('Not found', 'Turnrow has no such event or record. It may not be announced yet.', link(['explore'], {}, 'Explore events')));
+      draw(r, empty('Not found', 'Turnrow has no such event or record. It may not be announced yet.', link(['explore'], {}, 'Explore events')));
     }
     if (mine !== ticket) return;
     if (!keepStatus) say(flash || 'Up to date.');
-    flash = null;
+    flash = null; edited = false;
     root.dataset.rendered = location.hash;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
@@ -1236,6 +1254,25 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
   } catch (error) {if (mine === ticket) fail(error);}
   finally {if (mine === ticket) loading(false);}
 }
+
+// ---------- shared state, as Lyra: re-read on focus and every 3 s while idle ----------
+// Turnrow's state is shared with the assistant and with incoming events. While the page is idle (no write in flight,
+// no dialog open, no render under way) it asks for the current version every 3 seconds and when the window regains
+// focus, and draws the page again from fresh reads if something changed elsewhere. A form being filled in is not
+// redrawn under the user: the status line says the page is behind until Refresh.
+let edited = false;
+main.addEventListener('input', () => {edited = true;});
+async function poll() {
+  if (busy || dialog.open || document.hidden || !account || pageVersion === null || root.getAttribute('aria-busy') === 'true') return;
+  const before = ticket;
+  let now;
+  try {now = (await call(T.account, {})).version;} catch {return;}
+  if (before !== ticket || busy || dialog.open || JSON.stringify(now) === JSON.stringify(pageVersion)) return;
+  if (edited) {status.textContent = 'Turnrow changed elsewhere since this page was drawn. Refresh to see it.'; status.dataset.code = 'behind'; delete status.dataset.error; return;}
+  await refresh({keepStatus: true});
+}
+setInterval(poll, 3000);
+window.addEventListener('focus', poll);
 
 // ---------- start ----------
 (async () => {

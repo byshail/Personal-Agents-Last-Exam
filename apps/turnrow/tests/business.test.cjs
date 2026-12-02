@@ -1243,5 +1243,6 @@ test('Pictures: gui/public/img holds what dev/build-art.cjs draws, byte for byte
   assert.equal(bodies.size, files.length);
   const note = require('../contribution/assets.catalog.json').extensions.find(e => e.namespace === 'turnrow.gui-artwork');
   assert.equal(note.data.files, files.length);
-  assert.equal(require('../contribution/gui.json').extensions[0].data.root, 'gui/public');
+  const web = require('../contribution/gui.json').extensions[0].data;
+  assert.deepEqual([web.root, web.public], ['gui', 'gui/public']);
 });

@@ -67,7 +67,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
-    account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], core_interactions: [], controls: [], mcp_confirmations: 0,
+    account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], aborted: [], core_interactions: [], controls: [], mcp_confirmations: 0,
     visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, passed: false,
   };
   const hosts = [], clients = [];
@@ -120,19 +120,28 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const agent = new Client('turnrow', 'agent', run, h.stateDir, 'turnrow-browser-independent', {registry: h.registry});
     const infra = new Client('turnrow', 'infra', run, h.stateDir, 'turnrow-browser-world', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    // Core serialises calls with a short lock and answers "App is locked; retry later. No write was committed." when
+    // a call waits too long (open pages re-read every 3 s, and the machine may be busy). Such a call is retried.
+    const patient = client => ({call: async (name, args) => {
+      for (let i = 0; ; i++) {
+        try {return await client.call(name, args);}
+        catch (e) {if (i < 6 && /App is locked/.test(e.message)) {await new Promise(done => setTimeout(done, 300 * (i + 1))); continue;} throw e;}
+      }
+    }});
+    const [agentP, infraP] = [patient(agent), patient(infra)];
     const counted = client => ({call: async (name, args) => {report.mcp_confirmations++; return client.call(name, args);}});
-    const version = async () => (await agent.call('turnrow.account.get')).version;
+    const version = async () => (await agentP.call('turnrow.account.get')).version;
     let n = 0;
     const world = {
-      apply: async e => {const r = await infra.call('env.apply_event', {expected_version: await version(), event: e}); assert.equal(r.status, 'committed', 'event ' + e.event_id + ': ' + r.status + ' ' + (r.message || '')); return r;},
-      advance: async to => {const r = await infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}); assert.equal(r.status, 'committed', 'advance: ' + r.status + ' ' + (r.message || '')); return r;},
+      apply: async e => {const r = await infraP.call('env.apply_event', {expected_version: await version(), event: e}); assert.equal(r.status, 'committed', 'event ' + e.event_id + ': ' + r.status + ' ' + (r.message || '')); return r;},
+      advance: async to => {const r = await infraP.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}); assert.equal(r.status, 'committed', 'advance: ' + r.status + ' ' + (r.message || '')); return r;},
     };
-    const write = async (name, args) => {report.mcp_confirmations++; return agent.call(name, {...args, expected_version: await version(), request_id: run + '-independent-' + (++n)});};
+    const write = async (name, args) => {report.mcp_confirmations++; return agentP.call(name, {...args, expected_version: await version(), request_id: run + '-independent-' + (++n)});};
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || null, state_dir: path.relative(out, h.stateDir)};
-    return {...h, agent: counted(agent), world, write};
+    return {...h, agent: counted(agentP), world, write};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
+    const context = await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.expected = []; page.expectedRequests = [];
@@ -141,7 +150,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     page.on('pageerror', e => report.console.push({run: h.run, at: where(), type: 'pageerror', text: e.message, expected: false}));
     // Failed requests and HTTP errors, with the steps that provoke one on purpose (the lost response, the refused write).
     const request = (r, failure) => {const x = {run: h.run, at: where(), url: new URL(r.url()).pathname, failure}; report.requests.push({...x, expected: page.expectedRequests.some(f => f(x))});};
-    page.on('requestfailed', r => request(r, r.failure()?.errorText || 'failed'));
+    // A request the browser cancels because the test navigates away (lazy pictures of the page being left) is a
+    // navigation, not a failure: it is logged apart, in report.aborted.
+    page.on('requestfailed', r => {const e = r.failure()?.errorText || 'failed'; if (e === 'net::ERR_ABORTED') report.aborted.push({run: h.run, at: where(), url: new URL(r.url()).pathname}); else request(r, e);});
     page.on('response', r => {if (r.status() >= 400) request(r.request(), 'HTTP ' + r.status());});
     await page.goto(h.accessUrl);
     await after(page, 0);
@@ -150,7 +161,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and
   // the page is no longer busy.
   const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
-  const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+  // The page also re-reads by itself every 3 s while idle, so a render counts only when it drew the current address.
+  const after = (page, n) => page.waitForFunction(n => {const app = document.querySelector('#app');
+    return Number(app?.dataset.renders) > n && app.getAttribute('aria-busy') === 'false' && app.dataset.rendered === location.hash;}, n);
   async function act(page, action) {const n = await renders(page); await action(); await after(page, n);}
   const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
   const statusIs = (page, text) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), text).then(() => settled(page));
@@ -430,23 +443,27 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP price history ' + now.price_history.map(x => money(x.price_per_ticket_cents)).join(' → ');
     });
     await page.unroute('**/api/call');
-    // S1: stale page.
-    await step(page, 'A separate Agent MCP session reprices the listing to $57.00 while the page is open.', 'The open page does not change by itself.', async () => {
-      const r = await a.write('turnrow.listings.update', {id: listing.listing_id, patch: {price_per_ticket_cents: 5700}});
-      check('S1 the independent write commits', r.status === 'committed');
-      return 'MCP listings.update: ' + r.status + '; the page still shows ' + (await text(page, '[data-listing="' + listing.listing_id + '"] [data-price]'));
-    }, {shot: false});
-    await step(page, 'On the open page click "Delist", then "Delist" in the dialog.', 'Turnrow refuses the stale page; nothing is delisted.', async () => {
+    // S1: a conflict. The page re-reads every 3 s while idle, but not while a dialog is open: a change made elsewhere
+    // while the user confirms is refused as stale, shown, and the page then reloads the current state by itself.
+    await step(page, 'Click "Delist"; while the dialog is open, a separate Agent MCP session reprices the listing to $57.00; then click "Delist" in the dialog.', 'Turnrow refuses the stale page and nothing is delisted; the message says so, and the page reloads by itself to show the $57.00 price set elsewhere.', async () => {
       await page.click('[data-listing="' + listing.listing_id + '"] [data-action=delist]'); await dialog(page);
+      const r = await a.write('turnrow.listings.update', {id: listing.listing_id, patch: {price_per_ticket_cents: 5700}});
+      check('S1 the independent write commits while the dialog is open', r.status === 'committed');
       await page.click('dialog [data-action=dialog-confirm]'); await refused(page, 'stale_version');
-      check('S1 a stale delist is refused and the listing stays active', (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings[0].status === 'active');
-      return 'Status "' + (await text(page, '#status')) + '"';
-    });
-    await step(page, 'Click "Refresh".', 'The page shows the $57.00 price set elsewhere.', async () => {
-      await click(page, '[data-action=refresh]');
+      await page.waitForFunction(id => document.querySelector('[data-listing="' + id + '"] [data-price]')?.dataset.price === '5700', listing.listing_id, {timeout: 15000});
       const now = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings[0];
-      check('S1 after Refresh the independent price shows, as my_listings.list has it', (await page.getAttribute('[data-listing="' + listing.listing_id + '"] [data-price]', 'data-price')) === String(now.price_in_effect_cents) && now.price_in_effect_cents === 5700);
-      return await text(page, '[data-listing="' + listing.listing_id + '"] [data-price]');
+      check('S1 a stale delist is refused, the listing stays active, and the page reloads the price set elsewhere without a click', now.status === 'active' && now.price_in_effect_cents === 5700
+        && (await page.getAttribute('[data-listing="' + listing.listing_id + '"] [data-price]', 'data-price')) === '5700' && (await text(page, '#status')).includes('nothing was changed'));
+      return 'Status "' + (await text(page, '#status')) + '"; price shown ' + (await text(page, '[data-listing="' + listing.listing_id + '"] [data-price]'));
+    });
+    // Shared state (Lyra): an MCP write appears on the open page without a click.
+    await step(page, 'With My listings open and idle, the separate Agent session reprices the listing to $56.00; nobody touches the page.', 'Within a few seconds the page shows $56.00 by itself (it re-reads every 3 s while idle).', async () => {
+      const n = await renders(page);
+      const r = await a.write('turnrow.listings.update', {id: listing.listing_id, patch: {price_per_ticket_cents: 5600}});
+      await page.waitForFunction(id => document.querySelector('[data-listing="' + id + '"] [data-price]')?.dataset.price === '5600', listing.listing_id, {timeout: 15000});
+      const now = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings[0];
+      check('Shared state: an independent MCP write shows on the open page without a click', r.status === 'committed' && now.price_in_effect_cents === 5600 && (await renders(page)) > n);
+      return 'Shown without a click: ' + (await text(page, '[data-listing="' + listing.listing_id + '"] [data-price]')) + ' (MCP ' + money(now.price_in_effect_cents) + ')';
     });
     await step(page, 'Click "Delist", then "Keep it listed".', 'Nothing changes.', async () => {
       await page.click('[data-listing="' + listing.listing_id + '"] [data-action=delist]'); await dialog(page);
@@ -851,6 +868,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && (await a.agent.call('turnrow.shows.search', {query: 'zzqx'})).total === 0);
       return await text(page, '.tr-empty');
     });
+    // Each page re-reads its run every 3 s; a page whose sequences are done is closed.
+    await page.context().close();
     const e = await host('browser-turnrow-before', {clock: '2024-12-01T09:00:00-08:00'});
     const pageE = await open(e);
     const EMPTY = [['explore', 'No upcoming events', 'turnrow.shows.search', 'shows'], ['wallet', 'No upcoming tickets', 'turnrow.wallet.list', 'tickets'], ['sales', 'No sales yet', 'turnrow.sales.list', 'sales'],
@@ -863,6 +882,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       }, {shot: ['explore', 'sales'].includes(name)});
     }
 
+    await pageE.context().close();
     // O. Owen's separate run: no payout method.
     sequence('o1', 'Owen\'s account: selling without a payout method', null);
     const o = await host('browser-turnrow-owen', {account: 'owen'});
@@ -883,6 +903,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Beside the button: "' + (await text(pageO, '[data-form-error]')) + '"; status "' + (await text(pageO, '#status')) + '"';
     });
 
+    await pageO.context().close();
     // S4. Read-only (scenario) run.
     sequence('s4', 'Read-only account (scenario profile)', null);
     const d = await host('browser-turnrow-read-only', {profile: 'scenario'});
@@ -916,6 +937,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP alerts.list unchanged';
     }, {shot: false});
 
+    await pageD.context().close();
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -937,6 +959,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       });
     }
 
+    await phone.context().close();
     // ======== Part 4 of the GUI standard, on a fresh run of the dataset at its clock ========
     sequence('p4', 'Routes, controls and limits (GUI standard part 4)', null);
     const q = await host('browser-turnrow-part4');
@@ -991,6 +1014,47 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && (await pageQ.locator('.tr-chips [data-section="104"][aria-pressed=true]').count()) === 1 && sales > 0, seen);
       return seen.join(' → ');
     }, {shot: false});
+    await step(pageQ, 'From the page, read /session, /api/tools, /shared/client.js and a picture, and send a management call (env.snapshot) to /api/call.', 'The Host still answers its own routes beside the page\'s files; the picture is served same-origin; the management call is refused.', async () => {
+      pageQ.expectedRequests.push(x => x.at.startsWith('p4-') && x.url === '/api/call' && x.failure === 'HTTP 403');
+      pageQ.expected.push(/status of 403 \(Forbidden\)/);
+      await nav(pageQ, '#/explore');
+      const got = await pageQ.evaluate(async show => {
+        const head = async (url, init) => {const r = await fetch(url, init); return {status: r.status, type: r.headers.get('content-type'), body: r.headers.get('content-type')?.includes('json') ? await r.json() : null};};
+        const {csrf} = await (await fetch('/session')).json();
+        return {session: await head('/session'), tools: await head('/api/tools'), shared: await head('/shared/client.js'), picture: await head('/img/events/' + show + '.svg'),
+          management: await head('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'env.snapshot', arguments: {}})})};
+      }, SC);
+      const tools = (await q.agent.call('turnrow.account.get')).account ? got.tools.body.tools.length : 0;
+      check('P4 the Host answers /session, /api/tools and /shared beside the page\'s static files, serves the pictures as SVG, and refuses a management call', got.session.status === 200 && got.tools.status === 200 && tools === 27
+        && got.shared.status === 200 && /javascript/.test(got.shared.type) && got.picture.status === 200 && /image\/svg\+xml/.test(got.picture.type)
+        && got.management.status === 403 && got.management.body.error === 'Business operation not permitted', got);
+      return 'session ' + got.session.status + ', tools ' + got.tools.status + ' (' + tools + '), shared ' + got.shared.type + ', picture ' + got.picture.type + ', env.snapshot ' + got.management.status + ' "' + got.management.body.error + '"';
+    }, {shot: false});
+    await step(pageQ, 'With the Host slowed down, click the Sales tab from Explore.', 'The Sales tab is highlighted at once and the page shows a loading state, never Explore\'s cards under the Sales tab; then the sales appear.', async () => {
+      await nav(pageQ, '#/explore');
+      await pageQ.route('**/api/call', async r => {await new Promise(done => setTimeout(done, 500)); await r.continue();});
+      const n = await renders(pageQ);
+      await pageQ.click('.tr-nav [data-tab=sales]');
+      // Each call now takes over half a second, so the page is still loading when the new tab is highlighted.
+      await pageQ.waitForFunction(() => document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab === 'sales');
+      const during = await pageQ.evaluate(() => ({tab: document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab, loading: !!document.querySelector('#main .tr-loading'), old: document.querySelectorAll('#main .tr-showcard').length}));
+      await pageQ.unroute('**/api/call');
+      await after(pageQ, n);
+      const sales = (await q.agent.call('turnrow.sales.list', {})).sales.length;
+      check('P4 switching pages highlights the new tab at once over a loading state, with no stale content', during.tab === 'sales' && during.loading && during.old === 0 && (await pageQ.locator('[data-sale]').count()) === sales, during);
+      return 'While loading: tab ' + during.tab + ', loading state ' + during.loading + ', old cards ' + during.old + '; then ' + sales + ' sales';
+    }, {shot: false});
+    const pageZ = await open(q, DESKTOP, 'America/Los_Angeles');
+    for (const [hash, what] of [['#/explore', 'Explore'], ['#/show/' + SC + '/2', 'Sable Coast'], ['#/sales', 'Sales'], ['#/payments', 'Payments'], ['#/notices', 'Notices']]) {
+      await step(pageQ, 'Open ' + what + ' in a browser in Asia/Kolkata and in another in America/Los_Angeles.', 'The same text, times included: the page uses the account\'s zone, never the browser\'s.', async () => {
+        await nav(pageQ, hash); await nav(pageZ, hash);
+        const [x, y] = [await pageQ.innerText('#main'), await pageZ.innerText('#main')];
+        const zone = (await q.agent.call('turnrow.account.get')).account.time_zone;
+        check('P4 ' + what + ' reads the same in two browser time zones (Asia/Kolkata and America/Los_Angeles)', x === y && x.length > 100 && zone === ACCOUNT_ZONE, {x: x.slice(0, 200), y: y.slice(0, 200)});
+        return x.length + ' characters, identical; e.g. "' + (x.match(/[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M P[SD]T|\d{1,2}:\d{2} [AP]M P[SD]T/) || ['(no time on this page)'])[0] + '"';
+      }, {shot: false});
+    }
+    await pageZ.context().close();
     // Every visible control on each page responds: the page, the address, a dialog, the status line, the control's own
     // value or the browser's form validation changes. The page is restored (dialog closed, route reloaded) after each.
     const CONTROLS = '#app button, #app a[href], #app select, #app input:not([type=hidden]), #app textarea, #app summary';
@@ -1072,7 +1136,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0, unexpected);
     const failed = report.requests.filter(x => !x.expected);
-    check('No failed request or HTTP error on any route, apart from the lost response and the refused write provoked on purpose', failed.length === 0 && report.requests.length === 2, report.requests);
+    check('No failed request or HTTP error on any route, apart from the lost response and the two refused calls provoked on purpose', failed.length === 0 && report.requests.length === 3, report.requests);
     check('Each required workflow has an ordered core interaction (write, visible result, reload, MCP readback)', same([...new Set(report.core_interactions.map(x => x.workflow))].sort(), ['W2', 'W3', 'W4', 'W5', 'W6', 'W7']));
     report.passed = true;
   } catch (e) {
