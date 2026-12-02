@@ -35,7 +35,9 @@ let csrf = '', tools = new Set(), fam = null, me = null;
 // elsewhere in the meantime (by the assistant, another device, an event or time passing) is reported as a conflict.
 let pageVersion = null, busy = false;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
-const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}}; // per-page choices that are not records
+// A write whose reply was lost twice: the page sends it again, with the same request ID, before it next reads Tidepool.
+let lost = null;
+const ui = {lib: 'all'}; // per-page choices that are not records; the others live in the address, so a reload keeps them
 let side = {playlists: [], library: [], follows: []};
 
 // ---------- styling ----------
@@ -88,7 +90,11 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .lib-item small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-item[aria-current=page] strong{color:var(--sea)}
 .cover{position:relative;display:block;width:48px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0f3540;box-shadow:0 2px 8px #0006}
-.cover canvas{display:block;width:100%;height:100%}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover.mosaic{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.cover .no-art{display:grid;place-items:center;width:100%;height:100%;color:#8fa1a8;font-size:22px}
+.cover.thumb{width:40px;height:40px}
+#app[aria-busy=true] .page{opacity:.55;transition:opacity .15s .25s}
 .cover.round{border-radius:50%}
 .cover.big{width:200px;height:200px;border-radius:6px;box-shadow:0 8px 40px #0008}
 .cover.mid{width:140px;height:140px}
@@ -111,6 +117,7 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--coral);color:#1d0e09;font-weight:800;font-size:13px;flex-shrink:0}
 .av[data-hue="1"]{background:var(--sea)}.av[data-hue="2"]{background:var(--sand)}.av[data-hue="3"]{background:#9fb1ff}.av[data-hue="4"]{background:var(--ok)}.av[data-hue="5"]{background:#e9a3d9}
 .av.big{width:52px;height:52px;font-size:19px}
+.av.pic{overflow:hidden;background:none}.av.pic img{display:block;width:100%;height:100%}
 #status{min-height:26px;padding:3px 24px 4px;font-size:12px;color:var(--muted);background:transparent;height:auto}
 #status[data-error=true]{color:#ffd0ca;background:#4a2422;padding:9px 24px;font-weight:500}
 .page{flex:1;padding:6px 24px 64px;overflow:visible}
@@ -154,6 +161,7 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .tracks .act{width:52px;text-align:right}
 .tracks .date{width:130px}
 .tracks .by{width:120px}
+.t-row{display:flex;align-items:center;gap:12px;min-width:0}
 .t-title{display:flex;flex-direction:column;min-width:0}
 .t-title strong{font-weight:500;color:var(--ink);font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .t-title small{font-size:13px;overflow:hidden;text-overflow:ellipsis}
@@ -439,149 +447,50 @@ const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c =
 const listText = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1);
 const hue = id => [...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 8;
 const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-// ---------- cover art ----------
-// Tidepool has no artwork, so each album, show, playlist and artist gets a cover drawn on a canvas from its record ID:
-// the same ID always draws the same cover, on every page and in every run. A cover is a palette, layered gradients and
-// one of several compositions for its kind, with the title set in a system font. No image files, SVG or data URLs:
-// the page's content policy allows none.
-const PALETTES = [
-  ['#10343c', '#2c6e74', '#ff8a6b', '#f2c879', '#fff4e0'], ['#1b1b3a', '#4b3f8f', '#f25f5c', '#ffe066', '#f7f7ff'], ['#2d1e2f', '#7a3b69', '#ffb4a2', '#e5989b', '#fff1e6'],
-  ['#0b3d2e', '#1f7a5a', '#f4d35e', '#ee964b', '#f9f7f3'], ['#3a0f14', '#8c1c13', '#f0a202', '#f18805', '#fff3e0'], ['#0d1b2a', '#1b263b', '#e0e1dd', '#778da9', '#ffffff'],
-  ['#3c2a21', '#7d5a50', '#e5b299', '#b4846c', '#fcdec0'], ['#102542', '#1f7a8c', '#f87060', '#cdd7d6', '#ffffff'], ['#22223b', '#4a4e69', '#c9ada7', '#f2e9e4', '#f2e9e4'],
-  ['#14213d', '#fca311', '#e5e5e5', '#ffffff', '#ffffff'], ['#283618', '#606c38', '#dda15e', '#bc6c25', '#fefae0'], ['#3d0066', '#7b2cbf', '#ff7aa2', '#ffd6e0', '#ffffff'],
-  ['#002b36', '#268bd2', '#b58900', '#2aa198', '#fdf6e3'], ['#4a1942', '#c33c54', '#f5b700', '#89fc00', '#fff8f0'], ['#1d3557', '#457b9d', '#e63946', '#a8dadc', '#f1faee'],
-  ['#2b2d42', '#8d99ae', '#ef233c', '#edf2f4', '#edf2f4'],
-];
-const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
-const ART = 480;
-function seeded(seed) {
-  let h = 2166136261;
-  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  let t0 = h >>> 0;
-  return () => { t0 = t0 + 0x6D2B79F5 | 0; let t = Math.imul(t0 ^ t0 >>> 15, 1 | t0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-}
-// Breaks a title into at most `max` lines that fit `width` at the current font.
-function lines(ctx, text, width, max) {
-  const out = [];
-  for (const w of String(text || '').split(/\s+/).filter(Boolean)) {
-    const next = out.length ? out.at(-1) + ' ' + w : w;
-    if (out.length && ctx.measureText(next).width <= width) out[out.length - 1] = next; else out.push(w);
-  }
-  if (out.length > max) { out.length = max; out[max - 1] += '…'; }
-  return out;
-}
-// Sets the largest font from `from` down to `to` at which the title fits in `max` lines.
-function fit(ctx, text, width, max, font, from, to) {
-  for (let px = from; px >= to; px -= 2) {
-    ctx.font = font(px);
-    const ls = lines(ctx, text, width, 99);
-    if (ls.length <= max && ls.every(l => ctx.measureText(l).width <= width)) return {px, ls};
-  }
-  ctx.font = font(to);
-  return {px: to, ls: lines(ctx, text, width, max)};
-}
-const gradient = (ctx, angle, stops) => {
-  const c = ART / 2, dx = Math.cos(angle) * c, dy = Math.sin(angle) * c, g = ctx.createLinearGradient(c - dx, c - dy, c + dx, c + dy);
-  stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
-  return g;
-};
-function disc(ctx, x, y, r, fill, alpha = 1) { ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
-// Album covers: one of six compositions, the title small in a corner, as on a sleeve.
-function albumArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = gradient(ctx, rnd() * Math.PI * 2, [pal[0], pal[1]]); ctx.fillRect(0, 0, ART, ART);
-  const motif = Math.floor(rnd() * 6), acc = [pal[2], pal[3], pal[4]];
-  if (motif === 0) { // a sun over a horizon, cut by bands
-    const y = ART * (0.5 + rnd() * 0.15); disc(ctx, ART / 2, y, ART * 0.3, gradient(ctx, Math.PI / 2, [pal[3], pal[2]]));
-    ctx.fillStyle = pal[0]; for (let i = 0; i < 6; i++) ctx.fillRect(0, y - ART * 0.02 + i * ART * 0.045, ART, ART * (0.006 + i * 0.004));
-    ctx.fillStyle = gradient(ctx, Math.PI / 2, [pal[1], pal[0]]); ctx.fillRect(0, y + ART * 0.25, ART, ART);
-  } else if (motif === 1) { // overlapping circles and blocks
-    for (let i = 0; i < 5; i++) {
-      const col = acc[i % 3], x = rnd() * ART, yy = rnd() * ART * 0.8, r = ART * (0.12 + rnd() * 0.22);
-      if (rnd() < 0.6) disc(ctx, x, yy, r, col, 0.85); else { ctx.globalAlpha = 0.85; ctx.fillStyle = col; ctx.fillRect(x - r, yy - r / 2, r * 1.6, r); ctx.globalAlpha = 1; }
-    }
-  } else if (motif === 2) { // diagonal bands
-    ctx.save(); ctx.translate(ART / 2, ART / 2); ctx.rotate((rnd() - 0.5) * 1.4);
-    for (let i = -6; i < 6; i++) { ctx.fillStyle = acc[(i + 6) % 3]; ctx.globalAlpha = 0.25 + ((i + 6) % 4) * 0.18; ctx.fillRect(i * ART * 0.13, -ART, ART * (0.04 + rnd() * 0.06), ART * 2); }
-    ctx.restore(); ctx.globalAlpha = 1;
-  } else if (motif === 3) { // a halftone field
-    const step = ART / (10 + Math.floor(rnd() * 6)), cx = rnd() * ART, cy = rnd() * ART;
-    for (let x = step / 2; x < ART; x += step) for (let yy = step / 2; yy < ART; yy += step) {
-      const d = Math.hypot(x - cx, yy - cy) / ART; disc(ctx, x, yy, Math.max(0.5, step * 0.45 * (1 - d)), pal[2], 0.9);
-    }
-  } else if (motif === 4) { // layered hills
-    for (let k = 0; k < 4; k++) {
-      ctx.fillStyle = [pal[3], pal[2], pal[1], pal[0]][k]; ctx.globalAlpha = 0.55 + k * 0.15; ctx.beginPath(); ctx.moveTo(0, ART);
-      const base = ART * (0.45 + k * 0.12), amp = ART * (0.04 + rnd() * 0.06), ph = rnd() * 6, fr = 1.5 + rnd() * 2;
-      for (let x = 0; x <= ART; x += 8) ctx.lineTo(x, base + Math.sin(x / ART * Math.PI * fr + ph) * amp);
-      ctx.lineTo(ART, ART); ctx.fill();
-    }
-    ctx.globalAlpha = 1; disc(ctx, ART * (0.2 + rnd() * 0.6), ART * 0.22, ART * 0.07, pal[4], 0.9);
-  } else { // rings
-    const x = ART * (0.3 + rnd() * 0.4), yy = ART * (0.3 + rnd() * 0.3);
-    ctx.lineWidth = ART * 0.018;
-    for (let r = ART * 0.05, i = 0; r < ART * 0.9; r += ART * (0.045 + rnd() * 0.03), i++) { ctx.strokeStyle = acc[i % 3]; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  }
-  const serif = rnd() < 0.4, {px, ls} = fit(ctx, serif ? title : title.toUpperCase(), ART * 0.8, 2, n => (serif ? 'italic 600 ' : '800 ') + n + 'px ' + (serif ? SERIF : SANS), 40, 24);
-  ctx.fillStyle = pal[4]; ctx.shadowColor = '#0008'; ctx.shadowBlur = 8; ctx.textBaseline = 'alphabetic';
-  ls.forEach((l, i) => ctx.fillText(l, ART * 0.07, ART * 0.93 - (ls.length - 1 - i) * px * 1.1));
-  ctx.shadowBlur = 0;
-}
-// Show art: the title large over a bold shape, as podcast apps show it, with a small sound-wave mark.
-function showArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = rnd() < 0.5 ? pal[0] : gradient(ctx, rnd() * Math.PI, [pal[0], pal[1]]); ctx.fillRect(0, 0, ART, ART);
-  const shape = Math.floor(rnd() * 3);
-  if (shape === 0) disc(ctx, ART * (0.65 + rnd() * 0.2), ART * (0.25 + rnd() * 0.2), ART * 0.36, pal[2]);
-  else if (shape === 1) { ctx.fillStyle = pal[2]; ctx.beginPath(); ctx.arc(ART / 2, ART * 1.02, ART * 0.55, Math.PI, 0); ctx.fill(); disc(ctx, ART / 2, ART * 1.02, ART * 0.32, pal[3]); }
-  else { ctx.fillStyle = pal[2]; ctx.fillRect(0, ART * (0.18 + rnd() * 0.1), ART, ART * 0.2); ctx.fillStyle = pal[3]; ctx.fillRect(0, ART * 0.44, ART, ART * 0.035); }
-  const upper = rnd() < 0.5, {px, ls} = fit(ctx, upper ? title.toUpperCase() : title, ART * 0.84, 3, n => '900 ' + n + 'px ' + SANS, 96, 40);
-  ctx.fillStyle = pal[4]; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = '#0006'; ctx.shadowBlur = 10;
-  const top = ART * 0.86 - (ls.length - 1) * px * 1.02;
-  ls.forEach((l, i) => ctx.fillText(l, ART * 0.08, top + i * px * 1.02));
-  ctx.shadowBlur = 0; ctx.fillStyle = pal[3];
-  for (let i = 0; i < 9; i++) { const h = ART * (0.02 + Math.abs(Math.sin(i * 1.7 + rnd())) * 0.06); ctx.fillRect(ART * 0.08 + i * ART * 0.022, ART * 0.12 - h / 2, ART * 0.012, h); }
-}
-// Playlist covers: a gradient with stacked translucent panels and the name, as on a mixtape.
-function playlistArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = gradient(ctx, rnd() * Math.PI * 2, [pal[1], pal[0], pal[2]]); ctx.fillRect(0, 0, ART, ART);
-  for (let i = 0; i < 4; i++) {
-    ctx.save(); ctx.translate(ART * (0.3 + rnd() * 0.4), ART * (0.25 + rnd() * 0.3)); ctx.rotate((rnd() - 0.5) * 0.9);
-    ctx.globalAlpha = 0.28; ctx.fillStyle = [pal[3], pal[4], pal[2], pal[1]][i]; ctx.fillRect(-ART * 0.25, -ART * 0.25, ART * 0.5, ART * 0.5); ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-  const {px, ls} = fit(ctx, title, ART * 0.84, 3, n => '800 ' + n + 'px ' + SANS, 72, 34);
-  ctx.fillStyle = pal[4]; ctx.shadowColor = '#0009'; ctx.shadowBlur = 12;
-  ls.forEach((l, i) => ctx.fillText(l, ART * 0.08, ART * 0.9 - (ls.length - 1 - i) * px * 1.05));
-  ctx.shadowBlur = 0;
-}
-// Artist pictures: a figure under stage lights, with the name.
-function artistArt(ctx, rnd, pal, title) {
-  ctx.fillStyle = pal[0]; ctx.fillRect(0, 0, ART, ART);
-  for (let i = 0; i < 3; i++) {
-    const x = ART * (0.2 + i * 0.3 + (rnd() - 0.5) * 0.1), g = ctx.createRadialGradient(x, 0, 0, x, 0, ART * 0.9);
-    g.addColorStop(0, [pal[2], pal[3], pal[4]][i] + 'cc'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(0, 0, ART, ART);
-  }
-  const x = ART * (0.4 + rnd() * 0.2);
-  ctx.fillStyle = pal[0]; ctx.beginPath(); ctx.ellipse(x, ART * 1.02, ART * 0.3, ART * 0.36, 0, Math.PI, 0); ctx.fill(); disc(ctx, x, ART * 0.5, ART * 0.13, pal[0]);
-  const {ls} = fit(ctx, title.toUpperCase(), ART * 0.7, 2, n => '800 ' + n + 'px ' + SANS, 34, 22);
-  ctx.fillStyle = pal[4]; ctx.textAlign = 'center'; ls.forEach((l, i) => ctx.fillText(l, ART / 2, ART * 0.15 + i * 38)); ctx.textAlign = 'start';
-}
-function savedArt(ctx) {
-  ctx.fillStyle = gradient(ctx, Math.PI * 0.75, ['#3a1c71', '#4b6cb7', '#a1ffce']); ctx.fillRect(0, 0, ART, ART);
-  ctx.fillStyle = '#fff'; ctx.beginPath(); const x = ART / 2, y = ART * 0.42, w = ART * 0.18;
-  ctx.moveTo(x, y + w * 1.1); ctx.bezierCurveTo(x - w * 1.9, y - w * 0.2, x - w * 0.6, y - w * 1.6, x, y - w * 0.45); ctx.bezierCurveTo(x + w * 0.6, y - w * 1.6, x + w * 1.9, y - w * 0.2, x, y + w * 1.1); ctx.fill();
-  ctx.font = '800 40px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('Saved tracks', x, ART * 0.86); ctx.textAlign = 'start';
-}
-const DRAW = {album: albumArt, show: showArt, playlist: playlistArt, artist: artistArt, saved: savedArt};
-// kind: album, show, playlist, artist or saved; the seed is the record's ID.
+// ---------- pictures ----------
+// Covers and portraits are image files drawn for each record by dev/build-art.cjs and served from gui/public/img.
+// img/index.json names the records that have one, so the page never asks for a file that does not exist, and gives
+// each song's cover (its album's) with the album's name for the alt text: a song never changes album, and reading it
+// from Tidepool would cost one call per song. A playlist has no picture of its own: as in Spotify, its cover is its
+// first song's cover, or a grid of four once its songs come from four albums, and a plain note while it is empty.
+let art = {albums: [], artists: [], shows: [], people: [], ui: [], tracks: {}, titles: {}}, artIds = new Set();
+const ART_DIR = {album: 'albums', artist: 'artists', show: 'shows'};
+const img = (dir, id, alt, lazy = true) => el('img', {src: '/img/' + dir + '/' + id + '.svg', alt, loading: lazy ? 'lazy' : null, decoding: 'async', draggable: 'false'});
+const hasArt = (kind, id) => artIds.has(ART_DIR[kind] + '/' + id);
+// kind: album, show, artist, playlist or saved; id is the record's ID and title its name, used for the alt text.
 function cover(id, title, kind, cls = '') {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = ART;
-  const ctx = canvas.getContext('2d'), rnd = seeded(kind + ':' + id);
-  if (ctx) DRAW[kind](ctx, rnd, PALETTES[Math.floor(rnd() * PALETTES.length)], String(title || ''));
-  return el('span', {class: 'cover ' + kind + (cls ? ' ' + cls : ''), 'data-cover': kind, 'aria-hidden': 'true'}, canvas);
+  const box = el('span', {class: 'cover ' + kind + (cls ? ' ' + cls : ''), 'data-cover': kind});
+  if (kind === 'saved') box.append(img('ui', 'saved', 'Saved tracks'));
+  else if (kind === 'playlist') {
+    const albums = playlistArt.get(id)?.albums || [];
+    if (albums.length >= 4) box.classList.add('mosaic');
+    box.append(...(albums.length ? albums.slice(0, albums.length >= 4 ? 4 : 1).map(a => img('albums', a.id, 'Cover of ' + a.title))
+      : [img('ui', 'playlist', title ? 'Cover of ' + title + ', no songs yet' : 'Empty playlist')]));
+  } else if (hasArt(kind, id)) box.append(img(ART_DIR[kind], id, kind === 'artist' ? String(title || 'Artist') : 'Cover of ' + (title || 'this ' + kind)));
+  else box.append(el('span', {class: 'no-art', role: 'img', 'aria-label': 'No cover for ' + (title || 'this ' + kind)}, '♪'));
+  return box;
 }
-const avatar = (m, cls = '') => el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(m?.display_name || m?.name));
+// The albums behind each playlist's cover, read again only when the playlist's track_version changes.
+const playlistArt = new Map();
+async function loadPlaylistArt(playlists) {
+  await Promise.all(playlists.filter(p => playlistArt.get(p.playlist_id)?.v !== p.track_version).map(async p => {
+    try {
+      const {playlist} = await call(T.playlist, {id: me.member_id, playlist_id: p.playlist_id}), albums = [];
+      for (const t of playlist.tracks) {
+        const id = art.tracks[t.track_id];
+        if (id && hasArt('album', id) && !albums.some(x => x.id === id)) albums.push({id, title: art.titles[id] || t.title});
+      }
+      playlistArt.set(p.playlist_id, {v: p.track_version, albums: albums.slice(0, 4)});
+    } catch { playlistArt.set(p.playlist_id, {v: p.track_version, albums: []}); }
+  }));
+}
+// A member's or invitee's portrait; a person with no portrait gets their initials.
+const personOf = m => String(m?.person_id || m?.member_id || '').replace(/^(?:mem|person)-/, '');
+function avatar(m, cls = '') {
+  const who = personOf(m), name = m?.display_name || m?.name || '';
+  return art.people.includes(who) ? el('span', {class: 'av pic' + (cls ? ' ' + cls : '')}, img('people', who, name, false))
+    : el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(name));
+}
 const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
 // A progress or storage bar. Widths are set through the element's style property; the content policy refuses
 // style attributes.
@@ -612,8 +521,8 @@ async function request(url, method = 'GET', value) {
 }
 // Plain wording for every refusal Tidepool and Core can return; explain() adds what the page knows.
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.',
-  connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
+  stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), so nothing was changed. The page now shows the latest; try again.',
+  connection_lost: 'The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.',
   not_found: 'Tidepool has no such item, or it is not available to this account yet.',
   unavailable: 'This item is no longer available in Tidepool. It stays in your history, but it can’t be queued, saved or downloaded.',
   forbidden: 'Your account can’t make this change.',
@@ -624,13 +533,22 @@ const MESSAGES = {
   already_invited: 'That person already has an open invitation.',
   no_pending_change: 'No plan change is scheduled, so there is nothing to cancel.',
   payment_due: 'A payment is overdue on this plan. Upgrades are paused until it is paid, and after the 7-day grace period so are downloads.',
-  list_version_mismatch: 'This list changed since the page was loaded. Refresh, then try again.',
+  list_version_mismatch: 'This list changed since the page was loaded, so nothing was changed. The page now shows the latest list; try again.',
   invalid_arguments: 'Tidepool couldn’t accept that: something is missing or not valid.',
   permission_denied: 'This page can read Tidepool but can’t make changes.',
   idempotency_conflict: 'This request was already used for a different change. Try again.'
 };
+// The Host answers every call through one MCP session (and lists the tools first), so a burst of calls can time out
+// there: the page keeps at most four in flight and queues the rest.
+let inFlight = 0;
+const waiting = [];
+async function slot(fn) {
+  while (inFlight >= 4) await new Promise(resolve => waiting.push(resolve));
+  inFlight++;
+  try { return await fn(); } finally { inFlight--; waiting.shift()?.(); }
+}
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
+  const r = await slot(() => request('/api/call', 'POST', {name, arguments: args}));
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }
@@ -646,7 +564,10 @@ function route() {
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+let holdScroll = false;
+window.addEventListener('hashchange', () => { scrollNext = !holdScroll; holdScroll = false; refresh(); });
+// Moves to a route that shows more of the same page (Show more, filters): the page keeps its scroll position.
+const widen = (...path) => { const href = hashOf(...path); if (location.hash === href) return refresh(); holdScroll = true; location.hash = href; };
 // A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
@@ -691,10 +612,12 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
     status), page)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
   ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan']];
-const SECTION_OF = {playlist: 'library', album: 'library', artist: 'search', track: 'search', saved: 'library', show: 'library', episode: 'library',
+// The navigation item a page belongs to. A saved album, a followed show and its episodes sit under Your Library;
+// any other album, show or episode was reached from Search, and the page says so through pageSection.
+const SECTION_OF = {playlist: 'library', album: 'search', artist: 'search', track: 'search', saved: 'library', show: 'search', episode: 'search',
   'playlist-new': 'library', member: 'family', plan: 'family'};
 function renderChrome(r) {
-  const current = SECTION_OF[r.view] || r.view;
+  const current = pageSection || SECTION_OF[r.view] || r.view;
   nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'aria-current': x[0] === current ? 'page' : false, 'data-nav': x[0]},
     el('span', {class: 'ico', 'aria-hidden': 'true'}, x[1]), x[2]) : el('span', {class: 'sep', 'aria-hidden': 'true'})));
   bell.setAttribute('aria-current', r.view === 'notifications' ? 'page' : 'false');
@@ -740,9 +663,23 @@ function fail(error, box) {
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = shown(error.detail); }
 }
 function loading(on) {
+  on = on || busy;
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
 }
+// As in Lyra: a write whose reply is lost is sent once more at once, with the same request ID, and Tidepool answers a
+// repeat from its stored receipt, so nothing is applied twice. If that reply is lost too, the write is kept in lost and
+// sent again before the page next reads Tidepool (refresh, below).
+async function resend(tool, args, {signature, done} = {}) {
+  try { return await call(tool, args); }
+  catch (error) {
+    if (error.code !== 'connection_lost') throw error;
+    try { return await call(tool, args); }
+    catch (again) { if (again.code === 'connection_lost') lost = {tool, args, signature, done}; throw again; }
+  }
+}
+// A refusal that means the page's copy is out of date: it is shown, then the page reloads Tidepool's current state.
+const CONFLICTS = ['stale_version', 'list_version_mismatch'];
 // Adds what the page knows to Tidepool's refusal: the episode's length, the device's free space, the plan's limit.
 function explain(error, context = {}) {
   const d = error.detail || '';
@@ -764,7 +701,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
   busy = true; loading(true);
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
-    const result = await call(tool, {...full, request_id: pending.get(signature)});
+    const result = await resend(tool, {...full, request_id: pending.get(signature)}, {signature, done});
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
     say(typeof done === 'function' ? done(result) : done || 'Saved.');
@@ -773,12 +710,13 @@ async function write(tool, args, {done, then, box, context} = {}) {
     // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
     else { pending.delete(signature); fail(explain(error, context), box); }
+    if (CONFLICTS.includes(error.code)) { busy = false; await refresh({keepStatus: true}); }
     return null;
   } finally { busy = false; loading(false); }
 }
 // Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
-// later one the version the previous write returned. The first refusal stops the rest and is shown; the page is
-// not refreshed by itself after a conflict. Request IDs are kept until the whole run finishes, so a retry after
+// later one the version the previous write returned. The first refusal stops the rest and is shown; after a
+// conflict the page then reloads Tidepool's current state. Request IDs are kept until the whole run finishes, so a retry after
 // a lost response replays the writes already made without applying them twice.
 async function writeAll(steps, {done, box} = {}) {
   if (busy || !steps.length) return null;
@@ -791,7 +729,7 @@ async function writeAll(steps, {done, box} = {}) {
       const full = {...s.args, expected_version: version}, signature = s.tool + JSON.stringify(full);
       if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
       signatures.push(signature);
-      const result = await call(s.tool, {...full, request_id: pending.get(signature)});
+      const result = await resend(s.tool, {...full, request_id: pending.get(signature)}, {signature});
       version = result.version; made++;
       s.result = result;
     }
@@ -805,6 +743,7 @@ async function writeAll(steps, {done, box} = {}) {
       for (const x of signatures) pending.delete(x);
       const e = explain(error, steps[made]?.context);
       fail(Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail}), box);
+      if (CONFLICTS.includes(e.code)) { busy = false; await refresh({keepStatus: true}); }
     }
     return null;
   } finally { busy = false; loading(false); }
@@ -839,10 +778,10 @@ function openMenu(title, sub, items) {
 }
 const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
 const field = (text, control, attrs = {}) => el('label', {class: 'field', ...attrs}, el('span', {}, text), control);
+// The chosen option is marked selected, so it is also the list's default and an untouched list does not count as edited.
 const select = (name, options, value) => {
-  const s = el('select', {name}, ...options.map(([v, t]) => el('option', {value: String(v)}, t)));
-  s.value = String(value ?? options[0]?.[0] ?? '');
-  return s;
+  const v = String(value ?? options[0]?.[0] ?? '');
+  return el('select', {name}, ...options.map(([x, t]) => el('option', {value: String(x), selected: String(x) === v ? '' : false}, t)));
 };
 const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
 const empty = (title, text, key) => el('div', {class: 'empty', 'data-empty': key || ''}, el('h3', {}, title), el('p', {}, text));
@@ -940,7 +879,8 @@ function trackMenu(t, {playlist: pl} = {}) {
 }
 // One table for playlists, albums, saved tracks and search: #, title with the explicit badge and artist, album,
 // who added it, date added and duration, then the row menu.
-function trackTable(tracks, {playlist, albums, added = false, by = false, album = true, numbered = true} = {}) {
+// thumbs: each row shows its album's cover, as Spotify's playlist, saved-songs and search tables do (not an album's own page).
+function trackTable(tracks, {playlist, albums, added = false, by = false, album = true, numbered = true, thumbs = false} = {}) {
   const head = el('tr', {}, el('th', {class: 'n'}, '#'), el('th', {}, 'Title'), album ? el('th', {class: 'alb'}, 'Album') : null,
     by ? el('th', {class: 'by'}, 'Added by') : null, added ? el('th', {class: 'date'}, 'Date added') : null,
     el('th', {class: 'dur', 'aria-label': 'Duration'}, '◷'), el('th', {class: 'act', 'aria-label': 'More'}));
@@ -950,13 +890,13 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
     return el('tr', {class: [t.skipped_for_you ? 'skipped' : '', t.filtered ? 'filtered' : '', removed ? 'unavailable' : ''].join(' ').trim(),
       'data-track-id': t.track_id, 'data-position': t.position || i + 1, 'data-added-by': t.added_by || null},
     el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
-    el('td', {}, el('div', {class: 't-title'},
+    el('td', {}, el('div', {class: 't-row'}, thumbs && a.album_id ? cover(a.album_id, a.album_title, 'album', 'thumb') : null, el('div', {class: 't-title'},
       el('strong', {}, link(['track', t.track_id], {}, t.title)),
       el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_name) : t.artist_name,
         t.skipped_for_you ? [' ', el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you')] : null,
         t.filtered ? [' ', el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you')] : null,
         isClean ? [' ', el('span', {class: 'tag clean', 'data-clean-of': prev.track_id}, 'Clean version')] : null,
-        removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null))),
+        removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null)))),
     album ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
     by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
     added ? el('td', {class: 'date'}, timeEl(t.added_at || t.saved_at, {time: false})) : null,
@@ -988,7 +928,7 @@ async function showHome() {
     el('section', {class: 'section', 'data-section': 'playlists'}, sectionHead('Your playlists', link(['library', 'playlists'], {}, 'Show all')),
       side.playlists.length ? el('div', {class: 'grid'}, ...side.playlists.slice(0, 6).map(p => link(['playlist', p.playlist_id], {class: 'tile'}, cover(p.playlist_id, p.name, 'playlist'),
         el('strong', {}, p.name), el('small', {}, (VISIBILITY[p.visibility] || 'Playlist') + ' · ' + p.owner_name)))) : empty('No playlists yet', 'Create one from Your Library.')),
-    el('section', {class: 'section', 'data-section': 'recent'}, sectionHead('Recently played'),
+    el('section', {class: 'section', 'data-section': 'recent'}, sectionHead('Recently played', link(['history'], {}, 'Show all')),
       recent.length ? el('div', {class: 'grid'}, ...recent.map(s => link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {class: 'tile'},
         recentCover(s, items), el('strong', {}, s.title),
         el('small', {}, s.context_title + ' · ' + s.device_name)))) : empty('Nothing played yet', 'What you listen to on any of your devices appears here.')),
@@ -1015,12 +955,12 @@ async function showSearch(r) {
   const [songs, albums, artists, shows, eps] = ['track', 'album', 'artist', 'show', 'episode'].map(of);
   const filtered = songs.filter(x => x.filtered).length;
   paint(el('div', {class: 'chips', 'aria-label': 'Result types'}, ...SEARCH_TYPES.map(([k, t]) => link(['search', q, k], {'aria-current': k === kind[0] ? 'page' : false, 'data-search-type': k}, t))),
-    el('p', {class: 'muted', 'data-count': res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', first ' + res.results.length + ' shown' : '')
+    el('p', {class: 'muted', 'data-count': res.total, 'data-shown': res.results.length + '/' + res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', first ' + res.results.length + ' shown' : '')
       + (filtered ? ' · ' + plural(filtered, 'explicit track') + ' filtered for you, each followed by its clean version where there is one' : '')),
     !res.results.length ? empty('No results found for “' + q + '”', 'Check the spelling, or search for something else.', 'search') : null,
     // The top result is an artist, show or album whose name starts with the search, or else the first match.
     kind[0] === 'all' && res.results.length ? topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]) : null,
-    songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false})) : null,
+    songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false, thumbs: true})) : null,
     albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id},
       cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
     artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(a => link(['artist', a.artist_id], {class: 'tile'},
@@ -1068,12 +1008,12 @@ async function showSaved() {
     el('div', {}, el('span', {class: 'kind'}, 'Playlist'), el('h2', {}, 'Saved tracks'),
       el('p', {class: 'meta'}, el('strong', {}, me.display_name), el('span', {class: 'dot'}, '·'), plural(rows.length, 'song') + ', ' + total(rows.reduce((n, t) => n + (t.duration_s || 0), 0))))),
   readOnlyNote(),
-  rows.length ? trackTable(rows, {albums, added: true}) : empty('Songs you save appear here', 'Save a song from its menu (⋯).', 'saved'));
+  rows.length ? trackTable(rows, {albums, added: true, thumbs: true}) : empty('Songs you save appear here', 'Save a song from its menu (⋯).', 'saved'));
 }
 
 // ---------- Playlist page: header block, track table, then a search to add songs ----------
 async function showPlaylist(r) {
-  const [id, sub] = r.args;
+  const [id, sub, find = ''] = r.args;
   if (sub === 'settings') return showPlaylistForm(id);
   const {playlist: p} = await call(T.playlist, {id: me.member_id, playlist_id: id});
   const albums = await albumsOf(p.tracks.map(t => t.track_id));
@@ -1081,7 +1021,7 @@ async function showPlaylist(r) {
   const by = p.visibility === 'collaborative' || new Set(p.tracks.map(t => t.added_by)).size > 1;
   const length = p.tracks.reduce((n, t) => n + t.duration_s, 0), skipped = p.tracks.filter(t => t.skipped_for_you).length;
   const others = p.collaborators.map(memberName);
-  const query = ui.plSearch[id] || '', found = editor && query ? (await call(T.search, {query, item_type: 'track', limit: 20})).results : [];
+  const query = sub === 'find' ? find : '', res = editor && query ? await call(T.search, {query, item_type: 'track', limit: 50}) : {total: 0, results: []}, found = res.results;
   const inList = new Set(p.tracks.map(t => t.track_id));
   const box = errorBox(), q = el('input', {type: 'search', name: 'add-query', value: query, placeholder: 'Search for songs', 'aria-label': 'Search for songs to add'});
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-playlist-id': id},
@@ -1100,11 +1040,12 @@ async function showPlaylist(r) {
   readOnlyNote(),
   skipped ? el('div', {class: 'banner warn', 'data-skipped-note': ''}, el('p', {}, el('strong', {}, plural(skipped, 'explicit track') + ' skipped for you'),
     'Your explicit-content filter is on, so ' + (skipped === 1 ? 'it stays in the playlist but is' : 'they stay in the playlist but are') + ' skipped when you listen.')) : null,
-  p.tracks.length ? trackTable(p.tracks.map(t => ({...t, album_id: albums.get(t.track_id)?.album_id})), {playlist: p, albums, added: true, by})
+  p.tracks.length ? trackTable(p.tracks.map(t => ({...t, album_id: albums.get(t.track_id)?.album_id})), {playlist: p, albums, added: true, by, thumbs: true})
     : empty('This playlist is empty', editor ? 'Find songs below to add them.' : 'No songs have been added yet.', 'playlist'),
   editor ? el('section', {class: 'section', 'data-section': 'find'}, el('h3', {}, 'Add songs to this playlist'),
-    el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); refresh(); }}, field('Search', q),
+    el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); widen('playlist', id, ...(q.value.trim() ? ['find', q.value.trim()] : [])); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
+    query && res.total > found.length ? el('p', {class: 'muted', 'data-shown': found.length + '/' + res.total}, 'Showing the first ' + found.length + ' of ' + plural(res.total, 'song') + ' for “' + query + '”. Add more words to narrow it.') : null,
     query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
       el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, t.artist_name + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
       el('div', {class: 'acts'}, inList.has(t.track_id) ? el('span', {class: 'tag clean'}, 'In playlist')
@@ -1152,6 +1093,7 @@ async function showAlbum(r) {
   const [id] = r.args;
   const [{item: a}, devs, dls] = await Promise.all([call(T.item, {item_id: id}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
   const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
+  pageSection = saved ? 'library' : 'search';
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
       el('p', {class: 'meta'}, link(['artist', a.artist_id], {}, el('strong', {}, a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
@@ -1174,8 +1116,8 @@ async function showArtist(r) {
     cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
 }
 async function showTrack(r) {
-  const [{item: t}, devs] = await Promise.all([call(T.item, {item_id: r.args[0]}), call(T.devices, {id: me.member_id})]);
-  const saved = savedHas('track', t.track_id), lists = editablePlaylists();
+  const [{item: t}, devs, dls] = await Promise.all([call(T.item, {item_id: r.args[0]}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
+  const saved = savedHas('track', t.track_id), lists = editablePlaylists(), mine = dls.downloads.filter(d => d.item_id === t.track_id && d.status !== 'removed');
   paint(el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, t.album_title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
       el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {}, el('strong', {}, t.artist_name)), el('span', {class: 'dot'}, '·'),
@@ -1186,7 +1128,8 @@ async function showTrack(r) {
     can(T.editTracks) && lists.length ? button('+ Add to playlist', {class: 'pill', 'data-action': 'add-to-playlist'}, () => addToPlaylist(t.track_id, t.title, lists)) : null,
     can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-track'}, () => chooseDevice(devs.devices, {title: 'Download “' + t.title + '”', sub: size(t.bytes), bytes: t.bytes,
       run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'track', item_id: t.track_id}, {done: res => 'Downloading “' + t.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: t.bytes}})})) : null,
-    t.clean_version_id ? link(['track', t.clean_version_id], {class: 'pill', 'data-action': 'clean-version'}, 'Clean version') : null),
+    t.clean_version_id ? link(['track', t.clean_version_id], {class: 'pill', 'data-action': 'clean-version'}, 'Clean version') : null,
+    ...mine.map(d => downloadBadge(d, devs.devices))),
   readOnlyNote());
 }
 
@@ -1248,10 +1191,11 @@ function episodeRow(e, ctx) {
 }
 const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
 async function showShow(r) {
-  const [id] = r.args, all = ui.shows[id] === 'all';
+  const [id, more] = r.args, all = more === 'all';
   const [eps, {item: info}, dls, devs, q] = await Promise.all([call(T.episodes, {show_id: id, limit: all ? 200 : 20}), call(T.item, {item_id: id}),
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
   const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
+  pageSection = f ? 'library' : 'search';
   // The episode list carries no notes; the newest 20 episodes' summaries come from their catalog records (one read
   // each, so "See all" does not read every episode of a long-running show).
   const notes = new Map((await Promise.all(eps.episodes.slice(0, 20).map(e => call(T.item, {item_id: e.episode_id}).then(x => x.item, () => null)))).filter(Boolean).map(x => [x.episode_id, x.notes]));
@@ -1283,14 +1227,16 @@ async function showShow(r) {
       if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
         write(T.unfollow, {id: me.member_id, show_id: id}, {done: 'Unfollowed ' + s.title + '. Its downloads were kept.'});
       else say('You still follow ' + s.title + '.');
-    }) : el('span', {class: 'pill on', 'data-following': 'true'}, '✓ Following'))
+    }) : el('button', {type: 'button', class: 'pill on', 'data-following': 'true', disabled: '', title: 'View only: this page can’t unfollow shows'}, '✓ Following'))
       : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
     s.latest_episode_id ? link(['episode', s.latest_episode_id], {class: 'pill', 'data-action': 'latest-episode'}, 'Latest episode') : null,
     f ? el('span', {class: 'muted', 'data-followed-at': f.followed_at}, 'Following since ' + when(f.followed_at, {time: false}) + ' · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')) : null),
   readOnlyNote(), settings,
-  el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted'}, all || eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Newest ' + eps.episodes.length + ' of ' + eps.total)),
+  el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted', 'data-shown': eps.episodes.length + '/' + eps.total},
+    eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Showing the newest ' + eps.episodes.length + ' of ' + plural(eps.total, 'episode')
+      + (all ? '. Tidepool lists up to 200 at a time; search for an older one by its title.' : ''))),
     eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
-    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null));
+    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => widen('show', id, 'all')}, 'See all ' + eps.total + ' episodes')) : null));
 }
 async function showEpisode(r) {
   const [id] = r.args;
@@ -1298,6 +1244,7 @@ async function showEpisode(r) {
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
   if (e.item_type !== 'episode') throw Object.assign(Error('That is not an episode.'), {code: 'not_found'});
   const p = prog.progress[0], ctx = {q, devs, dls}, pos = queueIds(q).indexOf(id), box = errorBox();
+  pageSection = side.follows.some(f => f.show_id === e.show_id) ? 'library' : 'search';
   const mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   const input = el('input', {name: 'position', value: mmss(e.progress.position_s || 0), inputmode: 'numeric', 'aria-label': 'Position (minutes:seconds)'});
   const state = e.progress.state;
@@ -1389,10 +1336,10 @@ async function showUpnext() {
 }
 
 // ---------- Downloads: storage per device, clean-up of played episodes, the list ----------
-async function showDownloads() {
+async function showDownloads(r) {
   const [dl, devs] = await Promise.all([call(T.downloads, {id: me.member_id, include_removed: true}), call(T.devices, {id: me.member_id})]);
   const active = dl.downloads.filter(d => d.status !== 'removed'), removed = dl.downloads.filter(d => d.status === 'removed');
-  const following = new Set(side.follows.map(f => f.title)), withFollowed = !!ui.downloads.followed;
+  const following = new Set(side.follows.map(f => f.title)), withFollowed = r.args[0] === 'followed';
   const candidates = active.filter(d => d.item_type === 'episode' && d.played === true && (withFollowed || !following.has(d.context_title)));
   const shows = [...new Set(candidates.map(d => d.context_title))];
   const devName = id => devs.devices.find(x => x.device_id === id)?.name || 'another device';
@@ -1421,8 +1368,8 @@ async function showDownloads() {
   const box = errorBox();
   paint(el('h2', {class: 'page-title'}, 'Downloads'), readOnlyNote(),
     active.length && writable() && can(T.removeDownload) ? el('section', {class: 'card', 'data-cleanup': ''}, el('h3', {}, 'Clean up'),
-      el('div', {class: 'choice'}, el('label', {}, el('input', {type: 'checkbox', checked: '', disabled: ''}), el('span', {}, el('strong', {}, 'Played episodes'), el('small', {}, 'Episodes you have finished'))),
-        el('label', {}, el('input', {type: 'checkbox', name: 'followed', 'data-action': 'include-followed', checked: withFollowed ? '' : false, onchange: e => { ui.downloads.followed = e.target.checked; refresh(); }}),
+      el('div', {class: 'choice'}, el('label', {title: 'Clean up always includes played episodes'}, el('input', {type: 'checkbox', checked: '', disabled: '', 'aria-describedby': 'cleanup-always'}), el('span', {}, el('strong', {}, 'Played episodes'), el('small', {id: 'cleanup-always'}, 'Always included: episodes you have finished'))),
+        el('label', {}, el('input', {type: 'checkbox', name: 'followed', 'data-action': 'include-followed', checked: withFollowed ? '' : false, onchange: e => widen('downloads', ...(e.target.checked ? ['followed'] : []))}),
           el('span', {}, el('strong', {}, 'Include shows you follow'), el('small', {}, 'Leave this off to clear only shows you no longer follow')))),
       el('p', {class: 'store-line', 'data-candidates': candidates.length}, el('span', {}, candidates.length ? plural(candidates.length, 'episode') + ' from ' + listText(shows) : 'No played episodes to clear'),
         el('strong', {}, size(candidates.reduce((n, d) => n + d.bytes, 0)))),
@@ -1439,27 +1386,46 @@ async function showDownloads() {
 }
 
 // ---------- History: Continue listening, then every session by day ----------
-async function showHistory() {
-  const f = ui.history, args = {id: me.member_id, limit: Number(f.limit || 50)};
+// history.list returns at most 200 sessions, newest first, with the total. Older ones are read with until set to the
+// oldest start already shown; until is inclusive, so that session comes back and is skipped.
+async function historyPage(args, count) {
+  const first = await call(T.history, {...args, limit: Math.min(200, count)}), sessions = [...first.sessions], seen = new Set(sessions.map(s => s.session_id));
+  while (sessions.length < Math.min(count, first.total)) {
+    const next = await call(T.history, {...args, until: sessions.at(-1).started_at, limit: Math.min(200, count - sessions.length + 1)});
+    const fresh = next.sessions.filter(s => !seen.has(s.session_id));
+    if (!fresh.length) break;
+    for (const s of fresh) { seen.add(s.session_id); sessions.push(s); }
+  }
+  return {total: first.total, sessions: sessions.slice(0, count)};
+}
+// The filters and how many sessions are shown live in the address: #/history/<device or all>/<episode, track or all>/<count>.
+const PAGE = 50;
+async function showHistory(r) {
+  const [device = 'all', type = 'all', n] = r.args, count = Math.max(PAGE, Math.floor(Number(n) / PAGE) * PAGE || PAGE);
+  const f = {device_id: device === 'all' ? '' : device, item_type: ['episode', 'track'].includes(type) ? type : ''}, args = {id: me.member_id};
   if (f.device_id) args.device_id = f.device_id;
   if (f.item_type) args.item_type = f.item_type;
-  const [h, prog, devs] = await Promise.all([call(T.history, args), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
-  const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 8);
+  const [h, prog, devs] = await Promise.all([historyPage(args, count), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
+  const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at'));
   const shows = await showTitles(cont.map(p => p.show_id));
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
-  const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
+  const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => {
+    e.preventDefault();
+    const x = Object.fromEntries(new FormData(form));
+    widen('history', x.device_id || 'all', x.item_type || 'all');
+  }},
     field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], f.device_id)),
     field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], f.item_type)),
-    field('Show', select('limit', [[50, 'Latest 50'], [100, 'Latest 100'], [200, 'Latest 200']], f.limit || 50)),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'filter-history'}, 'Apply')));
   paint(el('h2', {class: 'page-title'}, 'History'),
     el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening'),
       cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.', 'continue')),
     el('section', {class: 'section', 'data-section': 'sessions'}, sectionHead('Listening history'), form,
-      el('p', {class: 'muted', 'data-total': h.total}, h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') + ', newest first. Each is recorded under the account signed in on that device.' : ''),
+      el('p', {class: 'muted', 'data-total': h.total}, h.total ? (h.sessions.length < h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') : plural(h.total, 'session')) + ', newest first. Each is recorded under the account signed in on that device.' : ''),
       h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(sessionRow)))
-        : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history')));
+        : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history'),
+      h.total > h.sessions.length ? el('div', {class: 'form-actions more'}, el('button', {type: 'button', 'data-action': 'more-history', onclick: () => widen('history', device, type, count + PAGE)}, 'Show ' + Math.min(PAGE, h.total - h.sessions.length) + ' more')) : null));
 }
 function sessionRow(s) {
   return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
@@ -1482,12 +1448,14 @@ function noticeRow(n) {
 // As Spotify's What's New: filter chips over the feed. As Pocket Casts' New Releases: the newest episodes of the shows
 // you follow, each with its art, show, queued marker, date and length.
 const NOTICE_FILTERS = [['all', 'All', null], ['episodes', 'New episodes', 'episode_published'], ['playlists', 'Playlists', 'playlist_edited'], ['billing', 'Billing', 'payment_declined']];
+// notifications.list returns the newest 200 at most, with no total and no way to read older ones; the page shows them
+// 50 at a time, and says so when the list is at that limit. #/notifications/<filter>/<count>.
 async function showNotifications(r) {
-  const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0];
-  const [{notifications}, q, latest] = await Promise.all([call(T.notices, {id: me.member_id, limit: 100}), call(T.upnext, {id: me.member_id}),
+  const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0], count = Math.max(PAGE, Math.floor(Number(r?.args?.[1]) / PAGE) * PAGE || PAGE);
+  const [{notifications}, q, latest] = await Promise.all([call(T.notices, {id: me.member_id, limit: 200}), call(T.upnext, {id: me.member_id}),
     Promise.all(side.follows.map(f => call(T.episodes, {show_id: f.show_id, limit: 4}).then(x => x.episodes, () => [])))]);
   const queued = queueIds(q), releases = latest.flat().sort(byTime('published_at')).slice(0, 6);
-  const shown = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
+  const all = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications, shown = all.slice(0, count);
   paint(el('h2', {class: 'page-title'}, 'Notifications'),
     el('div', {class: 'chips', 'aria-label': 'Notification types'}, ...NOTICE_FILTERS.map(([k, t]) => link(['notifications', k], {'aria-current': k === kind[0] ? 'page' : false, 'data-notice-filter': k}, t))),
     ['all', 'episodes'].includes(kind[0]) && releases.length ? el('section', {class: 'section', 'data-section': 'new-releases'}, sectionHead('New releases'),
@@ -1496,8 +1464,11 @@ async function showNotifications(r) {
         el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)),
           el('small', {}, queued.includes(e.episode_id) ? el('span', {class: 'queued-mark', 'aria-label': 'In Up Next'}, '▸≡') : null, e.show_title)),
         el('span', {class: 'q-when'}, when(e.published_at, {time: false, year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
-    el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1]),
-      shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications')));
+    el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1],
+      all.length ? el('span', {class: 'muted', 'data-shown': shown.length + '/' + all.length}, (shown.length < all.length ? 'Showing ' + shown.length + ' of ' : '') + plural(all.length, 'notification') + ', newest first') : null),
+      shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications'),
+      all.length > shown.length ? el('div', {class: 'form-actions more'}, el('button', {type: 'button', 'data-action': 'more-notices', onclick: () => widen('notifications', kind[0], count + PAGE)}, 'Show ' + Math.min(PAGE, all.length - shown.length) + ' more')) : null,
+      notifications.length === 200 && all.length <= shown.length ? el('p', {class: 'muted', 'data-limit': '200'}, 'These are your newest 200 notifications. Older ones aren’t listed.') : null));
 }
 
 // ---------- Family plan: the plan, members and their filters, invitations; change plan with a preview ----------
@@ -1662,15 +1633,27 @@ const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
 // can tell when a navigation or write has finished.
-let ticket = 0, renders = 0;
-function rendered() {
-  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+let ticket = 0, renders = 0, updates = 0, refreshing = false, pageSection = null;
+function rendered(quiet) {
+  root.dataset.rendered = location.hash;
+  if (quiet) root.dataset.updates = String(++updates); else root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
-async function refresh({keepStatus = false} = {}) {
+// quiet: a re-read started by the page itself (below), counted in data-updates rather than data-renders.
+async function refresh({keepStatus = false, quiet = false} = {}) {
   const mine = ++ticket, r = route();
-  loading(true);
+  refreshing = true; loading(true);
+  let recovered = null;
   try {
+    if (lost) {
+      const w = lost;
+      try {
+        const res = await call(w.tool, w.args);
+        if (lost === w) lost = null;
+        pending.delete(w.signature);
+        recovered = typeof w.done === 'function' ? w.done(res) : w.done || 'Saved.';
+      } catch (error) { if (error.code !== 'connection_lost') { if (lost === w) lost = null; pending.delete(w.signature); } else throw error; }
+    }
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
@@ -1678,21 +1661,47 @@ async function refresh({keepStatus = false} = {}) {
     const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
     if (mine !== ticket) return;
     side = {playlists: p.playlists, library: l.items, follows: fo.follows};
-    renderChrome(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'home';
+    await loadPlaylistArt(p.playlists);
+    if (mine !== ticket) return;
+    // The view paints the page, then the navigation follows it, so the highlight never sits over the last page.
+    pageSection = null;
     if (r.view !== 'search') searchBox.value = '';
     try { await (VIEWS[r.view] || showHome)(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
+      if (mine !== ticket) return;
       paint(el('h2', {class: 'page-title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + ' Check the link, or go back to Home.')),
         el('p', {class: 'section'}, link(['home'], {class: 'pill'}, 'Go to Home')));
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say('Up to date.');
-    rendered();
+    renderChrome(r);
+    root.dataset.view = VIEWS[r.view] ? r.view : 'home';
+    if (recovered) say(recovered); else if (!keepStatus) say('Up to date.');
+    rendered(quiet);
   } catch (error) { if (mine === ticket) fail(error); }
-  finally { if (mine === ticket) loading(false); }
+  finally { if (mine === ticket) { refreshing = false; loading(false); } }
 }
+// Shared state, as in Lyra: every 3 seconds while the page is idle, and when the window gets focus, the page reads
+// Tidepool's version and re-reads the page if something changed elsewhere (the assistant, another device, an event,
+// time passing). It waits while a write or a render is under way, a dialog is open, or a field has focus or unsaved
+// input, so it never undoes what someone is doing. data-checks counts the checks.
+let checks = 0;
+function idle() {
+  if (busy || refreshing || !csrf || pageVersion == null || document.visibilityState !== 'visible' || dialog.open) return false;
+  if (document.activeElement?.matches('input, textarea, select')) return false;
+  return ![...page.querySelectorAll('input, textarea')].some(x => ['checkbox', 'radio'].includes(x.type) ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)
+    && ![...page.querySelectorAll('select')].some(s => [...s.options].some(o => o.selected !== o.defaultSelected));
+}
+async function check() {
+  if (!idle()) return;
+  try {
+    const {version} = await call(T.family);
+    root.dataset.checks = String(++checks);
+    if ((lost || JSON.stringify(version) !== JSON.stringify(pageVersion)) && idle()) await refresh({keepStatus: true, quiet: true});
+  } catch { /* the next check, or the next action, reports a lost connection */ }
+}
+setInterval(check, 3000);
+window.addEventListener('focus', check);
 
 // ---------- start ----------
 (async () => {
@@ -1702,6 +1711,8 @@ async function refresh({keepStatus = false} = {}) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/home');
     } else ({csrf} = await request('/session'));
+    art = await fetch('/img/index.json').then(x => x.ok ? x.json() : art, () => art);
+    artIds = new Set(Object.entries(ART_DIR).flatMap(([, dir]) => (art[dir] || []).map(id => dir + '/' + id)));
     await refresh();
   } catch (error) { fail(error); }
 })();

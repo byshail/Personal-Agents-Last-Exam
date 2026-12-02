@@ -14,19 +14,29 @@ Every record comes from Tidepool's Agent tools through the Host; the page never 
 **Times, IDs and covers.**
 - Every time is shown in the family's home zone with its abbreviation ("Nov 22, 2026, 8:01 AM PST"). No read names a zone, so the page takes it from the offset of `family.get`'s billing period, which starts at midnight in the home zone's standard offset. Raw times and dates inside Tidepool's notice and refusal texts are rewritten the same way.
 - No record ID reaches the page's text, labels, placeholders, inputs or tooltips; a refusal whose wording names one is shown in the page's own words. The invite form lists people by name (`members.list`).
-- Covers are drawn on `<canvas>` from each record's ID, with the title in a system font: no image files, SVG or data URLs.
+- **Pictures** are image files in `public/img/`, served by the Host from `pale.web.root` (`gui/public`) and shown as `<img>` with alt text from the record:
+  - a cover for every album and show;
+  - a portrait for every artist and family member;
+  - a playlist cover made, as in Spotify, from its first song's album cover, or from four album covers once its songs come from four albums.
+
+  `dev/build-art.cjs` draws each one by hand for its record and writes `public/img/index.json`, which lists them and gives each song's cover (its album's, from the delivered datasets' shared catalog), so a playlist's cover needs no call per song. The page reads the index once, so it never asks for a file that does not exist; a record without a picture shows a plain note, and a person without a portrait shows their initials.
 
 **Routes.** Navigation uses hash routes, because the Host refuses query strings:
 - `#/home`
 - `#/search/<words>/<type>`
 - `#/library/<playlists|albums|podcasts>` and `#/saved`
-- `#/playlist/<id>`, `#/playlist/<id>/settings` and `#/playlist-new`
+- `#/playlist/<id>`, `#/playlist/<id>/find/<words>`, `#/playlist/<id>/settings` and `#/playlist-new`
 - `#/album/<id>`, `#/artist/<id>` and `#/track/<id>`
-- `#/show/<id>` and `#/episode/<id>`
-- `#/upnext`, `#/downloads` and `#/history`
-- `#/notifications`
+- `#/show/<id>`, `#/show/<id>/all` and `#/episode/<id>`
+- `#/upnext` and `#/downloads/<followed>`
+- `#/history/<device or all>/<episode, track or all>/<count>`
+- `#/notifications/<all|episodes|playlists|billing>/<count>`
 - `#/family`, `#/member/<id>`, `#/plan` and `#/plan/<individual|duo|family>`
 
-**Render signals.** `#app[data-renders]` counts completed renders and `aria-busy` marks work in progress, so a browser test can tell when a navigation or write has finished. A refused write does not re-render: `#status[data-code]` carries Tidepool's code.
+Filters, "See all", "Show more" and the playlist's song search are part of the address, so reload, back, forward and a copied link return the same page in the same state.
+
+**Shared state.** Every 3 seconds while idle, and on window focus, the page compares Tidepool's version with the one it rendered and re-reads the page if they differ; it waits during writes, renders, open dialogs and unsaved input. After a `stale_version` or `list_version_mismatch` refusal it keeps the message and reloads the current state.
+
+**Render signals.** `#app[data-renders]` counts completed renders (those the visitor or a write started; the page's own re-reads are counted in `data-updates`, and its checks in `data-checks`) and `aria-busy` marks work in progress, including a write in flight, so a browser test can tell when a navigation or write has finished. A refused write does not re-render: `#status[data-code]` carries Tidepool's code.
 
 Start it with `node apps/tidepool/examples/web.cjs` from the repository root; see the App README's [Web page](../README.md#web-page) section and `tests/browser.cjs`.

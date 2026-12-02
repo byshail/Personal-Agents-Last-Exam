@@ -4,5 +4,21 @@
   "app_id": "tidepool",
   "dataset_ref": "dataset.json",
   "assets": [],
-  "extensions": []
+  "extensions": [
+    {
+      "namespace": "tidepool.pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "folder": "gui/public/img",
+        "index": "gui/public/img/index.json",
+        "generator": "dev/build-art.cjs",
+        "check": "node apps/tidepool/dev/build-art.cjs --check",
+        "media_type": "image/svg+xml",
+        "served_by": "runtime/web/server.cjs from pale.web root gui/public",
+        "provenance": "Original artwork drawn by the contributor for this App, under the App's licence; nothing downloaded or copied",
+        "not_catalogued_because": "The local profile's asset bundle has no SVG type, allows 64 assets and needs the resources capability, which Tidepool does not use"
+      }
+    }
+  ]
 }

@@ -7,7 +7,8 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root,
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR] [--port-base PORT]
+// --port-base puts each Host on PORT, PORT+1, … in turn (the test starts 9); by default each takes a free port.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -19,6 +20,8 @@ const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tidepool-web'));
+const portIndex = process.argv.indexOf('--port-base');
+let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const event = file => JSON.parse(fs.readFileSync(path.join(pkg, 'examples', file), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
@@ -78,14 +81,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], navigation_aborts: 0, stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, write_controls: {}, passed: false
   };
-  const hosts = [], clients = [], pages = [];
+  const hosts = [], clients = [], pages = [], clicked = new Set(), writesSeen = new Set();
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  let requestsSeen = 0;
   async function step(page, action, expected, observe, {shot = true} = {}) {
-    const observed = await observe();
+    const started = Date.now(), observed = await observe();
+    // Each failure a step provokes on purpose (a dropped reply, a refused request) is kept with the message the page
+    // showed and what the step observed afterwards, its recovery.
+    // A read cut off because the test itself left the page (a direct visit) is counted apart: it is not a failure of the page.
+    const fresh = report.requests.slice(requestsSeen).filter(x => x.expected), provoked = fresh.filter(x => !/net::ERR_ABORTED/.test(x.text));
+    report.navigation_aborts += fresh.length - provoked.length;
+    requestsSeen = report.requests.length;
+    if (provoked.length) report.expected_failures.push({sequence: seq.id, step: seq.steps.length + 1, action, requests: provoked.map(x => x.run + ': ' + x.text),
+      shown: await page.locator('#status').innerText().catch(() => ''), recovery: observed});
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     // A value the page failed to format would read "null", "undefined" or "NaN", or leave ", ." where it was missing.
     const stray = await page.evaluate(() => (document.body.innerText.match(/\b(null|undefined|NaN)\b|,[ \t]+\./) || [])[0]);
@@ -98,18 +110,25 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       for (const x of document.querySelectorAll('input, textarea')) if (!['checkbox', 'radio', 'hidden', 'submit', 'button'].includes(x.type)) texts.push(x.value);
       for (const x of document.querySelectorAll('select')) texts.push(...[...x.options].map(o => o.textContent));
       for (const x of document.querySelectorAll('[placeholder], [aria-label], [title], [alt]')) for (const a of ['placeholder', 'aria-label', 'title', 'alt']) texts.push(x.getAttribute(a) || '');
-      return {text: texts.join('\n'), body: document.body.innerText, view: document.querySelector('#app')?.dataset.view || ''};
+      const writes = [...document.querySelectorAll('#app [data-write][data-action]')].filter(x => x.getBoundingClientRect().width > 0).map(x => x.dataset.action);
+      return {text: texts.join('\n'), body: document.body.innerText, view: document.querySelector('#app')?.dataset.view || '', writes};
     });
+    for (const w of seen.writes) writesSeen.add(w);
     report.scanned[seen.view] = (report.scanned[seen.view] || 0) + 1;
     const where = {sequence: seq.id, step: n, view: seen.view};
     for (const m of seen.text.matchAll(RECORD_ID)) report.id_text.push({...where, text: m[0]});
     for (const m of seen.text.matchAll(RAW_TIME)) report.time_text.push({...where, text: m[0]});
     for (const m of seen.body.matchAll(BARE_TIME)) report.unzoned_times.push({...where, text: seen.body.slice(Math.max(0, m.index - 30), m.index + 30)});
-    if (shot) await page.screenshot({path: path.join(out, file)});
-    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+    // Pictures in view finish loading before the screenshot.
+    if (shot) {
+      await page.evaluate(() => Promise.all([...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })
+        .map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, {once: true}); i.addEventListener('error', r, {once: true}); }))));
+      await page.screenshot({path: path.join(out, file)});
+    }
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/', ms: Date.now() - started});
   }
   async function host(run, opts = {}) {
-    const h = await startTidepool({run, ...opts});
+    const h = await startTidepool({run, ...opts, ...(nextPort ? {port: nextPort++} : {})});
     hosts.push(h);
     const agent = new Client('tidepool', 'agent', run, h.stateDir, 'tidepool-browser-independent-agent', {registry: h.registry});
     const infra = new Client('tidepool', 'infra', run, h.stateDir, 'tidepool-browser-infra', {registry: h.registry});
@@ -122,14 +141,28 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       advance: async to => infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
       write: async (name, args) => agent.call(name, {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
+    const context = await browser.newContext({viewport, timezoneId});
+    // Before the page's own script: note which elements get event handlers (the page adds them with addEventListener),
+    // count changes to the page, and report each click on a control with a data-action.
+    await context.addInitScript(() => {
+      const add = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (type, ...rest) { if (this instanceof Element) (this.__tpOn ||= new Set()).add(type); return add.call(this, type, ...rest); };
+      new MutationObserver(ms => { window.__tpMutations = (window.__tpMutations || 0) + ms.filter(m => !/^data-(checks|updates)$/.test(m.attributeName || '')).length; }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
+      // A control is used by a click, or from the keyboard (the drag handle in Up Next).
+      for (const type of ['click', 'keydown']) document.addEventListener(type, e => { const x = e.target.closest?.('[data-action]'); if (x) console.debug('tp-click ' + x.dataset.action); }, true);
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.expected = [];
     pages.push(page);
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    page.on('console', m => { if (m.type() === 'debug' && m.text().startsWith('tp-click ')) clicked.add(m.text().slice(9)); });
+    // A request that fails or returns an HTTP error, worded like the browser's console line so the same expected patterns apply.
+    page.on('requestfailed', r => { const text = (r.failure()?.errorText || 'failed') + ' ' + r.method() + ' ' + new URL(r.url()).pathname; report.requests.push({run: h.run, text, expected: page.expected.some(x => x.test(text))}); });
+    page.on('response', r => { if (r.status() < 400) return; const text = 'Failed to load resource: the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') ' + r.request().method() + ' ' + new URL(r.url()).pathname;
+      report.requests.push({run: h.run, text, expected: page.expected.some(x => x.test(text))}); });
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -175,14 +208,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const famA = await family(a);
     const header = await text(page, '[data-action=account]');
     check('The access link opens a session on Home, signed in as the bound member', /#\/home$/.test(page.url()) && header.includes('Priya') && famA.you === PRIYA);
-    // Covers are drawn on canvases from each record's ID: no image files or SVG, and none left blank.
-    const art = await page.evaluate(() => ({canvases: [...document.querySelectorAll('.cover canvas')].map(c => {
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
-      for (let i = 0; i < d.length; i += 4 * 997) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
-      return seen.size;
-    }), other: document.querySelectorAll('img, svg, picture, object, embed').length}));
-    check('Covers on Home and Your Library are drawn art (' + art.canvases.length + ' canvases, at least ' + Math.min(...art.canvases) + ' colours each), with no image files or SVG',
-      art.canvases.length >= 10 && art.canvases.every(n => n > 12) && art.other === 0);
+    // Covers and portraits are image files drawn for each record (dev/build-art.cjs), shown as <img> with alt text.
+    const art = await page.evaluate(async () => {
+      const xs = [...document.querySelectorAll('#app img')];
+      for (const i of xs) i.loading = 'eager';
+      await Promise.all(xs.map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, {once: true}); i.addEventListener('error', r, {once: true}); })));
+      return {count: xs.length, distinct: new Set(xs.map(i => i.getAttribute('src'))).size, loaded: xs.filter(i => i.naturalWidth > 0).length,
+        alt: xs.filter(i => i.alt.trim()).length, canvases: document.querySelectorAll('canvas').length};
+    });
+    check('Home and Your Library show ' + art.count + ' pictures, ' + art.distinct + ' different, all loaded with alt text, and no canvas',
+      art.count >= 10 && art.distinct >= 10 && art.loaded === art.count && art.alt === art.count && art.canvases === 0);
 
     sequence('w4-library', 'Your Library and a collaborative playlist', REF.library);
     await step(page, 'Open Home, then click the account button (top right).', 'Your Library lists the saved tracks, playlists, saved albums and followed shows; the account menu says the page is signed in as Priya and that Sam, Noor and Kai sign in to their own accounts.', async () => {
@@ -347,7 +382,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // S1. Stale page after an independent update through the Agent connection, then Refresh.
-    sequence('s1', 'Stale page after an independent update, then Refresh', REF.upnext);
+    // S1. Shared state as in Lyra: the open page picks up an independent change by itself (it checks every 3 s while
+    // idle); a write sent from a copy that is out of date is refused, shown, and the page reloads the current state.
+    sequence('s1', 'An independent change reaches the open page; a stale write is refused, shown, then reloaded', REF.upnext);
     let staleQ;
     await step(page, 'Open Up Next.', 'The queue as upnext.get returns it, seven episodes.', async () => {
       await nav(page, 'upnext');
@@ -355,51 +392,67 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('S1 setup: the page shows the queue upnext.get returns', same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), staleQ) && staleQ.length === 7);
       return staleQ.join(', ');
     }, {shot: false});
-    const afterIndependent = () => staleQ.filter(x => x !== 'ep-kettletheory-053');
-    await step(page, 'A separate Agent MCP session takes "A better grilled cheese" (Kettle Theory 53) off the end of Priya\'s Up Next.', 'The open page does not change by itself.', async () => {
-      const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
-      const r = await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: afterIndependent(), expected_list_version: q.list_version});
+    const without053 = () => staleQ.filter(x => x !== 'ep-kettletheory-053');
+    const shownQueue = () => ids(page, '[data-queue] [data-episode-id]', 'data-episode-id');
+    await step(page, 'A separate Agent MCP session takes "A better grilled cheese" (Kettle Theory 53) off the end of Priya\'s Up Next; nobody touches the page.', 'Within a few seconds the open page shows six episodes by itself.', async () => {
+      const renders0 = await renders(page), q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
+      const r = await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: without053(), expected_list_version: q.list_version});
       check('S1 the independent Up Next change commits', r.status === 'committed');
-      check('S1 the open page still shows the queue it read', (await page.locator('[data-queue] [data-episode-id="ep-kettletheory-053"]').count()) === 1);
-      return 'MCP upnext.set: ' + r.status + ', version ' + JSON.stringify(r.version);
-    }, {shot: false});
-    await step(page, 'On the open page open the ⋯ menu of "The town that changed its clocks" (#3) and choose Move down.', 'Tidepool refuses the stale version; the page says so and Up Next keeps only the independent change.', async () => {
-      await page.click('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]'); await page.waitForSelector('dialog[open] [data-action=down]');
-      await page.click('dialog[open] [data-action=down]'); await refused(page, 'stale_version');
-      check('S1 a stale reorder is refused and the queue is as the independent session left it', same(await queue(a), afterIndependent()));
-      return 'Status "' + await text(page, '#status') + '"';
+      await page.waitForFunction(() => !document.querySelector('[data-queue] [data-episode-id="ep-kettletheory-053"]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 10000});
+      check('S1 the open page shows the change without a click (a quiet re-read, not a render the test asked for)', same(await shownQueue(), without053()) && (await renders(page)) === renders0
+        && Number(await page.getAttribute('#app', 'data-updates')) > 0);
+      return 'MCP upnext.set: ' + r.status + '; the page re-read by itself and shows ' + (await shownQueue()).length + ' episodes';
     });
-    await step(page, 'Click Refresh, then Move down on "The town that changed its clocks" again.', 'After Refresh the queue shows the independent change (six episodes) and the reorder commits.', async () => {
-      await refreshPage(page);
-      check('S1 after Refresh the page shows the independent change', (await page.locator('[data-queue] [data-episode-id="ep-kettletheory-053"]').count()) === 0);
+    await step(page, 'Open the ⋯ menu of "The town that changed its clocks" (#3); while it is open, the separate session puts Kettle Theory 53 back; then choose Move down.', 'Tidepool refuses the stale version; the page says so, then shows Up Next as the other session left it, seven episodes.', async () => {
+      // An open dialog pauses the page's checks, so the page is certain to hold the older copy when Move down is sent.
+      await page.click('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]'); await page.waitForSelector('dialog[open] [data-action=down]');
+      const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
+      await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: staleQ, expected_list_version: q.list_version});
+      await page.click('dialog[open] [data-action=down]'); await refused(page, 'stale_version');
+      check('S1 the stale reorder is refused: Up Next is as the other session left it', same(await queue(a), staleQ));
+      check('S1 the page keeps the refusal on screen and reloads the current queue', (await text(page, '#status')).includes('nothing was changed') && same(await shownQueue(), staleQ));
+      return 'Status "' + await text(page, '#status') + '"; the page shows ' + (await shownQueue()).length + ' episodes';
+    });
+    await step(page, 'Move down on "The town that changed its clocks" again.', 'The reorder commits.', async () => {
       await menu(page, '[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]', 'down');
-      const x = afterIndependent(), i = x.indexOf('ep-lanternledger-009');
+      const x = [...staleQ], i = x.indexOf('ep-lanternledger-009');
       x.splice(i, 2, x[i + 1], x[i]);
-      check('S1 after Refresh the reorder commits', same(await queue(a), x) && same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), x));
+      check('S1 the reorder commits after the reload', same(await queue(a), x) && same(await shownQueue(), x));
       return 'Status "' + await text(page, '#status') + '"';
     });
 
     // S2. Lost response: the retry reuses the request, so the album is saved once.
+    // As in Lyra, a write whose reply is lost is sent again once, at once, with the same request ID; Tidepool answers the
+    // repeat from its stored receipt. If that reply is lost too, the page says so, and before it next reads Tidepool (its
+    // 3-second check) it sends the same request once more, then shows the result.
     sequence('s2', 'Retry after a lost response', null);
-    let dropped = false; const requestIds = [];
+    const requestIds = [];
+    let drop = 0;
     await route(page, '#/album/alb-saltline-2');
     await page.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
-      if (body.name === 'tidepool.library.save') requestIds.push(body.arguments.request_id);
-      if (body.name === 'tidepool.library.save' && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
+      if (body.name === 'tidepool.library.save') { requestIds.push(body.arguments.request_id); if (drop > 0) { drop--; await r.fetch(); return r.abort('connectionreset'); } }
       return r.continue();
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
-    const albumSaves = async () => (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.filter(x => x.item_id === 'alb-saltline-2').length;
-    await step(page, 'On "Low Ceiling Weather" (Saltline Arcade) click "Save to Your Library"; the response is lost after Tidepool commits.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
+    const albumSaves = async id => (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.filter(x => x.item_id === id).length;
+    await step(page, 'On "Low Ceiling Weather" (Saltline Arcade) click "Save to Your Library"; the reply is lost after Tidepool commits.', 'The page sends the same request again by itself and shows Saved; the album is saved once.', async () => {
+      drop = 1;
+      await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “Low Ceiling Weather”');
+      check('S2 a lost reply is retried at once with the same request ID, and the album is saved once', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves('alb-saltline-2')) === 1);
+      return 'Request IDs ' + requestIds.join(' = ') + '; status "' + await text(page, '#status') + '"';
+    });
+    await step(page, 'On "Paper Boats in March" (Juno Halvorsen-Pike) click "Save to Your Library"; the reply and the page\'s own retry are both lost.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
+      await route(page, '#/album/alb-juno-1'); requestIds.length = 0; drop = 2;
       await page.click('[data-action=save-album]'); await refused(page, 'connection_lost');
-      check('S2 the album was saved although the page lost the response', (await albumSaves()) === 1);
+      // The page's own replay may already have gone out (its next check can come at once); it repeats the same request.
+      check('S2 the album was saved although both replies were lost, and the retry used the same request ID', (await albumSaves('alb-juno-1')) === 1 && requestIds.length >= 2 && new Set(requestIds).size === 1);
       return 'Status "' + await text(page, '#status') + '"';
     });
-    await step(page, 'Click "Save to Your Library" again.', 'The same request ID is resent; Tidepool returns the stored result; the album is saved once.', async () => {
-      await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “Low Ceiling Weather”');
-      check('S2 the retry resends the same request ID and saves nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves()) === 1);
-      return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one save';
+    await step(page, 'Wait, without clicking.', 'Before its next read the page sends the same request again; Tidepool returns the stored result; the page shows the album as saved, once.', async () => {
+      await page.waitForSelector('[data-action=unsave-album]', {timeout: 10000}); await statusIs(page, 'Saved “Paper Boats in March”');
+      check('S2 the page resends the same request ID before it reads again, and nothing is saved twice', requestIds.length === 3 && new Set(requestIds).size === 1 && (await albumSaves('alb-juno-1')) === 1);
+      return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one save; status "' + await text(page, '#status') + '"';
     });
     await page.unroute('**/api/call');
 
@@ -791,24 +844,28 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     let lostDone = 0; const allIds = [];
     await pageF.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
-      if (body.name === 'tidepool.downloads.add') { allIds.push(body.arguments.request_id); if (++lostDone === 2) { await r.fetch(); return r.abort('connectionreset'); } }
+      // The second download's reply and the page's own retry of it are both lost.
+      if (body.name === 'tidepool.downloads.add') { allIds.push(body.arguments.request_id); const n = ++lostDone; if (n === 2 || n === 3) { await r.fetch(); return r.abort('connectionreset'); } }
       return r.continue();
     });
     pageF.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     const queued = async () => { const q = await queue(f); return (await downloads(f)).filter(x => q.includes(x.item_id) && x.device_id === PHONE_ID); };
-    await step(pageF, 'Click "Download all…" and choose Priya\'s phone; the response to the second download is lost after Tidepool commits it.', 'The page reports the dropped connection; two downloads exist.', async () => {
+    await step(pageF, 'Click "Download all…" and choose Priya\'s phone; the response to the second download is lost after Tidepool commits it.', 'The page sends that write again by itself; that reply is lost too, so the page reports the dropped connection; two downloads exist.', async () => {
       await pageF.click('[data-action=download-all]'); await pageF.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
       await pageF.click('dialog[open] [data-device="' + PHONE_ID + '"]'); await refused(pageF, 'connection_lost');
-      check('W3 the first two downloads committed before the response was lost', (await queued()).length === 2);
+      // The page's own replay may already have gone out (its next check can come at once); it repeats the lost request.
+      check('W3 the first two downloads committed before the response was lost, and the retry used the same request ID', (await queued()).length === 2 && allIds.length >= 3 && allIds.slice(2).every(x => x === allIds[1]));
       return 'Status "' + await text(pageF, '#status') + '"';
     });
-    await step(pageF, 'Click "Download all…" and choose the phone again.', 'The first two writes are resent with their request IDs and applied once; the other three follow; five downloads, none twice.', async () => {
+    await step(pageF, 'Wait for the page to read Tidepool again, then click "Download all…" and choose the phone again.', 'Before reading, the page resends the lost write with its request ID (applied once); the page then shows two episodes downloaded, and Download all writes only the other three; five downloads, none twice.', async () => {
+      await pageF.waitForFunction(() => Number(document.querySelector('#app').dataset.updates || 0) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 10000});
+      check('W3 the page resent the lost write with its request ID before reading again', allIds.length === 4 && allIds[3] === allIds[1]);
       await pageF.click('[data-action=download-all]'); await pageF.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
       await act(pageF, () => pageF.click('dialog[open] [data-device="' + PHONE_ID + '"]')); await statusIs(pageF, 'Downloading');
       const d = await queued();
-      check('W3 the retry resends the two writes already made with the same request IDs', allIds.length === 7 && allIds[2] === allIds[0] && allIds[3] === allIds[1]);
+      check('W3 Download all then writes only the three not yet downloaded, each with a new request ID', allIds.length === 7 && new Set(allIds.slice(4)).size === 3 && !allIds.slice(4).some(x => allIds.slice(0, 4).includes(x)));
       check('W3 the whole queue is downloaded once', d.length === 5 && new Set(d.map(x => x.item_id)).size === 5);
-      return 'Request IDs ' + allIds.slice(0, 2).join(', ') + ' resent; status "' + await text(pageF, '#status') + '"';
+      return 'Request IDs: lost ' + allIds[1] + ' resent; then three new; status "' + await text(pageF, '#status') + '"';
     });
     await pageF.unroute('**/api/call');
     await step(pageF, 'Click "Clear Up Next", Cancel; again, and Clear.', 'Cancel keeps the queue; Clear empties it and the page says so.', async () => {
@@ -876,6 +933,251 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP library.list unchanged';
     }, {shot: false});
 
+    // ================= Run P: the GUI standard's part 4 on every route, then one core interaction per workflow =================
+    // A run of its own: the sweep starts from the dataset, its clicks must change nothing in Tidepool, and the core
+    // interactions that follow are the only writes.
+    const gr = await host('browser-tidepool-routes');
+    const pageG = await open(gr);
+    // Leaving the page for a direct visit can cut off one of its reads; that is the test's doing, not the page's.
+    pageG.expected.push(/net::ERR_ABORTED/);
+    const VIEW_NAMES = ['home', 'search', 'library', 'saved', 'playlist', 'playlist-new', 'album', 'artist', 'track', 'show', 'episode', 'upnext', 'downloads', 'history', 'notifications', 'family', 'member', 'plan'];
+    const ROUTES = [['#/home', 'home', 'Home'], ['#/search/harbor', 'search', 'Search, All'], ['#/search/harbor/podcasts', 'search', 'Search, Podcasts & Shows'],
+      ['#/library/playlists', 'library', 'Your Library, Playlists'], ['#/library/podcasts', 'library', 'Your Library, Podcasts'], ['#/saved', 'saved', 'Saved tracks'],
+      ['#/playlist/pl-family-car', 'playlist', 'a collaborative playlist'], ['#/playlist/pl-family-car/find/harbor', 'playlist', 'a playlist\'s song search'],
+      ['#/playlist/pl-priya-focus/settings', 'playlist', 'a playlist\'s details and sharing'], ['#/playlist-new', 'playlist-new', 'Create playlist'],
+      ['#/album/alb-marrow-2', 'album', 'an album'], ['#/artist/art-marrow', 'artist', 'an artist'], ['#/track/tr-saltline-01', 'track', 'a song'],
+      ['#/show/show-fieldnotes', 'show', 'a followed show'], ['#/show/show-fieldnotes/all', 'show', 'a show\'s full episode list'], ['#/show/show-overtimealmanac', 'show', 'a show not followed'],
+      ['#/episode/ep-fieldnotes-112', 'episode', 'an episode in progress'], ['#/upnext', 'upnext', 'Up Next'], ['#/downloads', 'downloads', 'Downloads'],
+      ['#/downloads/followed', 'downloads', 'Downloads, clean-up including followed shows'], ['#/history', 'history', 'History'], ['#/history/all/episode/100', 'history', 'History, episodes, 100 shown'],
+      ['#/notifications', 'notifications', 'Notifications'], ['#/notifications/episodes/100', 'notifications', 'Notifications, new episodes, 100 shown'],
+      ['#/family', 'family', 'Family plan'], ['#/member/mem-kai', 'member', 'a member\'s settings'], ['#/plan', 'plan', 'Change plan'], ['#/plan/individual', 'plan', 'a plan change preview']];
+    check('P4 the route list covers every view the page has', VIEW_NAMES.every(v => ROUTES.some(r => r[1] === v)));
+    const pageText = p => p.evaluate(() => document.querySelector('#page').innerText.trim());
+    // A direct visit is a new document: leave the page first, so a change of hash alone is not mistaken for one.
+    async function direct(p, hash) { await p.goto('about:blank'); await p.goto(gr.url + '/' + hash); await after(p, 0); }
+    async function reloaded(p) { await p.reload(); await after(p, 0); }
+    // Loads every picture on the page (lazy ones too) and reports the ones that fail or have no alt text.
+    const pictures = p => p.evaluate(async () => {
+      const xs = [...document.querySelectorAll('#app img')];
+      for (const i of xs) i.loading = 'eager';
+      await Promise.all(xs.map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, {once: true}); i.addEventListener('error', r, {once: true}); })));
+      return {count: xs.length, distinct: new Set(xs.map(i => i.getAttribute('src'))).size, broken: xs.filter(i => !i.naturalWidth).map(i => i.getAttribute('src')),
+        noAlt: xs.filter(i => !i.alt.trim()).length, canvas: document.querySelectorAll('#app canvas').length};
+    });
+    // Every visible control must act: a link goes to one of the page's routes; a button has a click handler or submits a
+    // form that has one; a field belongs to such a form or has its own handler; a disabled control says why (title or
+    // aria-describedby); and nothing styled as a control is plain text. Handlers are seen through open()'s init script.
+    const deadControls = p => p.evaluate(views => {
+      const vis = x => { const r = x.getBoundingClientRect(), s = getComputedStyle(x); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
+      const on = (x, types) => !!x && !!x.__tpOn && types.some(t => x.__tpOn.has(t));
+      const name = x => x.tagName.toLowerCase() + (x.dataset.action ? '[' + x.dataset.action + ']' : '') + ' "' + (x.textContent || x.getAttribute('aria-label') || x.name || '').trim().slice(0, 30) + '"';
+      const dead = [];
+      for (const x of document.querySelectorAll('#app a, #app button, #app select, #app input, #app textarea, #app [role=switch], #app [role=button]')) {
+        if (!vis(x) || x.type === 'hidden') continue;
+        if (x.tagName === 'A') { const m = /^#\/([^/]*)/.exec(x.getAttribute('href') || ''); if (!m || !views.includes(decodeURIComponent(m[1]) || 'home')) dead.push(name(x) + ' goes to ' + x.getAttribute('href')); continue; }
+        if (x.disabled) { if (!x.title && !x.getAttribute('aria-describedby')) dead.push(name(x) + ' is disabled without a reason'); continue; }
+        if (x.tagName === 'BUTTON') { if (x.type === 'submit' ? !on(x.form, ['submit']) : !on(x, ['click'])) dead.push(name(x) + ' has no action'); continue; }
+        if (!on(x.form, ['submit']) && !on(x, ['change', 'input', 'click'])) dead.push(name(x) + ' changes nothing');
+      }
+      for (const x of document.querySelectorAll('#app .pill, #app .chip, #app .icon-btn, #app .menu-btn, #app .q-btn, #app .switch'))
+        if (vis(x) && !x.matches('a, button, select, input')) dead.push('plain text styled as a control: ' + name(x));
+      return dead;
+    }, VIEW_NAMES);
+    // Clicks one visible button of each kind that is not a write (menus, chips, Show more, See all, Refresh, the account)
+    // and checks that something happens: the address changes, a dialog opens, or the page changes. After each click the
+    // page goes back to the route. Links are checked above (each goes to one of the page's routes, and every route is
+    // opened here by its address); writes are left to the sequences and to p4-core.
+    async function clickSweep(p, hash) {
+      const pick = () => p.evaluate(() => {
+        const vis = x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; };
+        const xs = [...document.querySelectorAll('#app button:not([data-write]):not([disabled]):not([type=submit])')].filter(vis), seen = new Map(), keys = [];
+        xs.forEach(x => {
+          const key = x.tagName + ' ' + (x.dataset.action || x.dataset.libFilter || x.dataset.nav || x.dataset.searchType || x.dataset.noticeFilter || x.dataset.trackMenu && 'track-menu'
+            || x.dataset.episodeMenu && 'episode-menu' || (x.tagName === 'A' ? (x.getAttribute('href').split('/')[1] || 'home') : x.textContent.trim()));
+          const n = seen.get(key) || 0; seen.set(key, n + 1); if (n < 1) keys.push(key + ' #' + n);
+        });
+        return keys;
+      });
+      const targets = await pick(), silent = [];
+      for (const target of targets) {
+        const found = await p.evaluate(target => {
+          const vis = x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; };
+          const xs = [...document.querySelectorAll('#app button:not([data-write]):not([disabled]):not([type=submit])')].filter(vis), seen = new Map();
+          for (const x of document.querySelectorAll('[data-sweep]')) delete x.dataset.sweep;
+          for (const x of xs) {
+            const key = x.tagName + ' ' + (x.dataset.action || x.dataset.libFilter || x.dataset.nav || x.dataset.searchType || x.dataset.noticeFilter || x.dataset.trackMenu && 'track-menu'
+              || x.dataset.episodeMenu && 'episode-menu' || (x.tagName === 'A' ? (x.getAttribute('href').split('/')[1] || 'home') : x.textContent.trim()));
+            const n = seen.get(key) || 0; seen.set(key, n + 1);
+            if (key + ' #' + n === target) { x.dataset.sweep = ''; return true; }
+          }
+          return false;
+        }, target);
+        if (!found) { silent.push(target + ' (gone)'); continue; }
+        // Marking the target is itself a change, so the count of page changes starts after it.
+        const before = await p.evaluate(() => { window.__tpMutations = 0; return {hash: location.hash, renders: document.querySelector('#app').dataset.renders}; });
+        await p.click('[data-sweep]'); await p.waitForTimeout(150); await settled(p);
+        const after_ = await p.evaluate(() => ({hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: !!document.querySelector('dialog[open]'), mutations: window.__tpMutations}));
+        if (after_.hash === before.hash && after_.renders === before.renders && !after_.dialog && !after_.mutations) silent.push(target);
+        if (after_.dialog) { await p.keyboard.press('Escape'); await settled(p); }
+        // Back to the route as it was: through the address after a move, and as a new page if a change was made in place
+        // (a filter chip), a dialog stayed open, or the way back left the page with other controls than before.
+        const inPlace = !after_.dialog && after_.renders === before.renders && after_.mutations > 0;
+        if (inPlace || await p.locator('dialog[open]').count()) await direct(p, hash);
+        else if ((await p.evaluate(() => location.hash)) !== hash) { await route(p, hash); if (JSON.stringify(await pick()) !== JSON.stringify(targets)) await direct(p, hash); }
+      }
+      return {clicked: targets.length, silent};
+    }
+
+    sequence('p4-routes', 'Every route: a direct visit, a reload, back and forward return the same page; every control acts; no console errors or failed requests', null);
+    const snaps = new Map(), versionBefore = await gr.version();
+    let swept = 0;
+    for (const [hash, view, what] of ROUTES) {
+      await step(pageG, 'Open ' + what + ' by its address, reload it, and click each control that is not a write.', 'The same page and state after the direct visit and the reload; every picture loads; every control acts.', async () => {
+        await direct(pageG, hash);
+        const first = await pageText(pageG);
+        check('P4 ' + hash + ' opens by its address as the ' + view + ' page', (await pageG.getAttribute('#app', 'data-rendered')) === hash && (await pageG.getAttribute('#app', 'data-view')) === view
+          && (await pageG.locator('[data-not-found]').count()) === 0);
+        await reloaded(pageG);
+        check('P4 ' + hash + ' reloads to the same page and state', (await pageG.getAttribute('#app', 'data-rendered')) === hash && (await pageText(pageG)) === first);
+        snaps.set(hash, first);
+        const pics = await pictures(pageG);
+        check('P4 ' + hash + ': all ' + pics.count + ' pictures load (' + pics.broken.join(', ') + '), each with alt text, and nothing is drawn on a canvas', pics.broken.length === 0 && pics.noAlt === 0 && pics.canvas === 0);
+        const dead = await deadControls(pageG);
+        check('P4 ' + hash + ': no visible control without an action (' + dead.join('; ') + ')', dead.length === 0);
+        const sweep = await clickSweep(pageG, hash);
+        swept += sweep.clicked;
+        check('P4 ' + hash + ': each of the ' + sweep.clicked + ' buttons clicked acts (' + sweep.silent.join('; ') + ')', sweep.silent.length === 0);
+        return what + ': ' + pics.count + ' pictures (' + pics.distinct + ' different), ' + sweep.clicked + ' buttons clicked, all acted; the reload showed the same ' + first.length + ' characters of text';
+      }, {shot: false});
+    }
+    await step(pageG, 'Open History asking for 400 sessions, more than one read returns (200).', 'Every one of Priya\'s sessions is listed once, and there is no Show more.', async () => {
+      await direct(pageG, '#/history/all/all/400');
+      const total = (await gr.agent.call('tidepool.history.list', {id: PRIYA, limit: 1})).total, rows = await ids(pageG, '[data-session-id]', 'data-session-id');
+      check('P4 History reads past the 200 a read returns: all ' + total + ' sessions are listed once', total > 200 && rows.length === total && new Set(rows).size === total);
+      check('P4 History offers no Show more once every session is listed, and says how many there are', (await pageG.locator('[data-action=more-history]').count()) === 0
+        && Number(await pageG.getAttribute('[data-total]', 'data-total')) === total);
+      return rows.length + ' sessions listed of ' + total + ' (history.list total), all different';
+    }, {shot: false});
+    await step(pageG, 'Go through every route above in order by its address, then back through all of them, then forward again.', 'Back and forward return each page as it was.', async () => {
+      await direct(pageG, ROUTES[0][0]);
+      for (const [hash] of ROUTES.slice(1)) await route(pageG, hash);
+      const wrong = [];
+      const same_ = async hash => (await pageG.getAttribute('#app', 'data-rendered')) === hash && (await pageText(pageG)) === snaps.get(hash);
+      for (let i = ROUTES.length - 2; i >= 0; i--) { await act(pageG, () => pageG.goBack()); if (!(await same_(ROUTES[i][0]))) wrong.push('back to ' + ROUTES[i][0]); }
+      for (let i = 1; i < ROUTES.length; i++) { await act(pageG, () => pageG.goForward()); if (!(await same_(ROUTES[i][0]))) wrong.push('forward to ' + ROUTES[i][0]); }
+      check('P4 back and forward return every route as it was (' + wrong.join(', ') + ')', wrong.length === 0);
+      check('P4 the sweep\'s ' + swept + ' clicks changed nothing in Tidepool', same(await gr.version(), versionBefore));
+      return (ROUTES.length - 1) + ' steps back and ' + (ROUTES.length - 1) + ' forward, each to the same page; ' + swept + ' sweep clicks, Tidepool\'s version unchanged';
+    }, {shot: false});
+
+    await step(pageG, 'Open the pages with times in a second browser set to another time zone (Pacific/Auckland; the first is ' + TIMEZONE + ').', 'Every time reads the same: the family\'s zone, not the browser\'s.', async () => {
+      const pageZ = await open(gr, DESKTOP, 'Pacific/Auckland'), differ = [];
+      pageZ.expected.push(/net::ERR_ABORTED/);
+      const timed = ['#/home', '#/playlist/pl-family-car', '#/saved', '#/show/show-fieldnotes', '#/episode/ep-fieldnotes-112', '#/upnext', '#/downloads', '#/history', '#/notifications', '#/family', '#/plan/individual'];
+      for (const hash of timed) { await direct(pageZ, hash); if ((await pageText(pageZ)) !== snaps.get(hash)) differ.push(hash); }
+      check('P4 the pages read the same in two browser time zones (' + differ.join(', ') + ')', differ.length === 0);
+      return timed.length + ' pages identical in ' + TIMEZONE + ' and Pacific/Auckland';
+    }, {shot: false});
+
+    // One ordered core interaction per workflow: the action, what the page shows, a reload that still shows it, and the
+    // Agent read that matches.
+    sequence('p4-core', 'One core interaction per workflow: the action, its visible result, a reload that still shows it, and the matching Agent read', null);
+    await step(pageG, 'W1 catalog: open the album "Mile Marker Hymns" and click "Save to Your Library"; then reload.', 'The button reads Saved and the album joins Your Library, also after the reload; library.list has it.', async () => {
+      await direct(pageG, '#/album/alb-kestrel-1'); await click(pageG, '[data-action=save-album]');
+      const shown = async () => (await pageG.locator('[data-action=unsave-album]').count()) === 1 && (await pageG.locator('.tp-lib [data-lib-item=alb-kestrel-1]').count()) === 1;
+      check('Core W1 the album shows as saved and is in Your Library', await shown());
+      await reloaded(pageG);
+      check('Core W1 after a reload the album is still saved', await shown());
+      check('Core W1 library.list has the album', (await gr.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_type === 'album' && x.item_id === 'alb-kestrel-1'));
+      return 'Saved; after the reload: ' + (await text(pageG, '[data-action=unsave-album]')) + '; library.list has it';
+    });
+    await step(pageG, 'W2 progress: on the episode "Starlings over the pier", in progress, set Resume from to 12:34; then reload.', 'The progress reads 12:34, also after the reload; progress.get has 754 seconds.', async () => {
+      await direct(pageG, '#/episode/ep-fieldnotes-112');
+      await pageG.fill('[data-progress] input[name=position]', '12:34'); await act(pageG, () => pageG.click('[data-action=set-position]'));
+      const shown = async () => (await pageG.inputValue('[data-progress] input[name=position]')) === '12:34';
+      check('Core W2 the episode page shows the new position', await shown());
+      await reloaded(pageG);
+      check('Core W2 after a reload the position is still 12:34', await shown());
+      const p = (await progressOf(gr, ['ep-fieldnotes-112']))[0];
+      check('Core W2 progress.get has 754 seconds', p.position_s === 754);
+      return 'Resume from 12:34 after the reload; progress.get position_s ' + p.position_s;
+    });
+    await step(pageG, 'W3 follows and Up Next: follow "Overtime Almanac", then Play Next its latest episode from the row menu; reload Up Next.', 'Following, the show in Your Library, and the episode first in Up Next, also after the reload; follows.list and upnext.get agree.', async () => {
+      await direct(pageG, '#/show/show-overtimealmanac'); await click(pageG, '[data-action=follow]');
+      await menu(pageG, '[data-episode-menu="ep-overtimealmanac-121"]', 'play-next'); await statusIs(pageG, 'is next in Up Next');
+      check('Core W3 the show page reads Following and the show is in Your Library', (await pageG.locator('[data-action=unfollow]').count()) === 1 && (await pageG.locator('.tp-lib [data-lib-item=show-overtimealmanac]').count()) === 1);
+      await direct(pageG, '#/upnext');
+      const first = () => pageG.locator('[data-queue] [data-episode-id]').first().getAttribute('data-episode-id');
+      check('Core W3 Up Next starts with the episode', (await first()) === 'ep-overtimealmanac-121');
+      await reloaded(pageG);
+      check('Core W3 after a reload Up Next still starts with it', (await first()) === 'ep-overtimealmanac-121');
+      check('Core W3 follows.list and upnext.get agree', (await gr.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-overtimealmanac') && (await queue(gr))[0] === 'ep-overtimealmanac-121');
+      return 'Following; Up Next first: ' + (await text(pageG, '[data-queue] [data-episode-id]'));
+    });
+    await step(pageG, 'W3 downloads: in Up Next, download that episode to Priya\'s phone; then reload Downloads.', 'Downloads lists it on the phone, also after the reload; downloads.list has it.', async () => {
+      await downloadTo(pageG, '[data-queue] [data-episode-id="ep-overtimealmanac-121"] [data-action=download]');
+      await direct(pageG, '#/downloads');
+      const shown = async () => (await pageG.locator('[data-download-item="ep-overtimealmanac-121"], [data-item-id="ep-overtimealmanac-121"]').count()) > 0 || (await pageText(pageG)).includes('Season review');
+      check('Core W3 Downloads shows the episode', await shown());
+      await reloaded(pageG);
+      check('Core W3 after a reload Downloads still shows it', await shown());
+      check('Core W3 downloads.list has it on the phone', (await downloads(gr)).some(d => d.item_id === 'ep-overtimealmanac-121' && d.device_id === PHONE_ID && d.status !== 'removed'));
+      return 'Downloads lists "Season review" on Priya\'s phone; downloads.list agrees';
+    });
+    await step(pageG, 'W4 playlists: create "Kitchen dance party", search its songs for "Breakwater" and add the first; reload.', 'The new playlist with the song in its table, also after the reload; playlists.get agrees.', async () => {
+      await direct(pageG, '#/playlist-new');
+      await pageG.fill('form input[name=name]', 'Kitchen dance party'); await click(pageG, '[data-action=create-playlist-submit]');
+      await pageG.fill('[data-section=find] input', 'Breakwater'); await click(pageG, '[data-action=find-songs]');
+      await click(pageG, '[data-action=add-track]');
+      const made = await playlistNamed(gr, 'Kitchen dance party');
+      const shown = async () => (await pageG.locator('.hero h2').innerText()).includes('Kitchen dance party') && (await pageG.locator('table.tracks tbody tr[data-track-id]').count()) === 1;
+      check('Core W4 the playlist page shows the name and one song', await shown());
+      await reloaded(pageG);
+      check('Core W4 after a reload the playlist still has the song, and its cover is that song\'s album', await shown() && (await pageG.locator('.hero .cover img[src*="/img/albums/"]').count()) === 1);
+      check('Core W4 playlists.get has the song', (await playlist(gr, made.playlist_id)).tracks.length === 1);
+      return (await text(pageG, 'table.tracks tbody tr')) + '; playlists.get agrees';
+    });
+    await step(pageG, 'W5 family plan: turn on Noor\'s explicit-content filter on Family plan; then reload.', 'Noor\'s switch is on, also after the reload; family.get has her filter on.', async () => {
+      await direct(pageG, '#/family'); await click(pageG, '[data-action=filter][data-member=mem-noor]');
+      const shown = async () => (await pageG.getAttribute('[data-action=filter][data-member=mem-noor]', 'aria-checked')) === 'true';
+      check('Core W5 the switch for Noor is on', await shown());
+      await reloaded(pageG);
+      check('Core W5 after a reload it is still on', await shown());
+      check('Core W5 family.get has Noor\'s filter on', (await family(gr)).members.find(m => m.member_id === 'mem-noor').explicit_filter === true);
+      return 'Filter on for Noor after the reload; family.get agrees';
+    });
+
+    await step(pageG, 'W1 again: on "Mile Marker Hymns" click "♥ Saved", then Remove in the confirmation; reload.', 'The album leaves Your Library, also after the reload; library.list no longer has it.', async () => {
+      await direct(pageG, '#/album/alb-kestrel-1'); await pageG.click('[data-action=unsave-album]'); await pageG.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageG);
+      const shown = async () => (await pageG.locator('[data-action=save-album]').count()) === 1 && (await pageG.locator('.tp-lib [data-lib-item=alb-kestrel-1]').count()) === 0;
+      check('Core W1 the album shows as not saved and has left Your Library', await shown());
+      await reloaded(pageG);
+      check('Core W1 after a reload it is still not saved', await shown());
+      check('Core W1 library.list no longer has the album', !(await gr.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_id === 'alb-kestrel-1'));
+      return 'Removed; after the reload: ' + (await text(pageG, '[data-action=save-album]'));
+    });
+    await step(pageG, 'W1 and W3 on a song: open "Two-Lane Sweetheart" (Kestrel Junction), click "♡ Save", then "↓ Download" to Priya\'s phone; reload.', 'The song reads Saved and shows its download, also after the reload; library.list and downloads.list have it.', async () => {
+      await direct(pageG, '#/track/tr-kestrel-03'); await click(pageG, '[data-action=save-track]');
+      await downloadTo(pageG, '[data-action=download-track]');
+      const mcp = async () => (await gr.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_id === 'tr-kestrel-03') && (await downloads(gr)).some(d => d.item_id === 'tr-kestrel-03' && d.device_id === PHONE_ID && d.status !== 'removed');
+      const shown = async () => (await pageG.locator('[data-action=unsave-track]').count()) === 1 && (await pageG.locator('.action-row [data-download-status][data-device="' + PHONE_ID + '"]').count()) === 1;
+      check('Core the song page shows it saved and downloaded', await shown());
+      await reloaded(pageG);
+      check('Core after a reload the song is still saved and downloaded', await shown());
+      check('Core library.list and downloads.list have the song', await mcp());
+      return 'Saved and downloaded; ' + (await text(pageG, '[data-action=unsave-track]'));
+    });
+    await step(pageG, 'W3 Up Next: in Up Next open the ⋯ menu of "Season review" and choose "Remove from Up Next"; reload.', 'Up Next no longer has it, also after the reload; upnext.get agrees.', async () => {
+      await direct(pageG, '#/upnext');
+      await menu(pageG, '[data-queue] [data-episode-id="ep-overtimealmanac-121"] [data-row-menu]', 'unqueue');
+      const shown = async () => (await pageG.locator('[data-queue] [data-episode-id="ep-overtimealmanac-121"]').count()) === 0;
+      check('Core W3 Up Next no longer shows the episode', await shown());
+      await reloaded(pageG);
+      check('Core W3 after a reload it is still gone', await shown());
+      check('Core W3 upnext.get no longer has it', !(await queue(gr)).includes('ep-overtimealmanac-121'));
+      return 'Removed from Up Next; ' + (await queue(gr)).length + ' episodes left';
+    });
+
     // ================= M: small screen (run A) =================
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -896,6 +1198,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('The scans covered the Notifications and History pages', report.scanned.notifications > 0 && report.scanned.history > 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    check('Each failure the steps provoke is recorded with the message shown and the recovery (' + report.expected_failures.length + ' steps)',
+      report.expected_failures.length > 0 && report.expected_failures.every(x => x.shown && x.recovery));
+    const failed = report.requests.filter(x => !x.expected);
+    check('No failed request or HTTP error on any page, apart from the refusals the steps provoke (' + failed.map(x => x.text).join('; ') + ')', failed.length === 0);
+    report.write_controls = {seen: [...writesSeen].sort(), clicked: [...clicked].sort()};
+    const unclicked = [...writesSeen].filter(x => !clicked.has(x));
+    check('Every write control the pages showed (' + writesSeen.size + ' kinds) was clicked in some step (' + unclicked.join(', ') + ')', unclicked.length === 0);
+    // No list is cut at a fixed size without Show more, See all or "Showing N of M": every function of the page that
+    // reads with a limit offers one of them, or pages on with until.
+    const fns = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8').split(/\n(?=(?:async )?function )/).filter(f => /\blimit: /.test(f));
+    const silentLimits = fns.filter(f => !/data-shown|'more-|all-episodes|'Show all'|until: /.test(f)).map(f => f.split('\n')[0]);
+    report.limits = {functions: fns.map(f => f.split('(')[0].replace(/^(async )?function /, '')), silent: silentLimits};
+    check('Each of the ' + fns.length + ' page functions that read with a limit offers more, See all or Showing N of M (' + silentLimits.join('; ') + ')', silentLimits.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

@@ -1375,3 +1375,24 @@ function plusMinutes(ts, n) {
   const off = ts.slice(-6), sign = off[0] === '-' ? -1 : 1, shift = sign * (Number(off.slice(1, 3)) * 60 + Number(off.slice(4))) * 60000;
   return new Date(Date.parse(ts) + n * 60000 + shift).toISOString().slice(0, 19) + off;
 }
+
+test('every album, show, artist and family member in each delivered dataset has its own picture, and dev/build-art.cjs reproduces them', () => {
+  const {build} = require('../dev/build-art.cjs');
+  const files = build(), index = JSON.parse(files.get('index.json'));
+  const evaluation = JSON.parse(fs.readFileSync(path.join(root, 'data/evaluation/seed.json'), 'utf8'));
+  for (const [name, seed] of [['evaluation', evaluation], ['fixture', minimal], ['task data', solo]]) {
+    for (const a of seed.albums) assert.ok(index.albums.includes(a.album_id), name + ': cover for ' + a.title);
+    for (const s of seed.tracks) assert.equal(index.tracks[s.track_id], s.album_id, name + ': the cover of the song ' + s.title + ' is its album\'s');
+    for (const s of seed.shows) assert.ok(index.shows.includes(s.show_id), name + ': cover for ' + s.title);
+    for (const a of seed.artists) assert.ok(index.artists.includes(a.artist_id), name + ': portrait of ' + a.name);
+    for (const m of seed.members) assert.ok(index.people.includes(m.person_id.replace(/^person-/, '')), name + ': portrait of ' + m.display_name);
+    for (const i of seed.invitations || []) assert.ok(index.people.includes(i.person_id.replace(/^person-/, '')), name + ': portrait of the invitee');
+  }
+  for (const p of [...soloBinding.people, ...binding.people]) assert.ok(index.people.includes(p.person_id.replace(/^person-/, '')), 'portrait of ' + p.person_id);
+  // Each picture is its own drawing, not one picture in different colours: no two files share their shapes once colours are removed.
+  const shapes = [...files].filter(([f]) => f.endsWith('.svg')).map(([, body]) => body.replace(/#[0-9a-f]{3,8}\b/gi, '').replace(/<title>.*?<\/title>/, ''));
+  assert.equal(new Set(shapes).size, shapes.length);
+  // The committed files are the generator's output, byte for byte.
+  for (const [f, body] of files) assert.equal(fs.readFileSync(path.join(root, 'gui/public/img', f), 'utf8'), body, f);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'gui/public/img'), {recursive: true}).filter(f => fs.statSync(path.join(root, 'gui/public/img', f)).isFile()).map(f => f.split(path.sep).join('/')).sort(), [...files.keys()].sort());
+});
