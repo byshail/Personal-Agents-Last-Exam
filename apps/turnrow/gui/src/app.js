@@ -408,7 +408,7 @@ const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
 function renderNav(r) {
   // Event pages sit under Explore; the Sell page and the sell steps under the header's Sell link.
-  const under = r.view === 'show' ? 'explore' : r.view === 'sell' ? null : VIEWS[r.view] ? r.view : 'explore';
+  const under = r.view === 'show' ? 'explore' : r.view === 'sell' ? null : VIEWS[r.view] ? r.view : null;
   for (const a of headLinks.querySelectorAll('[data-head]')) a.setAttribute('aria-current', a.dataset.head === r.view ? 'page' : 'false');
   nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': under === view ? 'page' : false,
     'data-tab': view}, label)), refreshButton);
@@ -1324,6 +1324,7 @@ async function loadSections() {
   for (const id of new Set(shows.map(x => x.venue_id))) for (const sec of (await call(T.venue, {venue_id: id})).venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
 }
 
+const RECORD = {listings: 'listing', sales: 'sale', purchases: 'purchase', claims: 'claim', alerts: 'alert'};
 const VIEWS = {explore: showExplore, show: showEvent, sell: r => r.a === '' || r.a === 'find' ? showSellStart(r) : showSell(r), wallet: showWallet, listings: showListings, sales: showSales, payments: showPayments,
   purchases: showPurchases, claims: showClaims, alerts: showAlerts, notices: showNotices};
 
@@ -1355,13 +1356,18 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     readonlyNote.hidden = writable();
     renderNav(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'explore';
-    try {await (VIEWS[r.view] || showExplore)(r);}
-    catch (error) {
+    // An address Turnrow has no page for, or an event page with no event, shows the not-found state, never another page.
+    try {
+      if (!VIEWS[r.view] || (r.view === 'show' && !r.a)) throw Object.assign(new Error('no page'), {code: 'not_found', page: true});
+      await VIEWS[r.view](r);
+    } catch (error) {
       if (error.code !== 'not_found') throw error;
-      draw(r, empty('Not found', 'Turnrow has no such event or record. It may not be announced yet.', link(['explore'], {}, 'Explore events')));
+      draw(r, empty('Not found', error.page ? 'Turnrow has no page at this address.' : 'Turnrow has no such event or record. It may not be announced yet.', link(['explore'], {}, 'Explore events')));
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say(flash || 'Up to date.');
+    // A link to one record of a list that no longer holds it shows the list and says so.
+    const missing = RECORD[r.view] && r.a && !main.querySelector('.tr-focus');
+    if (!keepStatus) say(flash || (missing ? 'Turnrow has no such ' + RECORD[r.view] + ' in this list. It may have been removed.' : 'Up to date.'));
     flash = null; edited = false;
     root.dataset.rendered = location.hash;
     root.dataset.renders = String(++renders);

@@ -35,8 +35,17 @@ const reader = account => {
 // Loads the account's seed into a new run at the given clock. Returns false when the run already holds it (a restarted
 // Host never resets state).
 async function loadAccount({registry, stateDir, run, clock, account}) {
-  const read = reader(account), infra = new Client('turnrow', 'infra', run, stateDir, 'turnrow-web-loader', {registry});
-  await infra.initialize();
+  const read = reader(account), client = new Client('turnrow', 'infra', run, stateDir, 'turnrow-web-loader', {registry});
+  await client.initialize();
+  // Core answers a call that waits too long for the run's lock (on a busy machine, while the Host is still setting up a
+  // new run) with "App is locked; retry later. No write was committed.", so the call is retried. The load keeps one
+  // request_id, so a retry can never apply it twice.
+  const infra = {call: async (name, args) => {
+    for (let i = 0; ; i++) {
+      try {return await client.call(name, args);}
+      catch (e) {if (i < 8 && /App is locked/.test(e.message)) {await new Promise(done => setTimeout(done, 500 * (i + 1))); continue;} throw e;}
+    }
+  }};
   try {
     // A run already holds the account when its bundle is this account's dataset (the package default is the smoke one).
     const snap = await infra.call('env.snapshot'), seed = read('seed.json'), dataset = read('dataset.json');
@@ -47,7 +56,7 @@ async function loadAccount({registry, stateDir, run, clock, account}) {
       virtual_now: clock || read('clock.json').initial_time});
     if (loaded.status !== 'ready') throw Error('Account load failed: ' + (loaded.message || loaded.status));
     return true;
-  } finally { await infra.close(); }
+  } finally { await client.close(); }
 }
 
 // Starts the Host for one run with the account loaded. Used by this script and by tests/browser.cjs.

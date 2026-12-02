@@ -67,7 +67,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
-    account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], aborted: [], core_interactions: [], controls: [], mcp_confirmations: 0,
+    account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], aborted: [], expected_failures: [], core_interactions: [], controls: [], mcp_confirmations: 0,
     visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, passed: false,
   };
   const hosts = [], clients = [];
@@ -143,17 +143,20 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
     const context = await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
-    page.setDefaultTimeout(20000);
+    // Each page waits up to 60 s: on a busy machine a page that makes several sequential reads (search reads shows
+    // and venues: 7 calls) took 28 s with every call delayed 3.5 s.
+    page.setDefaultTimeout(60000);
     page.expected = []; page.expectedRequests = [];
     const where = () => seq ? seq.id + '-' + (seq.steps.length + 1) : 'start';
     page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, at: where(), type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
     page.on('pageerror', e => report.console.push({run: h.run, at: where(), type: 'pageerror', text: e.message, expected: false}));
     // Failed requests and HTTP errors, with the steps that provoke one on purpose (the lost response, the refused write).
-    const request = (r, failure) => {const x = {run: h.run, at: where(), url: new URL(r.url()).pathname, failure}; report.requests.push({...x, expected: page.expectedRequests.some(f => f(x))});};
+    const request = (r, failure, at = where(), body) => {const x = {run: h.run, at, url: new URL(r.url()).pathname, failure, ...(body ? {body} : {})}; report.requests.push({...x, expected: page.expectedRequests.some(f => f(x))});};
     // A request the browser cancels because the test navigates away (lazy pictures of the page being left) is a
     // navigation, not a failure: it is logged apart, in report.aborted.
     page.on('requestfailed', r => {const e = r.failure()?.errorText || 'failed'; if (e === 'net::ERR_ABORTED') report.aborted.push({run: h.run, at: where(), url: new URL(r.url()).pathname}); else request(r, e);});
-    page.on('response', r => {if (r.status() >= 400) request(r.request(), 'HTTP ' + r.status());});
+    // An HTTP error keeps the Host's answer (the error text of its JSON body), so that the report says what failed.
+    page.on('response', async r => {if (r.status() < 400) return; const at = where(); let body = null; try {body = (await r.json()).error || null;} catch {} request(r.request(), 'HTTP ' + r.status(), at, body);});
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -980,6 +983,119 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     }, {shot: false});
 
     await pageD.context().close();
+
+    // ======== R1. Refusals and empty states the page can reach, on a fresh run of the dataset at its clock ========
+    // Each step provokes one case on purpose and shows the message the page gives; MCP confirms that nothing changed.
+    // The business tests named in EXPECTED_FAILURES below cover the same rules.
+    sequence('r1', 'Refused and empty cases', null);
+    const x = await host('browser-turnrow-refusals');
+    const pageX = await open(x);
+    const dialogError = page => text(page, 'dialog .form-error');
+    await step(pageX, 'Open Winter Program, click "2 tickets" and choose 6 in "How many tickets?".', 'No listing can sell 6 seats: the page says so and suggests another quantity or a price alert.', async () => {
+      await nav(pageX, '#/show/' + WP);
+      await pageX.click('[data-action=quantity]'); await dialog(pageX);
+      await act(pageX, () => pageX.click('dialog [data-quantity="6"]'));
+      const total = (await x.agent.call('turnrow.listings.search', {show_id: WP, quantity: 6, limit: 1})).total;
+      const shown = await text(pageX, '.tr-empty');
+      check('R1 a quantity no listing can sell shows the empty state, as listings.search returns none', total === 0 && /^No tickets for 6 tickets/.test(shown) && (await pageX.locator('.tr-ticket').count()) === 0, {total, shown});
+      return shown + '; MCP listings.search for 6 tickets: ' + total + ' listings';
+    });
+    let repriced, oldTotal;
+    await step(pageX, 'Open the Saltjacks v Harlow Bend Ferrymen game, pick the cheapest pair and type its total as the maximum; the market then reprices that listing $1.00 a ticket higher (Infra market.update); click "Buy".', 'Turnrow refuses the purchase because the page is out of date; nothing is charged, and the page reloads by itself to show the new total.', async () => {
+      await nav(pageX, '#/show/' + SJ + '/2');
+      const cheapest = (await x.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 1})).listings[0];
+      oldTotal = cheapest.for_quantity.total_cents;
+      await click(pageX, '.tr-ticket[data-listing="' + cheapest.listing_id + '"]');
+      await pageX.fill('input[name=max_total]', String(oldTotal / 100));
+      await x.world.apply({event_id: 'browser-reprice', at: '2026-12-03T09:05:00-08:00', operation: 'market.update',
+        payload: {changes: [{op: 'reprice', listing_id: cheapest.listing_id, price_per_ticket_cents: cheapest.price_per_ticket_cents + 100}]}});
+      repriced = (await x.agent.call('turnrow.listings.get', {listing_id: cheapest.listing_id, quantity: 2})).listing;
+      await pageX.click('[data-action=buy]'); await refused(pageX, 'stale_version');
+      await pageX.waitForFunction(t => document.querySelector('[data-total]')?.dataset.total === t, String(repriced.for_quantity.total_cents));
+      const status = await text(pageX, '#status');
+      check('R1 a purchase on a page drawn before a market reprice is refused as stale, and the page reloads to the new total', repriced.for_quantity.total_cents > oldTotal
+        && (await x.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length === 0, {status});
+      return 'Status "' + status + '"; order summary now ' + money(repriced.for_quantity.total_cents) + ' (was ' + money(oldTotal) + '); MCP purchases.list for the game: none';
+    });
+    await step(pageX, 'Type the old total again as the maximum and click "Buy".', 'Turnrow refuses: the total is now above the maximum; nothing is charged.', async () => {
+      await pageX.fill('input[name=max_total]', String(oldTotal / 100));
+      await pageX.click('[data-action=buy]'); await refused(pageX, 'price_above_max');
+      const status = await text(pageX, '#status');
+      check('R1 the old total as the maximum is refused with the new total, and nothing is bought', status.includes(money(repriced.for_quantity.total_cents))
+        && (await x.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length === 0, {status});
+      return 'Status "' + status + '"; MCP listings.get total ' + money(repriced.for_quantity.total_cents) + ', purchases.list for the game: none';
+    });
+    await step(pageX, 'The separate Agent session lists Sable Coast seats 7–8 at $100.00; open that listing on the event page (marked "Your listing") and click "Buy".', 'Turnrow refuses: a fan cannot buy their own listing; nothing is charged.', async () => {
+      const held = (await x.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets.filter(k => ['104-F-7', '104-F-8'].includes(k.seat_id));
+      const l = await x.write('turnrow.listings.create', {ticket_ids: held.map(k => k.ticket_id), price_per_ticket_cents: 10000, split_rule: 'all_together', delivery_method: 'mobile_transfer'});
+      check('Setup: the own listing commits', l.status === 'committed');
+      const own = l.receipt.object_id;
+      await nav(pageX, '#/show/' + SC + '/2//' + own);
+      const row = await text(pageX, '.tr-ticket[data-listing="' + own + '"]');
+      await pageX.click('[data-action=buy]'); await refused(pageX, 'own_listing');
+      const status = await text(pageX, '#status');
+      check('R1 buying one\'s own listing is refused and nothing is bought', row.includes('Your listing') && (await x.agent.call('turnrow.purchases.list', {show_id: SC})).purchases.length === 0, {row});
+      return 'Status "' + status + '"; MCP purchases.list for Sable Coast: none';
+    });
+    await step(pageX, 'Open Winter Program\'s sell flow, tick only seat 14, choose "Sell in pairs only", type $60.00 and click "List tickets".', 'Turnrow refuses an odd number of seats sold in pairs; nothing is listed.', async () => {
+      await nav(pageX, '#/sell/' + WP);
+      await pageX.check('input[name=ticket][value="MEZZ-D-14"]'); await pageX.check('input[name=split][value=pairs_only]');
+      await pageX.fill('input[name=price]', '60');
+      await pageX.click('[data-action=list]'); await refused(pageX, 'invalid_split');
+      check('R1 pairs only with one seat is refused and nothing is listed', (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.length === 0);
+      return 'Beside the button: "' + (await text(pageX, '[data-form-error]')) + '"; MCP my_listings.list: none';
+    });
+    await step(pageX, 'Tick seat 15 too, choose "Match the lowest", keep $60.00 as the price, type a $65.00 floor and click "List tickets".', 'Turnrow refuses a floor above the price; nothing is listed.', async () => {
+      await pageX.check('input[name=ticket][value="MEZZ-D-15"]'); await pageX.check('input[name=pricing][value=match_lowest]');
+      await pageX.fill('input[name=floor]', '65');
+      await pageX.click('[data-action=list]'); await refused(pageX, 'invalid_floor');
+      check('R1 a floor above the price is refused and nothing is listed', (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.length === 0);
+      return 'Beside the button: "' + (await text(pageX, '[data-form-error]')) + '"; MCP my_listings.list: none';
+    });
+    await step(pageX, 'Choose "Fixed price", clear the floor, set "Take it down on" to Tuesday 1 December, 6:00 PM, and click "List tickets".', 'Turnrow refuses an end date in the past; nothing is listed.', async () => {
+      await pageX.check('input[name=pricing][value=fixed]'); await pageX.fill('input[name=floor]', '');
+      await pageX.fill('input[name=expires]', '2026-12-01T18:00');
+      await pageX.click('[data-action=list]'); await refused(pageX, 'invalid_deadline');
+      check('R1 an end date before the clock is refused and nothing is listed', (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.length === 0);
+      return 'Beside the button: "' + (await text(pageX, '[data-form-error]')) + '"; MCP my_listings.list: none';
+    });
+    await step(pageX, 'Open The Tidelight Revue (19 December), click "Set price alert", ask for 2 seats together up to $27.00 each in any section, and save.', 'Turnrow refuses: an active alert already has these terms; nothing is saved.', async () => {
+      const TR = 'show-tidelight-revue-261219', before = (await x.agent.call('turnrow.alerts.list', {})).alerts;
+      const twin = before.find(a => a.show_id === TR && a.status === 'active');
+      await nav(pageX, '#/show/' + TR);
+      await pageX.click('[data-action=set-alert]'); await dialog(pageX);
+      await pageX.fill('dialog input[name=max]', '27');
+      await pageX.click('dialog [data-action=dialog-submit]'); await refused(pageX, 'duplicate_alert');
+      const msg = await dialogError(pageX);
+      await pageX.click('dialog [data-action=dialog-cancel]');
+      check('R1 an alert with the terms of an active alert is refused and nothing is saved', twin && twin.quantity === 2 && twin.adjacent_only && twin.max_all_in_per_ticket_cents === 2700
+        && (await x.agent.call('turnrow.alerts.list', {})).alerts.length === before.length, {twin});
+      return 'Dialog: ' + msg + '; MCP alerts.list: unchanged, the active alert for 2 seats together at $27.00 is the one already saved';
+    });
+    await step(pageX, 'The separate Agent session reports that The Glass Orchard tickets never arrived; click the Purchases tab, then "Report a problem" on the same purchase, write a note and send it.', 'Turnrow refuses a second claim while one is open; nothing is filed.', async () => {
+      const c = await x.write('turnrow.claims.file', {purchase_id: 'pur-go-orch-g', reason: 'not_delivered', preferred_remedy: 'refund', note: 'Nothing came through by the deadline.'});
+      check('Setup: the first claim commits', c.status === 'committed');
+      await tab(pageX, 'purchases');
+      await pageX.click('[data-purchase="pur-go-orch-g"] [data-action=report-problem]'); await dialog(pageX);
+      await pageX.fill('dialog textarea[name=note]', 'Asking again.');
+      await pageX.click('dialog [data-action=dialog-submit]'); await refused(pageX, 'claim_exists');
+      const msg = await dialogError(pageX);
+      await pageX.click('dialog [data-action=dialog-cancel]');
+      check('R1 a second claim on a purchase with an open claim is refused', (await x.agent.call('turnrow.claims.list', {purchase_id: 'pur-go-orch-g'})).claims.length === 1);
+      return 'Dialog: ' + msg + '; MCP claims.list for the purchase: 1 claim, the one already open';
+    });
+    await step(pageX, 'On the Saltjacks v Harlow Bend Ferrymen game of 14 November, click "Report a problem", keep "Some tickets do not work", tick seat 19, write a note and send it.', 'Turnrow refuses: claims close 72 hours after the show ends; nothing is filed.', async () => {
+      await pageX.click('[data-purchase="pur-ee27329b36f9"] [data-action=report-problem]'); await dialog(pageX);
+      await pageX.check('dialog input[name=seat][value="129-P-19"]');
+      await pageX.fill('dialog textarea[name=note]', 'Seat 19 did not scan.');
+      await pageX.click('dialog [data-action=dialog-submit]'); await refused(pageX, 'claim_window_closed');
+      const msg = await dialogError(pageX);
+      await pageX.click('dialog [data-action=dialog-cancel]');
+      check('R1 a claim after the window is refused', (await x.agent.call('turnrow.claims.list', {purchase_id: 'pur-ee27329b36f9'})).claims.length === 0);
+      return 'Dialog: ' + msg + '; MCP claims.list for the purchase: none';
+    });
+    await pageX.context().close();
+
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -1048,6 +1164,20 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         return 'Direct visit and reload: ' + again.n + ' as MCP returns';
       }, {shot: false});
     }
+    await step(pageQ, 'Open addresses Turnrow has no page or record for: #/nonsense, an event page with no event, and a sale that does not exist.', 'A clear "Not found" state for the first two, with no tab highlighted for the unknown page; for the missing sale, the Sales list and a message that the sale is not there.', async () => {
+      const seen = [];
+      for (const h of ['#/nonsense', '#/show/', '#/sales/sale-does-not-exist']) {
+        await pageQ.goto('about:blank'); await pageQ.goto(origin + '/' + h); await after(pageQ, 0);
+        seen.push(await pageQ.evaluate(() => ({hash: location.hash, title: document.querySelector('#main .tr-empty h3')?.textContent || null,
+          tab: document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab || null, status: document.querySelector('#status')?.textContent || ''})));
+      }
+      check('P4 an unknown address shows "Not found" with no tab highlighted, never another page', seen[0].title === 'Not found' && seen[0].tab === null, seen[0]);
+      check('P4 an event page with no event shows "Not found"', seen[1].title === 'Not found', seen[1]);
+      const sales = (await q.agent.call('turnrow.sales.list', {})).sales;
+      check('P4 a link to a sale that does not exist shows Sales and says the sale is not there', seen[2].tab === 'sales' && seen[2].title === null && /no such sale/.test(seen[2].status)
+        && sales.length > 0 && !sales.some(s => s.sale_id === 'sale-does-not-exist'), seen[2]);
+      return seen.map(x => (x.title || 'the list') + ', tab ' + (x.tab || 'none') + ', status "' + x.status + '"').join('; ') + '; MCP sales.list: ' + sales.length + ' sales, none with that ID';
+    }, {shot: false});
     await step(pageQ, 'Click Explore, Sales, Purchases, then open Sable Coast at Section 104; go Back three times and Forward three times.', 'Back and Forward return to each page with its state.', async () => {
       const trail = ['#/explore', '#/sales', '#/purchases', '#/show/' + SC + '/2/104'];
       await nav(pageQ, trail[0]);
@@ -1079,13 +1209,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     }, {shot: false});
     await step(pageQ, 'With the Host slowed down, click the Sales tab from Explore.', 'The Sales tab is highlighted at once and the page shows a loading state, never Explore\'s cards under the Sales tab; then the sales appear.', async () => {
       await nav(pageQ, '#/explore');
-      await pageQ.route('**/api/call', async r => {await new Promise(done => setTimeout(done, 500)); await r.continue();});
+      // unrouteAll below waits for the calls still in their delay; a call that ends some other way meanwhile must not fail the step.
+      await pageQ.route('**/api/call', async r => {await new Promise(done => setTimeout(done, 500)); await r.continue().catch(() => {});});
       const n = await renders(pageQ);
       await pageQ.click('.tr-nav [data-tab=sales]');
       // Each call now takes over half a second, so the page is still loading when the new tab is highlighted.
       await pageQ.waitForFunction(() => document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab === 'sales');
       const during = await pageQ.evaluate(() => ({tab: document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab, loading: !!document.querySelector('#main .tr-loading'), old: document.querySelectorAll('#main .tr-showcard').length}));
-      await pageQ.unroute('**/api/call');
+      await pageQ.unrouteAll({behavior: 'wait'});
       await after(pageQ, n);
       const sales = (await q.agent.call('turnrow.sales.list', {})).sales.length;
       check('P4 switching pages highlights the new tab at once over a loading state, with no stale content', during.tab === 'sales' && during.loading && during.old === 0 && (await pageQ.locator('[data-sale]').count()) === sales, during);
@@ -1184,6 +1315,35 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0, unexpected);
     const failed = report.requests.filter(x => !x.expected);
     check('No failed request or HTTP error on any route, apart from the lost response and the two refused calls provoked on purpose', failed.length === 0 && report.requests.length === 3, report.requests);
+    // GUI standard 8.3: every failure provoked on purpose, with the message the page showed (the step's observation),
+    // how the page recovers, and the business test that covers the same rule.
+    const EXPECTED_FAILURES = [
+      ['w6-1', 'already_true', 'Nothing is saved; the dialog shows the listing that already fits.', 'T13 controls'],
+      ['w2-4', 'connection_lost', 'Click "Save changes" again: the same request ID is resent and applied once (W2 step 5).', 'T15 (a repeated request_id has no second effect)'],
+      ['w2-6', 'stale_version', 'Nothing is delisted; the page reloads the current state by itself.', 'T15 (a stale version is stale_version)'],
+      ['e1-2', 'above_price_cap', 'Change the price to the cap and list again (E1 step 3).', 'T02 controls'],
+      ['e2-6', 'price_above_max', 'Set the maximum to the shown total and buy again (E2 step 7).', 'T08-T09 controls'],
+      ['e2-8', 'too_early', 'Nothing is filed; the claim can be sent after the delivery deadline (W5).', 'T11 controls'],
+      ['w3-3', 'recipient_mismatch', 'Type the buyer\'s address and transfer again (W3 step 4).', 'T06-T07 controls'],
+      ['o1-2', 'no_payout_method', 'Nothing is listed; the form says to add a payout method.', 'T02 controls'],
+      ['s4-5', 'HTTP 403', 'Nothing is saved; a read-only run shows no write controls.', 'none: the Web Host enforces the run\'s policy (the scenario profile allows the 15 read tools)'],
+      ['r1-1', 'no listings for the quantity', 'Choose another quantity or set a price alert.', 'Example 2 (listings.search leaves out listings that cannot sell the quantity)'],
+      ['r1-2', 'stale_version', 'Nothing is bought; the page reloads by itself and the order summary shows the new total.', 'T15 (a stale version is stale_version)'],
+      ['r1-3', 'price_above_max', 'Nothing is bought; set the maximum to the new total or choose another listing.', 'T08-T09 controls'],
+      ['r1-4', 'own_listing', 'Nothing is bought; the listing is marked "Your listing".', 'T08-T09 controls'],
+      ['r1-5', 'invalid_split', 'Nothing is listed; tick an even number of seats or choose another split.', 'T02 controls'],
+      ['r1-6', 'invalid_floor', 'Nothing is listed; lower the floor or choose a fixed price.', 'T03 (the same floor rule, on listings.update)'],
+      ['r1-7', 'invalid_deadline', 'Nothing is listed; choose a later end date or none.', 'T03 (a new listing with an expiry in the past)'],
+      ['r1-8', 'duplicate_alert', 'Nothing is saved; the existing alert keeps watching.', 'T13 controls'],
+      ['r1-9', 'claim_exists', 'Nothing is filed; the open claim stands.', 'T11 controls'],
+      ['r1-10', 'claim_window_closed', 'Nothing is filed.', 'T11 controls'],
+      ['p4-19', 'HTTP 403', 'The management call is refused; the page\'s own routes still answer.', 'none: the Web Host forwards business tools only (the verifier checks that the Agent is denied Infra operations)'],
+      ['p4-17', 'not_found', 'An unknown address shows "Not found" with a link to Explore; a missing record shows its list and says so.', 'none: page addresses are the page\'s own (T01 covers an unknown show ID)']];
+    for (const [at, code, recovery, test] of EXPECTED_FAILURES) {
+      const [id, n] = at.split('-'), t = report.sequences.find(x => x.id === id)?.steps.find(y => y.n === Number(n));
+      check('8.3 the provoked failure at ' + at + ' (' + code + ') is shown on the page', !!t && !!t.observed, at);
+      report.expected_failures.push({at, code, shown: t.observed, recovery, business_test: test, screenshot: t.screenshot});
+    }
     check('Each required workflow has an ordered core interaction (write, visible result, reload, MCP readback)', same([...new Set(report.core_interactions.map(x => x.workflow))].sort(), ['W2', 'W3', 'W4', 'W5', 'W6', 'W7']));
     report.passed = true;
   } catch (e) {
