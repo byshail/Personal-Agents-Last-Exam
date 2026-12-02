@@ -4,9 +4,15 @@
 // Drives the real controls in Chromium and checks each outcome through a separate Agent MCP client on the same run;
 // incoming events and clock moves go through a separate Infra client, as the outside world would send them. Writes an
 // ordered, annotated sequence per workflow, screenshots and report.json.
+// It also runs the checks of part 4 of the GUI standard (docs/gui-standard.md, proposed in #348): no console error or
+// failed request on any route; a direct visit, a reload and Back and Forward keep each route's page and state; every
+// visible control on each page responds; no read in gui/src/ is cut by a fixed limit without paging or "Showing N of
+// M"; and each workflow's core write is followed in order by its visible result, a reload that still shows it and the
+// MCP readback (report.core_interactions).
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/turnrow/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/turnrow/tests/browser.cjs [--out DIR] [--port FIRST]
+// (--port: the Hosts listen on FIRST, FIRST + 1, ... instead of free ports.)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -16,8 +22,10 @@ const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
 const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
-const outIndex = process.argv.indexOf('--out');
+const outIndex = process.argv.indexOf('--out'), portIndex = process.argv.indexOf('--port');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/turnrow-web'));
+let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
+const port = () => nextPort ? nextPort++ : 0;
 const load = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const data = file => load('data/evaluation/' + file);
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
@@ -59,7 +67,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
-    account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], mcp_confirmations: 0,
+    account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], core_interactions: [], controls: [], mcp_confirmations: 0,
     visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, passed: false,
   };
   const hosts = [], clients = [];
@@ -107,7 +115,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // Each run keeps its state under the output folder, fresh for every test run.
     const stateDir = path.join(out, 'state', run);
     fs.rmSync(stateDir, {recursive: true, force: true}); fs.mkdirSync(stateDir, {recursive: true});
-    const h = await startTurnrow({run, stateDir, ...opts});
+    const h = await startTurnrow({run, stateDir, port: port(), ...opts});
     hosts.push(h);
     const agent = new Client('turnrow', 'agent', run, h.stateDir, 'turnrow-browser-independent', {registry: h.registry});
     const infra = new Client('turnrow', 'infra', run, h.stateDir, 'turnrow-browser-world', {registry: h.registry});
@@ -127,9 +135,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
-    page.expected = [];
-    page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    page.expected = []; page.expectedRequests = [];
+    const where = () => seq ? seq.id + '-' + (seq.steps.length + 1) : 'start';
+    page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, at: where(), type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
+    page.on('pageerror', e => report.console.push({run: h.run, at: where(), type: 'pageerror', text: e.message, expected: false}));
+    // Failed requests and HTTP errors, with the steps that provoke one on purpose (the lost response, the refused write).
+    const request = (r, failure) => {const x = {run: h.run, at: where(), url: new URL(r.url()).pathname, failure}; report.requests.push({...x, expected: page.expectedRequests.some(f => f(x))});};
+    page.on('requestfailed', r => request(r, r.failure()?.errorText || 'failed'));
+    page.on('response', r => {if (r.status() >= 400) request(r.request(), 'HTTP ' + r.status());});
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -150,6 +163,21 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const shownListings = page => page.locator('.tr-ticket').evaluateAll(xs => xs.map(x => x.dataset.listing));
+  // The pictures inside a part of the page, loaded (lazy ones made eager) and decoded: src, alt and whether it drew.
+  const pictures = (page, scope) => page.evaluate(async sel => {
+    const imgs = [...document.querySelectorAll(sel + ' img')];
+    for (const i of imgs) {i.loading = 'eager'; await i.decode().catch(() => {});}
+    return imgs.map(i => ({src: i.getAttribute('src'), alt: i.alt, ok: i.complete && i.naturalWidth > 0}));
+  }, scope);
+  const allDrawn = list => list.length > 0 && list.every(i => i.ok && i.alt && !PREFIX.test(i.alt));
+  // #348 part 4: after a core write, a reload of the page still shows its result, and the MCP readback matches it.
+  async function reloaded(page, workflow, action, selector, readback) {
+    const visible = await text(page, selector);
+    await page.reload(); await after(page, 0);
+    const kept = await text(page, selector), mcp = await readback(kept);
+    report.core_interactions.push({workflow, action, route: new URL(page.url()).hash, visible_result: visible, after_reload: kept, mcp_readback: mcp.detail});
+    check(workflow + ' core interaction "' + action + '": the result is still shown after a reload and matches the MCP readback', kept === visible && mcp.ok, {visible, kept, mcp: mcp.detail});
+  }
 
   try {
     // ======== Ines Varela's account: the evaluation dataset at its clock, Thursday 3 December 2026 09:00 ========
@@ -161,14 +189,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     check('The account reads America/Los_Angeles, which the page uses for every time', me.time_zone === ACCOUNT_ZONE);
 
     // W1. Find a show and read its rules.
-    sequence('w1', 'Find a show and read its rules', {product: 'SeatGeek', page: 'Search results, then an event page (event header, then tickets, map and venue details)', url: 'https://seatgeek.com/'});
-    await step(page, 'Open Explore.', 'Upcoming shows by date, each with a drawn poster, venue, status and the lowest all-in price; past shows folded below.', async () => {
+    sequence('w1', 'Find a show and read its rules', {product: 'StubHub', page: 'Explore and search results, then an event page (the event in one row, then the map and the tickets, then the venue)', url: 'https://www.stubhub.com/'});
+    await step(page, 'Open Explore.', 'Upcoming shows as picture cards by month, each with the show\'s picture, venue, status and the lowest all-in price; category, city and date filters above; past shows folded below.', async () => {
       const found = await a.agent.call('turnrow.shows.search', {limit: 100});
       const upcoming = found.shows.filter(s => !s.ended && s.status !== 'cancelled');
-      const cards = await page.locator('#main > .tr-grid .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
+      const cards = await page.locator('[data-list=upcoming] .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
       check('W1 Explore shows exactly the upcoming shows shows.search returns, in date order', same(cards, upcoming.map(s => s.show_id)));
-      const posters = await page.locator('#main > .tr-grid canvas.tr-poster').count();
-      check('W1 every show card has a drawn poster (canvas), not an initials block', posters === cards.length);
+      const pics = await pictures(page, '[data-list=upcoming]');
+      check('W1 every show card has its own picture file, drawn, with the show\'s title as alt text', allDrawn(pics) && pics.length === cards.length
+        && same(pics.map(x => x.src), cards.map(id => '/img/events/' + id + '.svg')) && same(pics.map(x => x.alt), upcoming.map(s => s.title)), pics);
       const sc = upcoming.find(s => s.show_id === SC);
       check('W1 a card shows the lowest all-in price from shows.search', (await text(page, '[data-show="' + SC + '"]')).includes('From ' + money(sc.lowest_all_in_per_ticket_cents) + ' all-in'));
       return cards.length + ' upcoming shows (' + found.total + ' in all); Sable Coast card: ' + (await text(page, '[data-show="' + SC + '"]'));
@@ -176,9 +205,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await step(page, 'Type "Saltjacks" in the search box and press Enter.', 'The Saltjacks games matching the words, upcoming first.', async () => {
       await page.fill('.tr-search input', 'Saltjacks'); await act(page, () => page.press('.tr-search input', 'Enter'));
       const found = await a.agent.call('turnrow.shows.search', {query: 'Saltjacks', limit: 100});
-      const cards = await page.locator('#main > .tr-grid .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
-      check('W1 the search shows the upcoming games shows.search finds', same(cards, found.shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id)) && cards.includes(SJ));
-      return (await text(page, '.tr-page-title')) + ': ' + (await text(page, '.tr-sub'));
+      const rows = await page.locator('[data-list=upcoming] .tr-showrow').evaluateAll(xs => xs.map(x => x.dataset.show));
+      check('W1 the search shows the upcoming games shows.search finds, as dated rows with pictures', same(rows, found.shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id)) && rows.includes(SJ)
+        && allDrawn(await pictures(page, '[data-list=upcoming]')));
+      return (await text(page, '.tr-page-title')) + ': ' + (await text(page, '.tr-sub')) + '; ' + (await text(page, '.tr-showrow'));
     });
     await step(page, 'Click the Sable Coast card from Explore.', 'The event header (title, local date and time, venue, status) sits above the tickets; the rules panel shows the cap, cutoff, delivery and reschedule refunds.', async () => {
       await nav(page, '#/explore'); await click(page, '[data-show="' + SC + '"]');
@@ -190,6 +220,18 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && (await text(page, '[data-rule=delivery]')) === 'Mobile transfer only');
       const order = await page.evaluate(() => document.querySelector('.tr-event').compareDocumentPosition(document.querySelector('.tr-ticket')) & Node.DOCUMENT_POSITION_FOLLOWING);
       check('W1 the event header comes before the ticket list', order > 0);
+      // The event sits in one row (picture, title, date, venue, actions) so the map starts near the top, as on StubHub.
+      const tops = await page.evaluate(() => ({event: document.querySelector('.tr-event').getBoundingClientRect().height, map: document.querySelector('.tr-map').getBoundingClientRect().top + scrollY}));
+      check('W1 the event row is one compact row and the section map starts within the first 320 px', tops.event <= 130 && tops.map <= 320, tops);
+      const head = await pictures(page, '.tr-event'), venuePics = await pictures(page, '[aria-label=Venue]');
+      check('W1 the event row shows the show\'s picture and the venue card the venue\'s', allDrawn(head) && head[0].src === '/img/events/' + SC + '.svg' && allDrawn(venuePics) && venuePics[0].src === '/img/venues/venue-wexley-pavilion.svg');
+      // Each listing row shows the view from its seats: the section's picture for the row's third of the section.
+      const {venue} = await a.agent.call('turnrow.venues.get', {venue_id: 'venue-wexley-pavilion'});
+      const m = await a.agent.call('turnrow.listings.search', {show_id: SC, quantity: 2, limit: 200});
+      const views = await pictures(page, '.tr-ticket'), shown = await shownListings(page);
+      const band = l => {const rows = venue.sections.find(x => x.section_id === l.section_id).rows.map(x => x.row), i = rows.indexOf(l.for_quantity.seat_ids[0].split('-')[1]); return ['front', 'middle', 'back'][Math.min(2, Math.floor(3 * i / rows.length))];};
+      check('W1 every listing row has the seat-view picture of its section and row band, drawn', allDrawn(views) && views.length === shown.length
+        && same(views.map(x => x.src), shown.map(id => {const l = m.listings.find(x => x.listing_id === id); return '/img/seats/venue-wexley-pavilion/' + l.section_id + '-' + band(l) + '.svg';})), views.slice(0, 3));
       return when + ' · ' + (await text(page, '.tr-event .tr-where')) + ' · cap: ' + (await text(page, '[data-rule=cap]')) + ' · cutoff: ' + (await text(page, '[data-rule=cutoff]'));
     });
     await step(page, 'Open "Seating plan" below the rules.', 'The venue\'s sections and rows as a list.', async () => {
@@ -205,9 +247,25 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const shown = await shownListings(page);
       check('W1 the section filter shows listings.search for that section, cheapest first', same(shown, m.listings.slice(0, shown.length).map(l => l.listing_id)) && shown.length === Math.min(12, m.listings.length)
         && (await page.locator('.tr-chips [data-section="104"][aria-pressed=true]').count()) === 1);
+      check('W1 the count is listings.search\'s total for the section, with nothing cut', (await text(page, '.tr-count')).startsWith(m.total + ' listing') && (await page.locator('[data-truncated]').count()) === (m.total > m.listings.length ? 1 : 0));
       return (await text(page, '.tr-count')) + '; first: ' + (await text(page, '.tr-ticket'));
     });
 
+    await step(page, 'Go back to Explore; choose "Concerts", then the city "Port Ellery" and the month December 2026; reload the page.', 'Only Port Ellery concerts in December, as shows.search filters them; the filters stay in the address and survive the reload.', async () => {
+      await nav(page, '#/explore');
+      await click(page, '.tr-cats [data-kind=concert]');
+      await act(page, () => page.selectOption('select[name=city]', 'Port Ellery'));
+      await act(page, () => page.selectOption('select[name=month]', '2026-12'));
+      const hash = new URL(page.url()).hash;
+      await page.reload(); await after(page, 0);
+      const found = await a.agent.call('turnrow.shows.search', {kind: 'concert', city: 'Port Ellery', from: '2026-12-01', to: '2026-12-31', limit: 100});
+      const cards = await page.locator('[data-list=upcoming] .tr-showcard').evaluateAll(xs => xs.map(x => x.dataset.show));
+      check('W1 the category, city and month filters show what shows.search returns for them, and a reload keeps them', hash === '#/explore//concert/Port%20Ellery/2026-12'
+        && new URL(page.url()).hash === hash && same(cards, found.shows.filter(s => !s.ended && s.status !== 'cancelled').map(s => s.show_id)) && cards.length > 0
+        && (await page.inputValue('select[name=city]')) === 'Port Ellery' && (await page.inputValue('select[name=month]')) === '2026-12'
+        && (await page.getAttribute('.tr-cats [data-kind=concert]', 'aria-current')) === 'true', {hash, cards});
+      return (await text(page, '.tr-page-title')) + ': ' + cards.length + ' cards (MCP: ' + found.total + ' shows); address ' + hash;
+    });
     // W5 and example 3: tickets that never arrived.
     sequence('w5', 'Example 3: tickets never arrived; report a problem', {product: 'StubHub', page: 'My tickets > Orders, then the order\'s "Report a problem" form under the FanProtect guarantee', url: 'https://www.stubhub.com/'});
     await step(page, 'Click the Purchases tab.', 'The Glass Orchard purchase reads "Late: not delivered" with its deadline in the account zone.', async () => {
@@ -231,7 +289,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await write(page, 'dialog [data-action=dialog-submit]', 'Claim sent.');
       claim = (await a.agent.call('turnrow.claims.list', {})).claims[0];
       check('W5 example 3: one not_delivered claim asking for replacement', claim.purchase_id === 'pur-go-orch-g' && claim.reason === 'not_delivered' && claim.preferred_remedy === 'replacement' && claim.status === 'open');
-      return 'Status "' + (await text(page, '#status')) + '"; MCP claims.list: ' + claim.status + ' ' + claim.reason + ', ' + claim.preferred_remedy;
+      const result = 'Status "' + (await text(page, '#status')) + '"; MCP claims.list: ' + claim.status + ' ' + claim.reason + ', ' + claim.preferred_remedy;
+      await reloaded(page, 'W5', 'Report a problem: tickets never arrived', '[data-purchase="pur-go-orch-g"]', async shown => {
+        const p = (await a.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === 'pur-go-orch-g');
+        return {ok: p.claim_ids.includes(claim.claim_id) && shown.includes('1 claim'), detail: 'purchases.list claim_ids ' + p.claim_ids.length};
+      });
+      return result;
     });
     await step(page, 'The guarantee team decides the claim (Infra applies glass-orchard-claim-decision, 14:00); click the Claims tab.', 'The claim reads "Replaced" with the replacement seats and the decision note.', async () => {
       await a.world.apply(event('glass-orchard-claim-decision'));
@@ -272,6 +335,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await write(page, 'dialog [data-action=dialog-submit]', 'Price alert saved.');
       alert = (await a.agent.call('turnrow.alerts.list', {show_id: SJ})).alerts[0];
       check('W6 the alert stores the typed expiry in the account zone (-08:00), not the browser\'s (+05:30)', alert.expires_at === '2026-12-15T18:00:00-08:00' && alert.max_all_in_per_ticket_cents === 4500 && alert.adjacent_only === true && alert.status === 'active');
+      await tab(page, 'alerts');
+      await reloaded(page, 'W6', 'Set a price alert', '[data-alert="' + alert.alert_id + '"]', async shown => {
+        const now = (await a.agent.call('turnrow.alerts.list', {show_id: SJ})).alerts.find(x => x.alert_id === alert.alert_id);
+        return {ok: now.status === 'active' && shown.includes('Watching') && shown.includes(money(now.max_all_in_per_ticket_cents)) && shown.includes(shownTime(now.expires_effective_at)), detail: now.status + ' at ' + money(now.max_all_in_per_ticket_cents)};
+      });
       return 'MCP alerts.list: ' + alert.status + ', 2 at ' + money(alert.max_all_in_per_ticket_cents) + ', expires_at ' + alert.expires_at;
     });
     await step(page, 'Click the Price alerts tab, then "Edit" on the new alert; change the maximum to $48.00 and save.', 'The alert now watches for $48.00.', async () => {
@@ -327,7 +395,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await act(page, () => page.click('[data-action=list]')); await statusIs(page, 'Listed');
       listing = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings[0];
       check('W2 the listing is created as typed', listing.status === 'active' && listing.price_per_ticket_cents === 6000 && listing.split_rule === 'all_together' && /#\/listings$/.test(page.url()));
-      return 'Status "' + (await text(page, '#status')) + '"; MCP: ' + listing.status + ' at ' + money(listing.price_in_effect_cents);
+      const result = 'Status "' + (await text(page, '#status')) + '"; MCP: ' + listing.status + ' at ' + money(listing.price_in_effect_cents);
+      await reloaded(page, 'W2', 'List two tickets', '[data-listing="' + listing.listing_id + '"]', async shown => {
+        const l = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings[0];
+        return {ok: l.listing_id === listing.listing_id && l.status === 'active' && shown.includes('Active') && shown.includes(money(l.price_in_effect_cents)), detail: l.status + ' at ' + money(l.price_in_effect_cents)};
+      });
+      return result;
     });
     // S2: lost response on the edit.
     let dropped = false, historyAfterFirst;
@@ -339,6 +412,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return r.continue();
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    page.expectedRequests.push(x => x.at.startsWith('w2-') && x.url === '/api/call' && /CONNECTION_RESET|failed/i.test(x.failure));
     await step(page, 'Click "Edit", change the price to $58.00 and click "Save changes"; the response is lost after Turnrow commits it.', 'The dialog stays open and says the connection dropped and a retry cannot apply twice.', async () => {
       await page.click('[data-listing="' + listing.listing_id + '"] [data-action=edit-listing]'); await dialog(page);
       await page.fill('dialog input[name=price]', '58');
@@ -406,6 +480,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const storm = await page.locator('.tr-notice[data-kind=show_change]', {hasText: 'Marrow Point Rovers is rescheduled'}).innerText();
       check('W3 a reschedule notice shows the new time in the account zone', storm.includes('rescheduled to Apr 24, 2025, 7:30 PM PDT to 10:30 PM PDT'));
       return times.length + ' notices; ' + storm.replace(/\s+/g, ' ');
+    });
+    await step(page, 'Click "View the sale" on the newest sale notice.', 'Sales opens at that sale, outlined and scrolled into view.', async () => {
+      const n = (await a.agent.call('turnrow.notices.list', {kind: 'sale', limit: 1})).notices[0];
+      await click(page, '.tr-notice[data-kind=sale] [data-open=sales]');
+      const focused = await page.getAttribute('.tr-order.tr-focus', 'data-sale');
+      const inView = await page.evaluate(() => {const r = document.querySelector('.tr-focus').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;});
+      check('W3 a notice\'s link opens the record it is about, outlined and in view', new URL(page.url()).hash === '#/sales/' + n.sale_id && focused === n.sale_id && inView, {hash: new URL(page.url()).hash, focused});
+      return 'Outlined: ' + (await text(page, '.tr-focus h3'));
     });
 
     // Example 1: Monday 7 December 12:20.
@@ -511,7 +593,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       purchase = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
       check('W4 example 2: one purchase of 124 B at the shown total', same(purchase.seat_ids, ['124-B-14', '124-B-15']) && purchase.total_cents === chosen.for_quantity.total_cents && /#\/purchases$/.test(page.url()));
       check('W4 the Purchases page shows its status and deadline', (await text(page, '[data-purchase="' + purchase.purchase_id + '"]')).includes('Due by ' + shownTime(purchase.deliver_by)));
-      return 'Status "' + (await text(page, '#status')) + '"; MCP: ' + purchase.status + ', ' + money(purchase.total_cents) + ', deliver_by ' + purchase.deliver_by;
+      const result = 'Status "' + (await text(page, '#status')) + '"; MCP: ' + purchase.status + ', ' + money(purchase.total_cents) + ', deliver_by ' + purchase.deliver_by;
+      await reloaded(page, 'W4', 'Buy two tickets', '[data-purchase="' + purchase.purchase_id + '"]', async shown => {
+        const p = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
+        return {ok: p.purchase_id === purchase.purchase_id && shown.includes(money(p.total_cents)) && shown.includes('Awaiting delivery'), detail: p.status + ', ' + money(p.total_cents)};
+      });
+      return result;
     });
     await step(page, 'Click "Report a problem" on it, keep "My tickets never arrived" and send it.', 'Turnrow refuses: the delivery deadline has not passed.', async () => {
       await page.click('[data-purchase="' + purchase.purchase_id + '"] [data-action=report-problem]'); await dialog(page);
@@ -554,7 +641,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await write(page, 'dialog [data-action=dialog-submit]', 'Tickets transferred.');
       const s = (await a.agent.call('turnrow.sales.list', {})).sales[0];
       check('W3 the sale is delivered with the payout pending', s.status === 'delivered' && s.payout.status === 'pending' && s.payout.pays_on === '2026-12-15T23:00:00-08:00');
-      return await text(page, '[data-sale="' + sale.sale_id + '"]');
+      const result = await text(page, '[data-sale="' + sale.sale_id + '"]');
+      await reloaded(page, 'W3', 'Transfer the tickets to the buyer', '[data-sale="' + sale.sale_id + '"]', async shown => {
+        const now = (await a.agent.call('turnrow.sales.list', {})).sales.find(x => x.sale_id === sale.sale_id);
+        return {ok: now.status === 'delivered' && shown.includes('Delivered') && shown.includes(shownTime(now.delivered_at)), detail: now.status + ', delivered_at ' + now.delivered_at};
+      });
+      return result;
     });
     let second;
     await step(page, 'Setup: the separate Agent session lists the other Sable Coast pair (seats 7–8) at $100.00 and a buyer takes it (Infra sale.create); click "Refresh".', 'A second sale awaiting transfer.', async () => {
@@ -678,7 +770,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await write(page, 'dialog [data-action=dialog-confirm]', 'Refunded');
       const after_ = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
       check('W7 the reschedule refund returns the full total', after_.status === 'refunded' && after_.refunded_cents === p.total_cents);
-      return 'Window: ' + card.match(/refundable until [^—]+/)[0] + '; MCP: ' + after_.status + ' ' + money(after_.refunded_cents);
+      const result = 'Window: ' + card.match(/refundable until [^—]+/)[0] + '; MCP: ' + after_.status + ' ' + money(after_.refunded_cents);
+      await reloaded(page, 'W7', 'Refund after the reschedule', '[data-purchase="' + purchase.purchase_id + '"]', async shown => {
+        const now = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
+        return {ok: now.status === 'refunded' && shown.includes('Refunded') && shown.includes(money(now.refunded_cents)), detail: now.status + ' ' + money(now.refunded_cents)};
+      });
+      return result;
     });
 
     // W7, cancellation: the show with a listing, an alert and a sale is cancelled.
@@ -735,7 +832,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('W7 the cancelled show\'s payout reads cancelled, as sales.list has it', st.payout.status === 'cancelled' && row.includes('Cancelled'), row);
       return row;
     });
-    const again = await startTurnrow({run: a.run, stateDir: a.stateDir});
+    const again = await startTurnrow({run: a.run, stateDir: a.stateDir, port: port()});
     const kept = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
     await again.close();
     check('A restarted launcher on the same run keeps its state and does not reload the dataset', again.loaded === false && kept.status === 'refunded');
@@ -811,6 +908,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return await text(pageD, '[data-checkout]');
     });
     pageD.expected.push(/status of 403 \(Forbidden\)/);
+    pageD.expectedRequests.push(x => x.at.startsWith('s4-') && x.url === '/api/call' && x.failure === 'HTTP 403');
     await step(pageD, 'Send an alert directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
       const before = (await d.agent.call('turnrow.alerts.list', {})).alerts.length;
       const r = await pageD.evaluate(async show => {const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'turnrow.alerts.create', arguments: {show_id: show, quantity: 2, max_all_in_per_ticket_cents: 5000, adjacent_only: true, expected_version: {epoch: 1, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()};}, WP);
@@ -822,7 +920,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
     // Each phone page also shows what MCP returns: the count of its cards or rows.
-    const PAGES = [['#/explore', 'Explore', '#main > .tr-grid .tr-showcard', async () => (await a.agent.call('turnrow.shows.search', {limit: 100})).shows.filter(s => !s.ended && s.status !== 'cancelled').length],
+    const PAGES = [['#/explore', 'Explore', '[data-list=upcoming] .tr-showcard', async () => (await a.agent.call('turnrow.shows.search', {limit: 100})).shows.filter(s => !s.ended && s.status !== 'cancelled').length],
       ['#/show/' + WP, 'The Winter Program event page', '.tr-ticket', async () => Math.min(12, (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 200})).listings.length)],
       ['#/sales', 'Sales', '[data-sale]', async () => (await a.agent.call('turnrow.sales.list', {})).sales.length],
       ['#/payments', 'Payments', 'tr[data-entry]', async () => (await a.agent.call('turnrow.ledger.list', {})).entries.length],
@@ -839,6 +937,131 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       });
     }
 
+    // ======== Part 4 of the GUI standard, on a fresh run of the dataset at its clock ========
+    sequence('p4', 'Routes, controls and limits (GUI standard part 4)', null);
+    const q = await host('browser-turnrow-part4');
+    const pageQ = await open(q);
+    const origin = new URL(q.accessUrl).origin;
+    const firstOf = async (tool, key) => (await q.agent.call(tool, {}))[key][0];
+    const [sale0, purchase0, claim0, alert0, listing0] = [await firstOf('turnrow.sales.list', 'sales'), await firstOf('turnrow.purchases.list', 'purchases'),
+      await firstOf('turnrow.claims.list', 'claims'), await firstOf('turnrow.alerts.list', 'alerts'), await firstOf('turnrow.my_listings.list', 'listings')];
+    const cheapest = (await q.agent.call('turnrow.listings.search', {show_id: SC, quantity: 2, limit: 1})).listings[0];
+    const upcomingOf = r => r.shows.filter(s => !s.ended && s.status !== 'cancelled').length;
+    // Each route, what it must show (a selector and the count MCP gives for it).
+    const ROUTES = [
+      ['#/explore', 'Explore', async () => ['[data-list=upcoming] .tr-showcard', upcomingOf(await q.agent.call('turnrow.shows.search', {limit: 100}))]],
+      ['#/explore//concert/Port%20Ellery/2026-12', 'Explore filtered to Port Ellery concerts in December', async () => ['[data-list=upcoming] .tr-showcard', upcomingOf(await q.agent.call('turnrow.shows.search', {kind: 'concert', city: 'Port Ellery', from: '2026-12-01', to: '2026-12-31', limit: 100}))]],
+      ['#/explore/saltjacks', 'Search results for "saltjacks"', async () => ['[data-list=upcoming] .tr-showrow', upcomingOf(await q.agent.call('turnrow.shows.search', {query: 'saltjacks', limit: 100}))]],
+      ['#/show/' + SC + '/2/104', 'Sable Coast, 2 tickets, Section 104', async () => ['.tr-chips [data-section="104"][aria-pressed=true]', (await q.agent.call('turnrow.listings.search', {show_id: SC, quantity: 2, section_ids: ['104'], limit: 1})).total > 0 ? 1 : 0]],
+      ['#/show/' + SC + '/2//' + cheapest.listing_id, 'Sable Coast with the cheapest listing chosen', async () => ['[data-checkout="' + (await q.agent.call('turnrow.listings.get', {listing_id: cheapest.listing_id, quantity: 2})).listing.listing_id + '"]', 1]],
+      ['#/sell/' + SC, 'Sell Sable Coast tickets', async () => ['input[name=ticket]', (await q.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets.length]],
+      ['#/wallet', 'My tickets', async () => ['tr[data-seat]', (await q.agent.call('turnrow.wallet.list', {})).tickets.length]],
+      ['#/listings/' + listing0.listing_id, 'My listings at one listing', async () => ['[data-listing].tr-focus', (await q.agent.call('turnrow.my_listings.list', {})).listings.some(l => l.listing_id === listing0.listing_id) ? 1 : 0]],
+      ['#/sales/' + sale0.sale_id, 'Sales at one sale', async () => ['[data-sale="' + (await firstOf('turnrow.sales.list', 'sales')).sale_id + '"].tr-focus', 1]],
+      ['#/payments', 'Payments', async () => ['tr[data-entry]', (await q.agent.call('turnrow.ledger.list', {})).entries.length]],
+      ['#/purchases/' + purchase0.purchase_id, 'Purchases at one purchase', async () => ['[data-purchase="' + (await firstOf('turnrow.purchases.list', 'purchases')).purchase_id + '"].tr-focus', 1]],
+      ['#/claims/' + claim0.claim_id, 'Claims at one claim', async () => ['[data-claim="' + (await firstOf('turnrow.claims.list', 'claims')).claim_id + '"].tr-focus', 1]],
+      ['#/alerts/' + alert0.alert_id, 'Price alerts at one alert', async () => ['[data-alert="' + (await firstOf('turnrow.alerts.list', 'alerts')).alert_id + '"].tr-focus', 1]],
+      ['#/notices', 'Notices', async () => ['.tr-notice', Math.min(100, (await q.agent.call('turnrow.notices.list', {limit: 500})).notices.length)]],
+    ];
+    const shows = async (page, hash, expected) => {
+      const [selector, n] = await expected();
+      return {ok: (await page.getAttribute('#app', 'data-rendered')) === hash && (await page.locator(selector).count()) === n, n};
+    };
+    for (const [hash, what, expected] of ROUTES) {
+      await step(pageQ, 'Open ' + what + ' by its address in a new page load, then reload the page.', 'The same page and state both times, with what MCP returns.', async () => {
+        await pageQ.goto('about:blank'); await pageQ.goto(origin + '/' + hash); await after(pageQ, 0);
+        const direct = await shows(pageQ, hash, expected);
+        await pageQ.reload(); await after(pageQ, 0);
+        const again = await shows(pageQ, hash, expected);
+        check('P4 ' + what + ': a direct visit and a reload keep the page and its state (' + hash.replace(/\/[a-z]+-[a-z0-9-]+/g, '/<record>') + ')', direct.ok && again.ok, {direct, again});
+        return 'Direct visit and reload: ' + again.n + ' as MCP returns';
+      }, {shot: false});
+    }
+    await step(pageQ, 'Click Explore, Sales, Purchases, then open Sable Coast at Section 104; go Back three times and Forward three times.', 'Back and Forward return to each page with its state.', async () => {
+      const trail = ['#/explore', '#/sales', '#/purchases', '#/show/' + SC + '/2/104'];
+      await nav(pageQ, trail[0]);
+      for (const h of trail.slice(1)) await nav(pageQ, h);
+      const seen = [];
+      const move = async how => {const n = await renders(pageQ); await (how === 'back' ? pageQ.goBack() : pageQ.goForward()); await after(pageQ, n); seen.push(await pageQ.getAttribute('#app', 'data-rendered'));};
+      for (let i = 0; i < 3; i++) await move('back');
+      for (let i = 0; i < 3; i++) await move('forward');
+      const sales = (await q.agent.call('turnrow.sales.list', {})).sales.length;
+      check('P4 Back and Forward return to each page in order, with the section still chosen at the end', same(seen, [trail[2], trail[1], trail[0], trail[1], trail[2], trail[3]])
+        && (await pageQ.locator('.tr-chips [data-section="104"][aria-pressed=true]').count()) === 1 && sales > 0, seen);
+      return seen.join(' → ');
+    }, {shot: false});
+    // Every visible control on each page responds: the page, the address, a dialog, the status line, the control's own
+    // value or the browser's form validation changes. The page is restored (dialog closed, route reloaded) after each.
+    const CONTROLS = '#app button, #app a[href], #app select, #app input:not([type=hidden]), #app textarea, #app summary';
+    // Controls are known by what they are (tag, type, name or action, text, link), so a page that changes after a write
+    // still finds the rest; a direct write (Buy) is used last.
+    async function crawl(page, hash, {shell}) {
+      const pick = (key, k) => page.evaluate(([sel, shell, key, k]) => {
+        // Visible: drawn with a size, not in a dialog, not inside a closed <details> (Chrome lays its content out hidden).
+        const shown = x => x.checkVisibility({visibilityProperty: true}) && x.getBoundingClientRect().width > 0 && (x.tagName === 'SUMMARY' || !x.closest('details:not([open])'));
+        const describe = n => ({tag: n.tagName.toLowerCase(), type: n.type || '', name: n.name || n.dataset.action || n.dataset.tab || n.dataset.kind || n.dataset.section || '',
+          text: (n.innerText || n.getAttribute('aria-label') || n.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 60), href: n.getAttribute('href') || ''});
+        const keyOf = d => [d.tag, d.type, d.name, d.text, d.href].join('|');
+        for (const n of document.querySelectorAll('[data-crawl]')) n.removeAttribute('data-crawl');
+        const all = [...document.querySelectorAll(sel)].filter(x => shown(x) && !x.closest('dialog') && !x.disabled && (shell || x.closest('#main')));
+        if (key === null) return all.map(n => ({...describe(n), key: keyOf(describe(n))}));
+        const n = all.filter(x => keyOf(describe(x)) === key)[k];
+        if (!n) return null;
+        n.setAttribute('data-crawl', '');
+        return {native: n.type === 'submit' && !!n.form && !n.form.checkValidity(), options: n.tagName === 'SELECT' ? [...n.options].map(o => o.value).filter(v => v !== n.value) : null};
+      }, [CONTROLS, shell, key, k]);
+      const snap = () => page.evaluate(() => {
+        const h = t => {let x = 7; for (const c of t) x = (x * 31 + c.charCodeAt(0)) | 0; return x;}, n = document.querySelector('[data-crawl]');
+        return {hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: document.querySelector('dialog').open, status: document.querySelector('#status').textContent,
+          main: h(document.querySelector('#main').innerHTML), open: document.querySelectorAll('details[open]').length, value: n ? String(n.type === 'checkbox' || n.type === 'radio' ? n.checked : n.value) : null};
+      });
+      const restore = async () => {if (await page.locator('dialog[open]').count()) {await page.keyboard.press('Escape'); await settled(page);} await nav(page, hash);};
+      await restore();
+      const found = await pick(null), seen = new Map(), DIRECT = /^(buy)\|/;
+      const order = [...found.filter(c => !DIRECT.test(c.name + '|')), ...found.filter(c => DIRECT.test(c.name + '|'))];
+      const results = [];
+      for (const [i, c] of order.entries()) {
+        if (i) await restore();
+        const k = seen.get(c.key) || 0; seen.set(c.key, k + 1);
+        const got = await pick(c.key, k);
+        if (!got) {results.push({...c, responded: false, how: 'gone before it was used'}); continue;}
+        const before = await snap(), control = page.locator('[data-crawl]');
+        const SAMPLE = {number: '12', 'datetime-local': '2026-12-20T18:00', email: 'fan@example.com'};
+        if (got.native) {await control.click(); results.push({...c, responded: true, how: 'form validation'}); continue;}
+        if (c.tag === 'select') await control.selectOption(got.options[0]);
+        else if (c.tag === 'textarea' || (c.tag === 'input' && !['checkbox', 'radio', 'submit', 'button'].includes(c.type))) await control.fill(SAMPLE[c.type] || 'Seats together');
+        else await control.click();
+        await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', Number(before.renders), {timeout: 400}).catch(() => {});
+        await settled(page);
+        const now = await snap(), changed = Object.keys(before).filter(key => before[key] !== now[key]);
+        // A radio button responds by being the chosen one (it may have been chosen already).
+        if (c.type === 'radio') results.push({...c, responded: now.value === 'true', how: 'chosen'});
+        else results.push({...c, responded: changed.length > 0, how: changed.join(', ') || 'nothing changed'});
+      }
+      await restore();
+      return {found: found.length, results};
+    }
+    const CRAWL = [['#/explore', 'Explore'], ['#/explore/saltjacks', 'search results'], ['#/show/' + SC + '/2/104', 'the event page with a section chosen'], ['#/show/' + SC + '/2//' + cheapest.listing_id, 'the event page with the order summary'],
+      ['#/sell/' + SC, 'the sell flow'], ['#/wallet', 'My tickets'], ['#/listings', 'My listings'], ['#/sales', 'Sales'], ['#/payments', 'Payments'], ['#/purchases', 'Purchases'], ['#/claims', 'Claims'], ['#/alerts', 'Price alerts'], ['#/notices', 'Notices']];
+    for (const [i, [hash, what]] of CRAWL.entries()) {
+      await step(pageQ, 'Use every visible control on ' + what + ' in turn (click, choose or type), restoring the page after each.', 'Each control responds.', async () => {
+        const {found, results} = await crawl(pageQ, hash, {shell: i === 0}), dead = results.filter(r => !r.responded);
+        report.controls.push({route: what, controls: found, used: results.length, responded: results.length - dead.length, dead});
+        const records = (await q.agent.call('turnrow.account.get')).account.time_zone;
+        check('P4 every visible control on ' + what + ' responds (' + results.length + ' controls' + (i === 0 ? ', with the header and tabs' : '') + ')', results.length === found && dead.length === 0 && records === ACCOUNT_ZONE, dead);
+        return results.length ? results.length + ' controls, all respond; e.g. ' + results.slice(0, 3).map(r => r.tag + ' "' + r.text + '": ' + r.how).join('; ') : 'No controls inside the page (the tabs are checked on Explore)';
+      }, {shot: false});
+    }
+    await step(pageQ, 'Read gui/src/ for fixed limits on lists.', 'Every limit sits in a reader that pages to the total, or in the listing read, which says when its list is cut.', async () => {
+      const src = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8') + fs.readFileSync(path.join(pkg, 'gui/src/view.js'), 'utf8');
+      const sites = [...src.matchAll(/\blimit:\s*\d+/g)].map(m => [...src.slice(0, m.index).matchAll(/(?:async )?function (\w+)\(/g)].at(-1)?.[1]);
+      const total = (await q.agent.call('turnrow.shows.search', {limit: 1})).total;
+      check('P4 no list in gui/src/ is cut by a fixed limit without paging or "Showing N of M"', sites.length === 3 && same([...new Set(sites)].sort(), ['allNotices', 'allShows', 'showEvent'])
+        && /data-truncated/.test(src) && /'Showing ' \+ n \+ ' of '/.test(src) && total > 0, sites);
+      return 'limit: found in ' + sites.join(', ') + ' (shows.search total ' + total + ')';
+    }, {shot: false});
+
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));
     check('Every step is confirmed over MCP by a separate Agent session (proposal line 141)', unconfirmed.length === 0, unconfirmed);
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
@@ -847,7 +1070,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     check('No page state shows a Turnrow record ID (' + scanned.ids_watched + ' seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs',
       scanned.ids_matching_pattern === scanned.ids_watched && hits(['id', 'seat-or-section-code', 'id-in-input-value']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
-    check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0, unexpected);
+    const failed = report.requests.filter(x => !x.expected);
+    check('No failed request or HTTP error on any route, apart from the lost response and the refused write provoked on purpose', failed.length === 0 && report.requests.length === 2, report.requests);
+    check('Each required workflow has an ordered core interaction (write, visible result, reload, MCP readback)', same([...new Set(report.core_interactions.map(x => x.workflow))].sort(), ['W2', 'W3', 'W4', 'W5', 'W6', 'W7']));
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

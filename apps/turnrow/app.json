@@ -37,7 +37,7 @@
     "real_delivery": false
   },
   "limitations": [
-    "No venue seat-map images, barcodes or real ticket delivery: the web page draws its section map and posters from the records, and a transfer is a recorded address.",
+    "The web page's pictures (show pictures, seat views, venues) are original artwork made for Turnrow, not photographs; the section map is drawn from the records. No barcodes or real ticket delivery: a transfer is a recorded address.",
     "One Turnrow account per App instance. A second account (Owen's, with no payout method) is tested in a separate run bound to that account.",
     "Every show, venue, market listing, buyer and price is a synthetic record inside the App; there is no live market, payment or issuer.",
     "Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.",

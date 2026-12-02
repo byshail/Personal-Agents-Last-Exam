@@ -1228,3 +1228,20 @@ test('The coverage report reads the delivered seed, matches its checksum and say
   assert.equal(report.totals.months_with_records, 24);
   assert.ok(report.totals.global_distinct_dates >= 320);
 });
+
+// ---- The web page's pictures ----
+test('Pictures: gui/public/img holds what dev/build-art.cjs draws, byte for byte, one per show and three per section, and the catalog names them', () => {
+  const {spawnSync} = require('node:child_process'), path = require('node:path'), fs = require('node:fs'), pkg = path.resolve(__dirname, '..');
+  const r = spawnSync(process.execPath, [path.join(pkg, 'dev/build-art.cjs'), '--check'], {cwd: pkg, encoding: 'utf8'});
+  assert.equal(r.status, 0, r.stderr);
+  const seed = require('../data/evaluation/seed.json'), img = path.join(pkg, 'gui/public/img');
+  for (const s of seed.shows) assert.ok(fs.existsSync(path.join(img, 'events', s.show_id + '.svg')), s.show_id);
+  for (const v of seed.venues) for (const s of v.sections) for (const band of ['front', 'middle', 'back']) assert.ok(fs.existsSync(path.join(img, 'seats', v.venue_id, s.section_id + '-' + band + '.svg')), v.venue_id + ' ' + s.section_id + ' ' + band);
+  // The pictures differ: no two files of the dataset are the same bytes.
+  const walk = dir => fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+  const files = walk(img).filter(f => f.endsWith('.svg')), bodies = new Set(files.map(f => fs.readFileSync(f, 'utf8')));
+  assert.equal(bodies.size, files.length);
+  const note = require('../contribution/assets.catalog.json').extensions.find(e => e.namespace === 'turnrow.gui-artwork');
+  assert.equal(note.data.files, files.length);
+  assert.equal(require('../contribution/gui.json').extensions[0].data.root, 'gui/public');
+});

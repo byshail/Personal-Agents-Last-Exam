@@ -13,6 +13,7 @@
     "build:contracts": "node dev/build-contracts.cjs",
     "build:fixtures": "node dev/build-fixtures.cjs",
     "build:dataset": "node dev/build-dataset.cjs",
+    "build:art": "node dev/build-art.cjs",
     "dataset:coverage": "node dev/coverage-report.cjs",
     "dataset:demo": "node examples/dataset-demo.cjs",
     "dataset:slice": "node dev/slice-seed.cjs",

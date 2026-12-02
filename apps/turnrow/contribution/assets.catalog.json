@@ -4,5 +4,21 @@
   "app_id": "turnrow",
   "dataset_ref": "dataset.json",
   "assets": [],
-  "extensions": []
+  "extensions": [
+    {
+      "namespace": "turnrow.gui-artwork",
+      "version": "1",
+      "required": false,
+      "data": {
+        "description": "Pictures of the web page: one per show, the view from the front, middle and back rows of each section, and each venue. Original artwork made for Turnrow by its contributor, under the App licence; not photographs.",
+        "generator": "dev/build-art.cjs",
+        "folder": "gui/public/img",
+        "media_type": "image/svg+xml",
+        "files": 216,
+        "bytes": 3093413,
+        "served_by": "runtime/web/server.cjs from the page static root gui/public (contribution/gui.json)",
+        "not_listed_as_assets": "The local runtime profile allows 64 assets of 1 MiB in all and no SVG media type, and catalog assets belong to the run state bundle, not the page."
+      }
+    }
+  ]
 }

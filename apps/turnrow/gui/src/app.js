@@ -1,8 +1,11 @@
-// Turnrow business page: the fan-to-fan resale service as one fan uses it. Show pages and buying follow an event page
-// on SeatGeek (the event header above the ticket list, a quantity choice, all-in prices, a section map, a checkout
-// panel); selling follows StubHub (the wallet, the sell flow, My listings, sales with their transfer step, payouts).
+// Turnrow business page: the fan-to-fan resale service as one fan uses it. Explore, search and the event page follow
+// StubHub (picture cards with category, city and date filters; the event in one row above the section map and the
+// listing rows with their seat views; the order summary and price breakdown); selling follows StubHub's seller side
+// (the wallet, the sell flow, My listings, sales with their transfer step, payouts) and price alerts SeatGeek's.
 // Every record comes from Turnrow's Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the
-// fixtures or the dataset is embedded here. Turnrow keeps its own name, mark and colours.
+// fixtures or the dataset is embedded here. The pictures are files under gui/public/img, original artwork made for
+// Turnrow by dev/build-art.cjs, which the Host serves from the page's static root. Turnrow keeps its own name, mark
+// and colours.
 import {el} from '/shared/client.js';
 
 const T = {
@@ -55,12 +58,14 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-badge.warn{background:#fff1dc;color:var(--tr-warn)}.tr-badge.bad{background:#fdecea;color:var(--tr-bad)}.tr-badge.good{background:#e5f4ec;color:var(--tr-good)}.tr-badge.grey{background:#eef0f2;color:var(--tr-muted)}
 .tr-banner{border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13px;background:#fff1dc;color:#6d3c00;border:1px solid #f4d39c}
 .tr-banner.bad{background:#fdecea;border-color:#f3b9b4;color:#7c1b14}
-.tr-event{display:grid;grid-template-columns:160px minmax(0,1fr);gap:22px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:14px;padding:18px;margin:12px 0}
-.tr-event h2{font-size:28px;margin-bottom:6px}
-.tr-event .tr-when{font-size:16px;font-weight:600}
-.tr-event .tr-where{color:var(--tr-muted);margin-top:2px}
-.tr-poster{display:block;border-radius:10px;width:100%;height:auto;box-shadow:0 6px 18px #0b2a3022}
-.tr-poster.small{width:64px;border-radius:7px}
+.tr-thumb{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:10px;background:#dfe6ea}
+.tr-event{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:16px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px 14px;margin:8px 0 12px}
+.tr-event .tr-thumb{width:112px;border-radius:8px}
+.tr-event h2{font-size:22px;margin:0 0 3px;line-height:1.2}
+.tr-event .tr-when{font-size:14px;font-weight:650;margin:0}
+.tr-event .tr-where{color:var(--tr-muted);margin:0;font-size:13px}
+.tr-event .tr-actions{margin-top:0;justify-content:flex-end}
+.tr-event .tr-row{gap:6px;margin-bottom:4px}
 .tr-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .tr-mapcol{position:sticky;top:8px}
 .tr-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:6px;align-items:start}
@@ -80,7 +85,11 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-listhead label{font-size:13px;display:flex;align-items:center;gap:6px}
 .tr-listhead input[type=checkbox]{width:auto}
 .tr-count{font-size:14px;margin:4px 0 8px}
-.tr-ticket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--tr-line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.tr-ticket{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--tr-line);border-radius:10px;padding:10px 14px 10px 10px;margin-bottom:8px}
+.tr-seatview{display:block;width:96px;height:64px;object-fit:cover;border-radius:6px;background:#dfe6ea}
+.tr-viewpic{display:block;width:100%;height:210px;object-fit:cover;border-radius:8px;margin:8px 0 2px;background:#dfe6ea}
+.tr-checkout figure{margin:0}.tr-checkout figcaption{font-size:11px;color:var(--tr-muted)}
+.tr-truncated{font-size:12px;color:var(--tr-warn);margin:-4px 0 8px}
 .tr-ticket:hover{border-color:var(--tr-teal-2);background:#fbfefe}
 .tr-ticket[aria-pressed=true]{border-color:var(--tr-coral);box-shadow:0 0 0 2px #e8603c33}
 .tr-ticket strong{font-size:14px}
@@ -102,20 +111,49 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-seating summary{cursor:pointer;font-weight:650}
 .tr-seating ul{list-style:none;padding:0;margin:8px 0 0;font-size:12px;columns:2;column-gap:18px}
 .tr-seating li{padding:3px 0;break-inside:avoid}
-.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.tr-showcard{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px;text-decoration:none;color:inherit}
-.tr-showcard:hover{border-color:var(--tr-teal-2)}
-.tr-showcard strong{display:block;font-size:14px}
-.tr-showcard small{color:var(--tr-muted)}
+.tr-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.tr-cats{display:flex;gap:6px;flex-wrap:wrap;margin-right:6px}
+.tr-cats a{padding:7px 15px;border-radius:18px;border:1px solid var(--tr-line);background:#fff;color:var(--tr-ink);text-decoration:none;font-size:13px;font-weight:650}
+.tr-cats a[aria-current=true]{background:var(--tr-ink);color:#fff;border-color:var(--tr-ink)}
+.tr-filters select{width:auto;border-radius:18px;padding:7px 12px;font-size:13px}
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px 16px}
+.tr-showcard{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit}
+.tr-showcard .tr-thumb{margin-bottom:6px;border-radius:12px;transition:transform .15s}
+.tr-showcard:hover .tr-thumb{transform:scale(1.02)}
+.tr-showcard strong{display:block;font-size:15px;line-height:1.25}
+.tr-showcard small{color:var(--tr-muted);font-size:13px}
+.tr-showcard .tr-row{margin-top:4px;gap:6px}
+.tr-rows{display:grid;gap:8px}
+.tr-showrow{display:grid;grid-template-columns:62px 108px minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:10px 14px;text-decoration:none;color:inherit}
+.tr-showrow:hover{border-color:var(--tr-teal-2)}
+.tr-showrow .tr-thumb{width:108px;border-radius:8px}
+.tr-showrow strong{display:block;font-size:15px}.tr-showrow small{display:block;color:var(--tr-muted);font-size:13px}
+.tr-date{text-align:center;line-height:1.15}.tr-date b{display:block;font-size:12px;color:var(--tr-coral);letter-spacing:.06em}.tr-date span{display:block;font-size:24px;font-weight:750}.tr-date small{display:block;color:var(--tr-muted);font-size:11px}
+.tr-see{background:var(--tr-teal);color:#fff;border-radius:18px;padding:8px 16px;font-weight:650;font-size:13px;white-space:nowrap}
+.tr-shown{font-size:13px;color:var(--tr-muted);margin:14px 0 4px;text-align:center}
 .tr-month{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--tr-muted);margin:18px 0 8px}
 .tr-group{background:#fff;border:1px solid var(--tr-line);border-radius:12px;margin-bottom:12px;overflow:hidden}
-.tr-group-head{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--tr-line)}
-.tr-group-head .tr-poster{width:56px}
+.tr-group-head{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--tr-line)}
+.tr-group-head .tr-thumb{width:96px;border-radius:8px}
+.tr-order{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:4px 18px;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:14px;margin-bottom:12px}
+.tr-order>.tr-thumb{width:132px;grid-row:span 2}
+.tr-order h3{font-size:16px;margin:0}
+.tr-order h3 a{color:var(--tr-ink);text-decoration:none}.tr-order h3 a:hover{text-decoration:underline}
+.tr-order .tr-sub{margin:2px 0 0}
+.tr-order-seats{font-weight:650;font-size:14px;margin:8px 0 0}
+.tr-meta{list-style:none;padding:0;margin:6px 0 0;font-size:13px;color:var(--tr-muted);display:grid;gap:3px}
+.tr-meta strong{color:var(--tr-ink);font-weight:600}
+.tr-amount{text-align:right;min-width:160px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.tr-amount b{display:block;font-size:20px;line-height:1.1}
+.tr-amount small{color:var(--tr-muted);font-size:12px;max-width:200px}
+.tr-order>.tr-banner,.tr-order>.tr-actions{grid-column:2 / -1;margin:6px 0 0}
+.tr-focus{outline:3px solid var(--tr-coral);outline-offset:2px}
+.tr-venue{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start}
+.tr-venue .tr-thumb{aspect-ratio:16/9}
 .tr-table{width:100%;border-collapse:collapse;font-size:13px}
 .tr-table th{text-align:left;color:var(--tr-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px 14px;border-bottom:1px solid var(--tr-line)}
 .tr-table td{padding:9px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
 .tr-table tr:last-child td{border-bottom:0}
-.tr-table.keep td:first-child{width:118px;white-space:nowrap;color:var(--tr-muted)}
 .tr-table td.nw{white-space:nowrap}
 .tr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .tr-actions button{font-size:12px;padding:6px 12px}
@@ -143,12 +181,17 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-notice time{font-size:11px;color:var(--tr-muted)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
-@media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:110px minmax(0,1fr)}.tr-event h2{font-size:22px}}
+@media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:96px minmax(0,1fr)}.tr-event .tr-thumb{width:96px}.tr-event .tr-actions{grid-column:1 / -1;justify-content:flex-start}}
 @media(max-width:600px){.tr-top{padding:10px 14px;gap:10px}.tr-brand{font-size:19px}.tr-who{margin-left:0;text-align:left;width:100%}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
-.tr-event{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px}.tr-event h2{font-size:19px}.tr-event .tr-when{font-size:14px}
+.tr-event{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:10px}.tr-event .tr-thumb{width:84px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}
+.tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.tr-showcard strong{font-size:13px}.tr-showcard small{font-size:12px}
+.tr-showrow{grid-template-columns:48px minmax(0,1fr);gap:10px}.tr-showrow .tr-thumb,.tr-showrow .tr-see{display:none}
+.tr-ticket{grid-template-columns:64px minmax(0,1fr) auto;gap:8px}.tr-seatview{width:64px;height:44px}
+.tr-order{grid-template-columns:72px minmax(0,1fr);gap:4px 12px;padding:12px}.tr-order>.tr-thumb{width:72px;grid-row:auto}.tr-amount{grid-column:2;text-align:left;align-items:flex-start;min-width:0}
+.tr-venue{grid-template-columns:minmax(0,1fr)}.tr-group-head{grid-template-columns:64px minmax(0,1fr)}.tr-group-head .tr-thumb{width:64px}.tr-group-head>:last-child{grid-column:1 / -1}
 .tr-rules dl{grid-template-columns:minmax(0,1fr)}.tr-rules dt{margin-top:6px}.tr-seating ul{columns:1}
-.tr-table th:nth-child(n+4),.tr-table td:nth-child(n+4){display:none}.tr-table.keep td,.tr-table.keep th{display:table-cell}
-.tr-table td,.tr-table th{padding:8px 8px}.tr-table.keep td:first-child{width:76px;white-space:normal;font-size:12px}
+.tr-table th:nth-child(n+4),.tr-table td:nth-child(n+4){display:none}
+.tr-table td,.tr-table th{padding:8px 8px}
 .tr-readonly{margin:0 12px 6px}}
 `;
 const sheet = new CSSStyleSheet();
@@ -325,7 +368,7 @@ const dialog = el('dialog', {'aria-label': 'Turnrow'});
 const refreshButton = el('button', {type: 'button', 'data-action': 'refresh', onclick: () => refresh()}, 'Refresh');
 root.replaceChildren(el('div', {class: 'tr-shell'},
   el('header', {class: 'tr-top'},
-    el('a', {class: 'tr-brand', href: '#/explore', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
+    link(['explore'], {class: 'tr-brand', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
     el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); go('explore', searchBox.value.trim());}}, searchBox),
     who),
   nav, status, readonlyNote, main, dialog));
@@ -348,65 +391,18 @@ function loading(value) {
 const empty = (title, text, ...extra) => el('div', {class: 'tr-empty'}, el('h3', {}, title), el('p', {}, text), ...extra);
 const badge = (text, tone = '') => el('span', {class: 'tr-badge ' + tone}, text);
 
-// ---------- synthetic artwork: posters and section maps, drawn on <canvas> ----------
-function hash(text) {let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h;}
-function rng(seed) {let a = seed >>> 0; return () => {a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;};}
-const PALETTES = {
-  sports: [['#0d5c63', '#e8603c', '#f4efe6'], ['#1d3557', '#f1a208', '#f8f4ec'], ['#283618', '#dda15e', '#fefae0']],
-  concert: [['#3a0ca3', '#f72585', '#ffd6ff'], ['#10002b', '#ff9e00', '#ffe8cc'], ['#03045e', '#00b4d8', '#caf0f8'], ['#370617', '#f48c06', '#ffe8d6']],
-  theatre: [['#3d0c11', '#d4a373', '#faedcd'], ['#1b263b', '#c9a227', '#f2e9d8'], ['#2b2d42', '#ef233c', '#edf2f4']],
-};
-function wrap(ctx, text, width) {
-  const lines = [];
-  let line = '';
-  for (const word of String(text).split(/\s+/)) {
-    const next = line ? line + ' ' + word : word;
-    if (ctx.measureText(next).width > width && line) {lines.push(line); line = word;} else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-// A poster in the show's own palette: stripes and a crest for a game, a glow and rings for a concert, curtains and a
-// spotlight for a play; the title and date set in a system font. Seeded by the show, so it never changes.
-function poster(show, size = 'large') {
-  const w = 320, h = 420, scale = 2, canvas = el('canvas', {width: w * scale, height: h * scale, class: 'tr-poster' + (size === 'small' ? ' small' : ''),
-    role: 'img', 'aria-label': 'Poster for ' + show.title});
-  const ctx = canvas.getContext('2d'), r = rng(hash(show.show_id)), pal = PALETTES[show.kind] || PALETTES.concert, [deep, hot, light] = pal[Math.floor(r() * pal.length)];
-  ctx.scale(scale, scale);
-  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, deep); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  if (show.kind === 'sports') {
-    ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-0.35 + r() * 0.2);
-    for (let i = -6; i < 7; i++) {ctx.fillStyle = i % 2 ? hot : deep; ctx.globalAlpha = 0.55; ctx.fillRect(i * 34, -h, 17, h * 2);}
-    ctx.restore(); ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(w / 2, 150, 70, 0, Math.PI * 2); ctx.fillStyle = light; ctx.fill();
-    ctx.beginPath(); ctx.arc(w / 2, 150, 58, 0, Math.PI * 2); ctx.fillStyle = deep; ctx.fill();
-    ctx.fillStyle = hot; ctx.font = '800 46px -apple-system, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('V', w / 2, 167);
-  } else if (show.kind === 'concert') {
-    const cx = w * (0.3 + r() * 0.4), cy = 140 + r() * 40;
-    const glow = ctx.createRadialGradient(cx, cy, 5, cx, cy, 220); glow.addColorStop(0, hot); glow.addColorStop(0.45, deep); glow.addColorStop(1, '#000000');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = light; for (let i = 1; i < 7; i++) {ctx.globalAlpha = 0.5 - i * 0.06; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 24 * i + r() * 8, 0, Math.PI * 2); ctx.stroke();}
-    ctx.globalAlpha = 1;
-  } else {
-    for (let i = 0; i < 9; i++) {
-      const x = i * (w / 8) - 10, cur = ctx.createLinearGradient(x, 0, x + w / 8, 0);
-      cur.addColorStop(0, deep); cur.addColorStop(0.5, '#000000'); cur.addColorStop(1, deep); ctx.fillStyle = cur; ctx.globalAlpha = 0.85; ctx.fillRect(x, 0, w / 8 + 2, h);
-    }
-    ctx.globalAlpha = 1;
-    const spot = ctx.createRadialGradient(w / 2, 170, 10, w / 2, 170, 140); spot.addColorStop(0, light); spot.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = spot; ctx.beginPath(); ctx.ellipse(w / 2, 170, 120, 90, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = hot; ctx.fillRect(0, 0, w, 22);
-  }
-  ctx.fillStyle = light; ctx.textAlign = 'left';
-  const font = show.title.length > 26 ? 23 : 30;
-  ctx.font = '800 ' + font + 'px -apple-system, "Segoe UI", sans-serif';
-  const lines = wrap(ctx, show.title, w - 40).slice(0, 4);
-  lines.forEach((line, i) => ctx.fillText(line, 20, 352 - (lines.length - 1 - i) * (font + 5)));
-  ctx.font = '600 15px -apple-system, "Segoe UI", sans-serif'; ctx.globalAlpha = 0.85;
-  ctx.fillText(show.venue_name || '', 20, h - 46);
-  if (show.starts_at) ctx.fillText(dayOf(show.starts_at), 20, h - 24);
-  ctx.globalAlpha = 1;
-  return canvas;
+// ---------- pictures: original artwork made for Turnrow (dev/build-art.cjs), served from gui/public/img ----------
+// One picture per show (the act or the two teams, as an event card shows them), the view from the front, middle and
+// back rows of every section, and each venue from outside. Alt texts name the record as the page does.
+const picture = (file, alt, attrs) => el('img', {src: '/img/' + file, alt, loading: 'lazy', decoding: 'async', ...attrs});
+const eventPic = (show, cls = 'tr-thumb') => picture('events/' + encodeURIComponent(show.show_id) + '.svg', show.title, {class: cls, width: '600', height: '400'});
+const venuePic = venue => picture('venues/' + encodeURIComponent(venue.venue_id) + '.svg', venue.name + ' from outside', {class: 'tr-thumb', width: '640', height: '360'});
+// The band is the third of the section's rows the row falls in, as dev/art/seats.cjs draws it.
+function seatPic(venue, sectionId, row, cls = 'tr-seatview') {
+  const rows = (venue.sections.find(x => x.section_id === sectionId)?.rows || []).map(x => x.row);
+  const band = ['front', 'middle', 'back'][Math.min(2, Math.floor(3 * Math.max(0, rows.indexOf(row)) / Math.max(1, rows.length)))];
+  return picture('seats/' + encodeURIComponent(venue.venue_id) + '/' + encodeURIComponent(sectionId) + '-' + band + '.svg', 'View from ' + sectionName(sectionId) + ', Row ' + row,
+    {class: cls, width: '360', height: '240', 'data-band': band});
 }
 
 // The section map: each level of the venue is a ring of sections around the field, or an arc facing the stage. A
@@ -518,25 +514,101 @@ async function writeFrom(tool, args, done, {error}) {
 }
 
 // ---------- views ----------
+// ---------- reads that page ----------
+// Every show the filters match. shows.search answers at most 100 a call, in start order, with the total: the next call
+// starts on the last day seen (that day again, de-duplicated) until the total is reached.
+async function allShows(filters = {}) {
+  const seen = new Map();
+  let first = null, from = filters.from;
+  for (;;) {
+    const found = await call(T.search, {...filters, ...(from ? {from} : {}), limit: 100});
+    first = first || found;
+    const before = seen.size;
+    for (const x of found.shows) seen.set(x.show_id, x);
+    if (seen.size >= first.total || seen.size === before || found.shows.length < 100) break;
+    const last = found.shows.at(-1);
+    from = wallOf(last.starts_at ?? last.original_starts_at).slice(0, 10);
+  }
+  return {shows: [...seen.values()], total: first.total, version: first.version};
+}
+// Every notice, newest first. notices.list answers at most 500 a call and gives no total: while a call comes back full,
+// the next one ends on the oldest day seen (that day again, de-duplicated).
+async function allNotices() {
+  const seen = new Map();
+  let first = null, to;
+  for (;;) {
+    const found = await call(T.notices, {...(to ? {to} : {}), limit: 500});
+    first = first || found;
+    const before = seen.size;
+    for (const n of found.notices) seen.set(n.notice_id, n);
+    if (found.notices.length < 500 || seen.size === before) break;
+    to = wallOf(found.notices.at(-1).created_at).slice(0, 10);
+  }
+  return {notices: [...seen.values()], version: first.version};
+}
+// The first `size` records of a list and, when there are more, "Showing N of M" with a button for the next ones.
+function more(list, render, {size = 24, noun = 'events'} = {}) {
+  const box = el('div', {class: 'tr-paged'});
+  const draw = n => box.replaceChildren(render(list.slice(0, n)), n < list.length
+    ? el('p', {class: 'tr-shown', 'data-shown': String(n), 'data-total': String(list.length)}, 'Showing ' + n + ' of ' + list.length + ' ' + noun + ' ',
+      el('button', {type: 'button', 'data-action': 'more', onclick: () => draw(Math.min(list.length, n + size))}, 'Show more'))
+    : '');
+  draw(Math.min(size, list.length));
+  return box;
+}
+
+const KINDS = [['', 'All events'], ['sports', 'Sports'], ['concert', 'Concerts'], ['theatre', 'Theatre']];
+const startOf = s => s.starts_at ?? s.original_starts_at;
+const over = s => s.ended || s.status === 'cancelled';
+// The date as an event list shows it: "DEC / 12 / Sat 8:00 PM PST".
+function dateBlock(s) {
+  if (!s.starts_at) return el('span', {class: 'tr-date'}, el('b', {}, 'TBA'), el('small', {}, 'New date'));
+  const p = parts({month: 'short', day: 'numeric', weekday: 'short'}, Date.parse(s.starts_at));
+  return el('span', {class: 'tr-date'}, el('b', {}, p.month.toUpperCase()), el('span', {}, p.day), el('small', {}, p.weekday + ' ' + hourOf(s.starts_at)));
+}
+const priceBadge = s => s.lowest_all_in_per_ticket_cents !== null ? badge('From ' + money(s.lowest_all_in_per_ticket_cents) + ' all-in') : badge('No tickets listed', 'grey');
+
 async function showExplore(r) {
-  const query = r.a;
-  if (query) searchBox.value = query;
-  const found = await call(T.search, {query, limit: 100});
+  // #/explore/<words>/<category>/<city>/<month, YYYY-MM>: every filter lives in the address, so a reload, a link or
+  // Back gives the same list.
+  const [query, kind, city, month] = [r.a, r.b, r.c, r.d];
+  searchBox.value = query;
+  const lastDay = month ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate() : 0;
+  const filters = {...(query ? {query} : {}), ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(month ? {from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0')} : {})};
+  const found = await allShows(filters), every = Object.keys(filters).length ? await allShows() : found;
   setVersion(found);
-  const upcoming = found.shows.filter(s => !s.ended && s.status !== 'cancelled'), past = found.shows.filter(s => s.ended || s.status === 'cancelled');
-  const card = s => link(['show', s.show_id], {class: 'tr-showcard', 'data-show': s.show_id}, poster(s, 'small'),
-    el('span', {}, el('strong', {}, s.title), el('small', {}, s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced'),
-      el('small', {}, s.venue_name + ' · ' + s.city), el('span', {class: 'tr-row'}, statusBadge(s),
-        s.lowest_all_in_per_ticket_cents !== null ? badge('From ' + money(s.lowest_all_in_per_ticket_cents) + ' all-in') : badge('No tickets listed', 'grey'))));
-  const byMonth = list => {
+  const upcoming = found.shows.filter(s => !over(s)), past = found.shows.filter(over).reverse();
+  const to = (k, c, m) => ['explore', query, k, c, m];
+  const cities = [...new Set(every.shows.map(s => s.city))].sort();
+  const monthsOf = list => [...new Set(list.map(s => wallOf(startOf(s)).slice(0, 7)))];
+  const soon = monthsOf(every.shows.filter(s => !over(s))), earlier = monthsOf(every.shows.filter(over)).reverse().filter(m => !soon.includes(m));
+  const monthName = m => monthOf(m + '-15T20:00:00Z'), option = (value, label, on) => el('option', {value, selected: on ? 'selected' : false}, label);
+  const bar = el('div', {class: 'tr-filters'},
+    el('nav', {class: 'tr-cats', 'aria-label': 'Categories'}, ...KINDS.map(([k, label]) => link(to(k, city, month), {'aria-current': String(kind === k), 'data-kind': k || 'all'}, label))),
+    el('select', {name: 'city', 'aria-label': 'City', onchange: e => go(...to(kind, e.target.value, month))}, option('', 'All cities', !city), ...cities.map(c => option(c, c, c === city))),
+    el('select', {name: 'month', 'aria-label': 'Dates', onchange: e => go(...to(kind, city, e.target.value))}, option('', 'All dates', !month),
+      el('optgroup', {label: 'Coming up'}, ...soon.map(m => option(m, monthName(m), m === month))),
+      earlier.length ? el('optgroup', {label: 'Past'}, ...earlier.map(m => option(m, monthName(m), m === month))) : ''),
+    kind || city || month ? link(['explore', query], {class: 'tr-link', 'data-action': 'clear-filters'}, 'Clear filters') : '');
+  // Picture cards grouped by month, as StubHub's Explore; search results as dated rows, as its search page.
+  const card = s => link(['show', s.show_id], {class: 'tr-showcard', 'data-show': s.show_id}, eventPic(s), el('strong', {}, s.title),
+    el('small', {}, s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced'), el('small', {}, s.venue_name + ' · ' + s.city),
+    el('span', {class: 'tr-row'}, statusBadge(s), priceBadge(s)));
+  const row = s => link(['show', s.show_id], {class: 'tr-showrow', 'data-show': s.show_id}, dateBlock(s), eventPic(s),
+    el('span', {}, el('strong', {}, s.title), el('small', {}, s.venue_name + ' · ' + s.city), el('span', {class: 'tr-row'}, statusBadge(s), priceBadge(s))),
+    el('span', {class: 'tr-see', 'aria-hidden': 'true'}, 'See tickets'));
+  const grid = list => {
     const groups = new Map();
-    for (const s of list) {const m = monthOf(s.starts_at ?? s.original_starts_at); groups.set(m, [...(groups.get(m) || []), s]);}
-    return [...groups].flatMap(([m, shows]) => [el('h3', {class: 'tr-month'}, m), el('div', {class: 'tr-grid'}, ...shows.map(card))]);
+    for (const s of list) {const m = monthOf(startOf(s)); groups.set(m, [...(groups.get(m) || []), s]);}
+    return el('div', {}, ...[...groups].flatMap(([m, shows]) => [el('h3', {class: 'tr-month'}, m), el('div', {class: 'tr-grid'}, ...shows.map(card))]));
   };
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'),
+  const render = query ? list => el('div', {class: 'tr-rows'}, ...list.map(row)) : grid;
+  const what = (KINDS.find(([k]) => k === kind)?.[1] || 'All events').replace('All events', 'Events') + (city ? ' in ' + city : '') + (month ? ' · ' + monthName(month) : '');
+  main.replaceChildren(el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : kind || city || month ? what : 'Explore events'), bar,
     el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
-    ...(upcoming.length ? byMonth(upcoming) : [empty('No upcoming events', query ? 'Nothing coming up matches “' + query + '”.' : 'There are no upcoming events yet.')]),
-    ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past and cancelled events (' + past.length + ')'), ...byMonth([...past].reverse()))] : []));
+    upcoming.length ? el('section', {'data-list': 'upcoming', 'aria-label': 'Upcoming events'}, more(upcoming, render))
+      : empty('No upcoming events', query ? 'Nothing coming up matches “' + query + '”.' : kind || city || month ? 'No upcoming events match these filters.' : 'There are no upcoming events yet.'),
+    past.length ? el('details', {class: 'tr-card', 'data-list': 'past'}, el('summary', {}, 'Past and cancelled events (' + past.length + ')'), more(past, render, {noun: 'past events'})) : '');
 }
 function statusBadge(s) {
   if (s.status === 'cancelled') return badge('Cancelled', 'bad');
@@ -575,26 +647,35 @@ async function showEvent(r) {
   // #/show/<show>/<quantity>/<section>/<chosen listing>/<"together">/<max all-in per ticket, cents>/<"delivery" sort>
   const id = r.a, quantity = Number(r.b) || 2, section = r.c || '', picked = r.d || '', together = r.e === 'together', max = Number(r.f) || 0, soonest = r.g === 'delivery';
   const {show} = await call(T.show, {show_id: id});
+  // listings.search answers at most 200, cheapest first, with the total. A chosen section is asked of Turnrow, so its
+  // list is never cut by the other sections; a cut list says so.
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
   const [market, wallet, venue] = [await call(T.market, filters), await call(T.wallet, {show_id: id}), await call(T.venue, {venue_id: show.venue.venue_id})];
   setVersion(market);
-  const listings = market.listings.filter(l => !section || l.section_id === section);
+  const inSection = section ? await call(T.market, {...filters, section_ids: [section]}) : market;
+  const listings = [...inSection.listings];
   if (soonest) listings.sort((x, y) => Date.parse(x.for_quantity.deliver_by) - Date.parse(y.for_quantity.deliver_by) || x.for_quantity.all_in_per_ticket_cents - y.for_quantity.all_in_per_ticket_cents);
   const stats = new Map();
   for (const l of market.listings) {const st = stats.get(l.section_id) || {min: Infinity, n: 0}; st.min = Math.min(st.min, l.for_quantity.all_in_per_ticket_cents); st.n++; stats.set(l.section_id, st);}
-  const chosen = market.listings.find(l => l.listing_id === picked) || null;
+  let chosen = inSection.listings.find(l => l.listing_id === picked) || market.listings.find(l => l.listing_id === picked) || null;
+  // A chosen listing outside the list read (a link, a reload) is read on its own; one that has sold or no longer fits
+  // the quantity says so instead of opening an order summary.
+  if (picked && !chosen) chosen = await call(T.listing, {listing_id: picked, quantity}).then(x => x.listing, e => {if (e.code === 'not_found') return null; throw e;});
+  const gone = picked && !chosen?.for_quantity;
+  if (gone) chosen = null;
   const held = wallet.tickets.filter(k => k.status === 'held'), mine = wallet.tickets.filter(k => k.status !== 'void');
   const view = (o = {}) => go('show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
     (o.max ?? max) ? String(o.max ?? max) : '', (o.soonest ?? soonest) ? 'delivery' : '');
   const pick = next => view({section: next});
-  const header = el('section', {class: 'tr-event', 'aria-label': 'Event'}, poster({...show, venue_name: show.venue.name}),
+  // The event in one row above the map and the tickets, as on StubHub: picture, title, date and venue, actions.
+  const header = el('section', {class: 'tr-event', 'aria-label': 'Event'}, eventPic(show),
     el('div', {}, el('div', {class: 'tr-row'}, badge(KIND[show.kind]), statusBadge(show)), el('h2', {}, show.title),
       el('p', {class: 'tr-when'}, show.starts_at ? dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) : 'New date to be announced'),
       show.original_starts_at ? el('p', {class: 'tr-where'}, 'Originally ' + when(show.original_starts_at)) : '',
-      el('p', {class: 'tr-where'}, show.venue.name + ' · ' + show.venue.city),
-      el('div', {class: 'tr-actions'},
-        held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', id)}, 'Sell your tickets') : '',
-        can(T.alert) && (show.listing_open || show.status === 'postponed') ? el('button', {type: 'button', 'data-action': 'set-alert', onclick: () => alertForm(show, venue.venue)}, '🔔 Set price alert') : '')));
+      el('p', {class: 'tr-where'}, show.venue.name + ' · ' + show.venue.city)),
+    el('div', {class: 'tr-actions'},
+      held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', id)}, 'Sell your tickets') : '',
+      can(T.alert) && (show.listing_open || show.status === 'postponed') ? el('button', {type: 'button', 'data-action': 'set-alert', onclick: () => alertForm(show, venue.venue)}, '🔔 Set price alert') : ''));
   const rules = el('section', {class: 'tr-card tr-rules', 'aria-label': 'Resale rules'}, el('h3', {}, 'Resale rules for this event'),
     el('dl', {},
       el('dt', {}, 'Price cap'), el('dd', {'data-rule': 'cap'}, show.rules.price_cap_ratio === null ? 'No cap: ' + show.venue.city + ' does not limit resale prices'
@@ -604,7 +685,7 @@ async function showEvent(r) {
       el('dt', {}, 'If rescheduled'), el('dd', {'data-rule': 'refund'}, show.rules.reschedule_refund_days ? 'Purchases can be refunded for ' + plural(show.rules.reschedule_refund_days, 'day') + ' after the change'
         + (show.rules.reschedule_refund_until ? ', until ' + when(show.rules.reschedule_refund_until) : '') : 'No refunds'),
       el('dt', {}, 'Face value'), el('dd', {}, faceSummary(show))));
-  const seating = el('details', {class: 'tr-card tr-seating'}, el('summary', {}, 'Seating plan: ' + plural(venue.venue.sections.length, 'section') + ', ' + venue.venue.seat_count.toLocaleString('en-US') + ' seats'),
+  const seating = el('details', {class: 'tr-seating'}, el('summary', {}, 'Seating plan: ' + plural(venue.venue.sections.length, 'section') + ', ' + venue.venue.seat_count.toLocaleString('en-US') + ' seats'),
     el('ul', {}, ...venue.venue.sections.map(s => el('li', {}, el('strong', {}, sectionName(s.section_id)), ' · ' + s.level + ' · Rows ' + s.rows[0].row + '–' + s.rows.at(-1).row
       + ' · ' + s.seat_count.toLocaleString('en-US') + ' seats' + (s.rows.some(x => x.obstructed_seats.length) ? ' · some obstructed views' : '')))));
   // The quantity sits at the top of the tickets, as on StubHub: a button that opens "How many tickets?".
@@ -617,10 +698,13 @@ async function showEvent(r) {
   const adjacent = el('label', {}, el('input', {type: 'checkbox', name: 'together', checked: together ? 'checked' : false, onchange: e => view({together: e.target.checked})}), 'Seats together');
   const order = el('select', {name: 'sort', 'aria-label': 'Sort tickets', onchange: e => view({soonest: e.target.value === 'delivery'})},
     el('option', {value: 'price', selected: soonest ? false : 'selected'}, 'Lowest price'), el('option', {value: 'delivery', selected: soonest ? 'selected' : false}, 'Soonest delivery'));
-  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, chosen, quantity) : '',
+  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, chosen, quantity, venue.venue) : '',
+    gone ? el('div', {class: 'tr-banner', 'data-gone': ''}, 'Those seats are no longer available for ' + plural(quantity, 'ticket') + '. Choose other tickets below.') : '',
     el('div', {class: 'tr-listhead'}, qty, priceCap, adjacent, order, section ? el('button', {type: 'button', 'data-action': 'all-sections', onclick: () => pick('')}, 'Show all sections') : ''),
-    el('h3', {class: 'tr-count'}, plural(listings.length, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
-    ...(listings.length ? pageOf(listings, l => ticketCard(l, l.listing_id === picked, () => view({picked: l.listing_id})), picked)
+    el('h3', {class: 'tr-count'}, plural(inSection.total, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
+    inSection.total > inSection.listings.length ? el('p', {class: 'tr-truncated', 'data-truncated': String(inSection.total)}, 'Showing the ' + inSection.listings.length + ' cheapest of ' + inSection.total
+      + ' listings' + (soonest ? ' (sorted by delivery among those)' : '') + '. Choose a section or a price to see the others.') : '',
+    ...(listings.length ? pageOf(listings, l => ticketCard(l, l.listing_id === picked, () => view({picked: l.listing_id}), venue.venue), picked)
       : [empty(market.listings.length ? 'Nothing in ' + sectionName(section) : 'No tickets for ' + plural(quantity, 'ticket'), show.listing_open === false && show.status !== 'postponed'
         ? 'Resale for this event is closed.' : 'Try another quantity or section, or set a price alert.')]));
   const mapCard = el('section', {class: 'tr-map', 'aria-label': 'Section map'},
@@ -639,9 +723,11 @@ async function showEvent(r) {
   const yours = mine.length ? el('section', {class: 'tr-card', 'aria-label': 'Your tickets'}, el('h3', {}, 'Your tickets for this event'),
     el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => statusWord(k.status)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
+  const about = el('section', {class: 'tr-card', 'aria-label': 'Venue'}, el('h3', {}, 'About ' + venue.venue.name),
+    el('div', {class: 'tr-venue'}, venuePic(venue.venue), el('div', {}, el('p', {class: 'tr-sub'}, venue.venue.address), seating)));
   main.replaceChildren(changeBanner(show), header,
     el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, yours), list),
-    el('div', {class: 'tr-details'}, rules, seating));
+    el('div', {class: 'tr-details'}, rules, about));
 }
 // The first 12 tickets, cheapest first, and a button for the rest (the chosen one always shows).
 function pageOf(list, render, picked) {
@@ -665,9 +751,10 @@ function rowSeats(ids) {
 }
 // A listing row: the section, the row and the seats for the chosen quantity, whether they are together, its features,
 // and the all-in price per ticket.
-function ticketCard(l, pressed, onclick) {
+function ticketCard(l, pressed, onclick, venue) {
   const q = l.for_quantity, features = [l.aisle ? 'Aisle seat' : '', l.obstructed_view ? 'Obstructed view' : '', SPLIT_SHORT[l.split_rule], l.own ? 'Your listing' : ''].filter(Boolean);
   return el('button', {type: 'button', class: 'tr-ticket', 'data-listing': l.listing_id, 'aria-pressed': String(pressed), onclick},
+    seatPic(venue, l.section_id, q.seat_ids[0].split('-')[1]),
     el('span', {}, el('strong', {}, sectionName(l.section_id)), el('span', {class: 'tr-seatline'}, rowSeats(q.seat_ids)),
       el('small', {class: q.adjacent ? 'tr-together' : 'tr-apart'}, q.adjacent ? plural(q.quantity, 'ticket') + ' together' : plural(q.quantity, 'ticket') + ', not side by side'),
       el('small', {}, features.join(' · ')),
@@ -694,10 +781,11 @@ function priceBreakdown(q) {
   dialog.onclose = null;
   dialog.showModal();
 }
-function checkout(show, l, quantity) {
+function checkout(show, l, quantity, venue) {
   const q = l.for_quantity, max = dollarsIn('max_total', q.total_cents, {'aria-label': 'Maximum total'});
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
-    el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side') + ' · sold by ' + (l.own ? 'you' : 'another fan')),
+    el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)),
+    el('figure', {}, seatPic(venue, l.section_id, q.seat_ids[0].split('-')[1], 'tr-viewpic'), el('figcaption', {}, 'View from your seats')), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side') + ' · sold by ' + (l.own ? 'you' : 'another fan')),
     el('h4', {}, 'Order summary'),
     el('div', {class: 'tr-lines'},
       el('span', {}, 'Tickets'), el('span', {}, quantity + ' × ' + money(q.all_in_per_ticket_cents)),
@@ -740,7 +828,7 @@ function alertForm(show, venue) {
           const id = /\b(mkt|lst)-[a-z0-9-]+/.exec(e.detail || '')?.[0];
           if (id) {
             const {listing} = await call(T.listing, {listing_id: id, quantity: args.quantity});
-            ui.extra.replaceChildren(el('p', {class: 'tr-sub'}, 'This listing already fits:'), ticketCard(listing, false, () => {dialog.close(); go('show', show.show_id, String(args.quantity), '', id);}));
+            ui.extra.replaceChildren(el('p', {class: 'tr-sub'}, 'This listing already fits:'), ticketCard(listing, false, () => {dialog.close(); go('show', show.show_id, String(args.quantity), '', id);}, venue));
           }
         }
         return false;
@@ -817,13 +905,13 @@ function sellFields(form, ticketOf) {
 async function showWallet() {
   const {tickets, version} = await call(T.wallet, {});
   setVersion({version});
-  const shows = new Map((await call(T.search, {limit: 100})).shows.map(x => [x.show_id, x]));
+  const shows = new Map((await allShows()).shows.map(x => [x.show_id, x]));
   const groups = new Map();
   for (const k of tickets) groups.set(k.show_id, [...(groups.get(k.show_id) || []), k]);
   const card = ([showId, list]) => {
     const first = list[0], show = shows.get(showId) || {show_id: showId, title: first.show_title, kind: 'concert', venue_name: first.venue_name, starts_at: first.starts_at};
     const held = list.filter(k => k.status === 'held');
-    return el('section', {class: 'tr-group', 'data-show': showId}, el('div', {class: 'tr-group-head'}, poster(show, 'small'),
+    return el('section', {class: 'tr-group', 'data-show': showId}, el('div', {class: 'tr-group-head'}, eventPic(show),
       el('div', {}, link(['show', showId], {}, el('strong', {}, first.show_title)), el('br'), el('small', {}, (first.starts_at ? dayOf(first.starts_at) + ' · ' + hourOf(first.starts_at) : 'New date to be announced') + ' · ' + first.venue_name)),
       held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', showId)}, 'Sell') : statusBadge(show)),
     el('table', {class: 'tr-table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Seat'), el('th', {}, 'Status'), el('th', {}, 'From'), el('th', {}, 'Face value'), el('th', {}, 'Paid'))),
@@ -839,36 +927,47 @@ async function showWallet() {
     ...(upcoming.length ? upcoming.map(card) : [empty('No upcoming tickets', 'Tickets you import or buy on Turnrow appear here.', link(['explore'], {}, 'Explore events'))]),
     ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past events (' + past.length + ')'), ...past.map(card))] : []));
 }
-async function showListings() {
+// ---------- order cards ----------
+// A record as StubHub's My tickets and My sales show an order: the event's picture; the event with its date and venue,
+// the seats and what happened when; the status and the amount on the right; any banner and the actions below. The
+// card a link points at (#/sales/<sale>, #/purchases/<purchase>, ...) is outlined and scrolled into view.
+const showInfo = new Map(); // show ID -> its venue and city, read once per session (loadSections)
+function orderCard(attrs, r, {seats, meta, status, amount, note, banner = '', actions = '', focus = false}) {
+  const info = showInfo.get(r.show_id);
+  return el('section', {class: 'tr-order' + (focus ? ' tr-focus' : ''), ...attrs, ...(focus ? {'aria-current': 'true'} : {})}, eventPic({show_id: r.show_id, title: r.show_title}),
+    el('div', {}, el('h3', {}, link(['show', r.show_id], {}, r.show_title)),
+      el('p', {class: 'tr-sub'}, (r.starts_at ? dayOf(r.starts_at) + ' · ' + hourOf(r.starts_at) : 'Date to be announced') + (info ? ' · ' + info.venue_name + ', ' + info.city : '')),
+      seats ? el('p', {class: 'tr-order-seats'}, seats) : '',
+      el('ul', {class: 'tr-meta'}, ...meta.filter(Boolean).map(m => el('li', {}, ...[].concat(m))))),
+    el('div', {class: 'tr-amount'}, status, amount !== undefined ? el('b', {}, amount) : '', note ? el('small', {}, note) : ''),
+    banner, actions);
+}
+
+async function showListings(r) {
   const {listings, version} = await call(T.mine, {});
   setVersion({version});
   const STATUS = {active: ['Active', 'good'], paused: ['Paused', 'warn'], sold: ['Sold', ''], delisted: ['Delisted', 'grey'], closed: ['Closed', 'grey'], expired: ['Expired', 'grey']};
   main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My listings'), el('p', {class: 'tr-sub'}, plural(listings.length, 'listing') + ', newest first'),
     ...(listings.length ? listings.map(l => {
       names.set(l.listing_id, 'your listing of ' + seatsText(l.remaining_seat_ids.length ? l.remaining_seat_ids : l.seat_ids));
-      const [label, tone] = STATUS[l.status];
-      const editable = ['active', 'paused'].includes(l.status);
-      return el('section', {class: 'tr-card', 'data-listing': l.listing_id}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', l.show_id], {}, el('h3', {}, l.show_title)), el('p', {class: 'tr-sub'}, (l.starts_at ? dayOf(l.starts_at) + ' · ' + hourOf(l.starts_at) : 'Date to be announced'))),
-        badge(label, tone)), cardBanner('listing', l),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Seats'), el('td', {}, seatsText(l.seat_ids) + (editable && l.quantity_remaining !== l.quantity_listed ? ' (' + plural(l.quantity_remaining, 'seat') + ' left)' : ''))),
-        el('tr', {}, el('td', {}, 'Price'), el('td', {'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents) + ' per ticket'
-          + (l.pricing === 'match_lowest' ? ' (matching the lowest in your section; your price ' + money(l.price_per_ticket_cents) + ', floor ' + money(l.floor_cents) + ')' : '')
-          + ' · you receive ' + money(l.payout_per_ticket_cents) + ' each' + (l.price_cap_per_ticket_cents ? ' · cap ' + money(l.price_cap_per_ticket_cents) : ''))),
-        el('tr', {}, el('td', {}, 'Split'), el('td', {}, SPLITS[l.split_rule])),
-        el('tr', {}, el('td', {}, 'Delivery'), el('td', {}, DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at))),
-        el('tr', {}, el('td', {}, 'Ends'), el('td', {}, l.expires_at ? when(l.expires_at) : 'When it sells or listings close')),
-        el('tr', {}, el('td', {}, 'Listed'), el('td', {}, when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '')
-          + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''))),
-        l.sale_ids.length ? el('tr', {}, el('td', {}, 'Sales'), el('td', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale')))) : '')),
-      editable && can(T.update) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', 'data-action': 'edit-listing', onclick: () => editListing(l)}, 'Edit'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', onclick: async () => {
-          if (await confirmDialog({title: 'Take this listing down?', text: [seatsText(l.remaining_seat_ids) + ' for ' + l.show_title + ' come off sale and go back to your wallet.'],
-            confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id}, {done: 'Listing taken down; the seats are back in your wallet.'});} catch {/* shown */}}
-          else say('The listing stays up.');
-        }}, 'Delist')) : '');
+      const [label, tone] = STATUS[l.status], editable = ['active', 'paused'].includes(l.status);
+      return orderCard({'data-listing': l.listing_id, 'data-status': l.status}, l, {focus: r.a === l.listing_id,
+        seats: seatsText(l.seat_ids) + (editable && l.quantity_remaining !== l.quantity_listed ? ' (' + plural(l.quantity_remaining, 'seat') + ' left)' : ''),
+        meta: [SPLITS[l.split_rule] + ' · ' + DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at),
+          l.pricing === 'match_lowest' ? 'Matching the lowest in your section: your price ' + money(l.price_per_ticket_cents) + ', floor ' + money(l.floor_cents) : '',
+          'You receive ' + money(l.payout_per_ticket_cents) + ' a ticket' + (l.price_cap_per_ticket_cents ? ' · the cap is ' + money(l.price_cap_per_ticket_cents) : ''),
+          'Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''),
+          'Ends ' + (l.expires_at ? when(l.expires_at) : 'when it sells or listings close'),
+          l.sale_ids.length ? [link(['sales', l.sale_ids[0]], {}, plural(l.sale_ids.length, 'sale'))] : ''],
+        status: badge(label, tone), amount: el('span', {'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents)), note: 'a ticket',
+        banner: cardBanner('listing', l),
+        actions: editable && can(T.update) ? el('div', {class: 'tr-actions'},
+          el('button', {type: 'button', 'data-action': 'edit-listing', onclick: () => editListing(l)}, 'Edit'),
+          el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', onclick: async () => {
+            if (await confirmDialog({title: 'Take this listing down?', text: [seatsText(l.remaining_seat_ids) + ' for ' + l.show_title + ' come off sale and go back to your wallet.'],
+              confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id}, {done: 'Listing taken down; the seats are back in your wallet.'});} catch {/* shown */}}
+            else say('The listing stays up.');
+          }}, 'Delist')) : ''});
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
 }
 function editListing(l) {
@@ -894,7 +993,7 @@ function editListing(l) {
     }});
 }
 
-async function showSales() {
+async function showSales(r) {
   const {sales, version} = await call(T.sales, {});
   setVersion({version});
   const STATUS = {awaiting_delivery: ['Transfer the tickets', 'warn'], late: ['Late: transfer now', 'bad'], failed: ['Failed: not delivered', 'bad'], delivered: ['Delivered', 'good'],
@@ -902,27 +1001,27 @@ async function showSales() {
   main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sales'), el('p', {class: 'tr-sub'}, plural(sales.length, 'sale') + ', newest first. Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '.'),
     ...(sales.length ? sales.map(s => {
       names.set(s.sale_id, 'the sale of ' + seatsText(s.seat_ids));
-      const [label, tone] = STATUS[s.status], open = ['awaiting_delivery', 'late'].includes(s.status);
-      return el('section', {class: 'tr-card', 'data-sale': s.sale_id, 'data-status': s.status}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', s.show_id], {}, el('h3', {}, s.show_title)), el('p', {class: 'tr-sub'}, (s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced') + ' · sold ' + when(s.sold_at))),
-        badge(label, tone)), cardBanner('sale', s),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Seats'), el('td', {}, seatsText(s.seat_ids))),
-        el('tr', {}, el('td', {}, 'Buyer'), el('td', {}, s.buyer_label + ' · transfer to ' + s.transfer_to)),
-        el('tr', {}, el('td', {}, 'Price'), el('td', {}, plural(s.quantity, 'ticket') + ' × ' + money(s.price_per_ticket_cents) + ' = ' + money(s.subtotal_cents))),
-        el('tr', {}, el('td', {}, 'Deliver by'), el('td', {'data-deliver-by': ''}, when(s.deliver_by) + (s.delivered_at ? ' · delivered ' + when(s.delivered_at) : ''))),
-        el('tr', {}, el('td', {}, 'Payout'), el('td', {'data-payout': s.payout.status}, money(s.payout.net_cents) + ' after the ' + money(s.seller_fee_cents) + ' seller fee'
-          + (s.late_fee_cents ? ' and the ' + money(s.late_fee_cents) + ' late fee' : '') + ' · ' + payoutWord(s.payout))),
-        s.penalty_cents ? el('tr', {}, el('td', {}, 'Penalty'), el('td', {}, money(s.penalty_cents) + ' charged to ' + account.card_label)) : '')),
-      open && can(T.deliver) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', onclick: () => deliverForm(s)}, 'Transfer tickets'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', onclick: async () => {
-          const rate = account.fee_schedule.seller_penalty_rate_bp, penalty = Math.round(s.subtotal_cents * rate / 10000);
-          if (await confirmDialog({title: 'Cancel this sale?', text: ['Cancelling charges a penalty of ' + money(penalty) + ' (' + rate / 100 + '% of the ' + money(s.subtotal_cents) + ' subtotal) to ' + account.card_label + '.',
-            'The tickets return to your wallet and the buyer is refunded.'], confirm: 'Cancel sale and pay ' + money(penalty), cancel: 'Keep the sale', danger: true})) {
-            try {await write(T.cancelSale, {id: s.sale_id}, {done: 'Sale cancelled. The penalty is charged and the tickets are back in your wallet.'});} catch {/* shown */}
-          } else say('The sale stands. Transfer the tickets by ' + when(s.deliver_by) + '.');
-        }}, 'Cancel sale')) : '');
+      const [label, tone] = STATUS[s.status], open = ['awaiting_delivery', 'late'].includes(s.status), cancelled = s.payout.status === 'cancelled';
+      return orderCard({'data-sale': s.sale_id, 'data-status': s.status}, s, {focus: r.a === s.sale_id,
+        seats: seatsText(s.seat_ids) + ' · ' + plural(s.quantity, 'ticket'),
+        meta: [['Sold ' + when(s.sold_at) + ' to ', el('strong', {}, s.buyer_label)],
+          [(s.delivered_at ? 'Transferred to ' : cancelled ? 'Was to be transferred to ' : 'Transfer to ') + s.transfer_to + ' by ', el('span', {'data-deliver-by': ''}, when(s.deliver_by)), s.delivered_at ? ' · delivered ' + when(s.delivered_at) : ''],
+          plural(s.quantity, 'ticket') + ' × ' + money(s.price_per_ticket_cents) + ' = ' + money(s.subtotal_cents) + ', less the ' + money(s.seller_fee_cents) + ' seller fee'
+            + (s.late_fee_cents ? ' and the ' + money(s.late_fee_cents) + ' late fee' : ''),
+          s.penalty_cents ? 'Penalty ' + money(s.penalty_cents) + ' charged to ' + account.card_label : ''],
+        // A cancelled payout shows what the seller is left with: nothing, or the penalty charged.
+        status: badge(label, tone), amount: cancelled ? (s.penalty_cents ? '−' + money(s.penalty_cents) : money(0)) : money(s.payout.net_cents),
+        note: el('span', {'data-payout': s.payout.status}, 'Payout ' + payoutWord(s.payout)),
+        banner: cardBanner('sale', s),
+        actions: open && can(T.deliver) ? el('div', {class: 'tr-actions'},
+          el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', onclick: () => deliverForm(s)}, 'Transfer tickets'),
+          el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', onclick: async () => {
+            const rate = account.fee_schedule.seller_penalty_rate_bp, penalty = Math.round(s.subtotal_cents * rate / 10000);
+            if (await confirmDialog({title: 'Cancel this sale?', text: ['Cancelling charges a penalty of ' + money(penalty) + ' (' + rate / 100 + '% of the ' + money(s.subtotal_cents) + ' subtotal) to ' + account.card_label + '.',
+              'The tickets return to your wallet and the buyer is refunded.'], confirm: 'Cancel sale and pay ' + money(penalty), cancel: 'Keep the sale', danger: true})) {
+              try {await write(T.cancelSale, {id: s.sale_id}, {done: 'Sale cancelled. The penalty is charged and the tickets are back in your wallet.'});} catch {/* shown */}
+            } else say('The sale stands. Transfer the tickets by ' + when(s.deliver_by) + '.');
+          }}, 'Cancel sale')) : ''});
     }) : [empty('No sales yet', 'When a buyer takes your listed tickets, the sale appears here with its transfer deadline.')]));
 }
 const payoutWord = p => ({pending: 'pending, paid on ' + when(p.pays_on), paid: 'paid ' + when(p.paid_at), on_hold: 'on hold until the event has a new date', cancelled: 'cancelled'}[p.status]);
@@ -956,7 +1055,7 @@ async function showPayments() {
         el('td', {class: (e.direction === 'credit' ? 'tr-money-in' : 'tr-money-out') + ' nw'}, (e.direction === 'credit' ? '+' : '−') + money(e.amount_cents))))))) : empty('No card activity', 'Purchases, refunds and penalties appear here.'));
 }
 
-async function showPurchases() {
+async function showPurchases(r) {
   const {purchases, version} = await call(T.purchases, {});
   setVersion({version});
   const STATUS = {awaiting_delivery: ['Awaiting delivery', 'warn'], late: ['Late: not delivered', 'bad'], delivered: ['Delivered', 'good'], refunded: ['Refunded', 'grey'], replaced: ['Replaced by Turnrow', 'good']};
@@ -964,25 +1063,25 @@ async function showPurchases() {
     ...(purchases.length ? purchases.map(p => {
       names.set(p.purchase_id, 'your purchase of ' + seatsText(p.seat_ids));
       const [label, tone] = STATUS[p.status];
-      return el('section', {class: 'tr-card', 'data-purchase': p.purchase_id, 'data-status': p.status}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', p.show_id], {}, el('h3', {}, p.show_title)), el('p', {class: 'tr-sub'}, (p.starts_at ? dayOf(p.starts_at) + ' · ' + hourOf(p.starts_at) : 'Date to be announced') + ' · bought ' + when(p.purchased_at))),
-        badge(label, tone)), cardBanner('purchase', p),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Seats'), el('td', {}, seatsText(p.seat_ids) + (p.adjacent ? ' · together' : ' · not together') + ' · from ' + p.seller_label)),
-        el('tr', {}, el('td', {}, 'Paid'), el('td', {}, p.line_items.map(x => (x.item === 'tickets' ? 'Tickets ' : 'Service fees ') + money(x.amount_cents)).join(' + ') + ' = ' + money(p.total_cents))),
-        el('tr', {}, el('td', {}, 'Delivery'), el('td', {}, p.delivered_at ? 'Delivered ' + when(p.delivered_at) : 'Due by ' + when(p.deliver_by))),
-        p.voided_seat_ids.length ? el('tr', {}, el('td', {}, 'Problem'), el('td', {}, 'The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer')) : '',
-        p.refunds.length ? el('tr', {}, el('td', {}, 'Refunded'), el('td', {}, p.refunds.map(x => money(x.amount_cents) + ' on ' + when(x.at)).join('; '))) : '',
-        p.refundable_until ? el('tr', {}, el('td', {}, 'Refund window'), el('td', {}, 'The event was rescheduled: refundable until ' + when(p.refundable_until))) : '',
-        p.claim_ids.length ? el('tr', {}, el('td', {}, 'Claims'), el('td', {}, link(['claims'], {}, plural(p.claim_ids.length, 'claim')))) : '')),
-      el('div', {class: 'tr-actions'},
-        can(T.file) && !['refunded', 'replaced'].includes(p.status) ? el('button', {type: 'button', 'data-action': 'report-problem', onclick: () => claimForm(p)}, 'Report a problem') : '',
-        can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', onclick: async () => {
-          const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
-          if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
-            try {await write(T.refund, {id: p.purchase_id}, {done: 'Refunded ' + money(due) + ' to ' + account.card_label + '.'});} catch {/* shown */}
-          } else say('The purchase stands.');
-        }}, 'Refund') : ''));
+      return orderCard({'data-purchase': p.purchase_id, 'data-status': p.status}, p, {focus: r.a === p.purchase_id,
+        seats: seatsText(p.seat_ids) + (p.adjacent ? ' · together' : ' · not together'),
+        meta: ['Bought ' + when(p.purchased_at) + ' from ' + p.seller_label,
+          p.line_items.map(x => (x.item === 'tickets' ? 'Tickets ' : 'Service fees ') + money(x.amount_cents)).join(' + ') + ' = ' + money(p.total_cents),
+          p.delivered_at ? 'Delivered ' + when(p.delivered_at) : 'Due by ' + when(p.deliver_by),
+          p.voided_seat_ids.length ? 'The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer' : '',
+          p.refunds.length ? 'Refunded ' + p.refunds.map(x => money(x.amount_cents) + ' on ' + when(x.at)).join('; ') : '',
+          p.refundable_until ? 'The event was rescheduled: refundable until ' + when(p.refundable_until) : '',
+          p.claim_ids.length ? [link(['claims', p.claim_ids[0]], {}, plural(p.claim_ids.length, 'claim'))] : ''],
+        status: badge(label, tone), amount: money(p.total_cents), note: 'Total, ' + plural(p.seat_ids.length, 'ticket'),
+        banner: cardBanner('purchase', p),
+        actions: el('div', {class: 'tr-actions'},
+          can(T.file) && !['refunded', 'replaced'].includes(p.status) ? el('button', {type: 'button', 'data-action': 'report-problem', onclick: () => claimForm(p)}, 'Report a problem') : '',
+          can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', onclick: async () => {
+            const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
+            if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
+              try {await write(T.refund, {id: p.purchase_id}, {done: 'Refunded ' + money(due) + ' to ' + account.card_label + '.'});} catch {/* shown */}
+            } else say('The purchase stands.');
+          }}, 'Refund') : '')});
     }) : [empty('No purchases yet', 'Tickets you buy from other fans appear here with their delivery deadline.', link(['explore'], {}, 'Explore events'))]));
 }
 function claimForm(p) {
@@ -1003,7 +1102,7 @@ function claimForm(p) {
     }});
 }
 
-async function showClaims() {
+async function showClaims(r) {
   const {claims, version} = await call(T.claims, {});
   setVersion({version});
   const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed', 'grey']};
@@ -1011,24 +1110,23 @@ async function showClaims() {
     ...(claims.length ? claims.map(c => {
       names.set(c.claim_id, 'your claim on ' + c.show_title);
       const [label, tone] = STATUS[c.status];
-      return el('section', {class: 'tr-card', 'data-claim': c.claim_id, 'data-status': c.status}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', c.show_id], {}, el('h3', {}, c.show_title)), el('p', {class: 'tr-sub'}, 'Filed ' + when(c.filed_at))), badge(label, tone)),
-      el('table', {class: 'tr-table keep'}, el('tbody', {},
-        el('tr', {}, el('td', {}, 'Problem'), el('td', {}, (c.reason === 'not_delivered' ? 'Tickets never arrived' : 'Tickets do not work') + ' · ' + seatsText(c.seat_ids))),
-        el('tr', {}, el('td', {}, 'You asked for'), el('td', {}, c.preferred_remedy === 'replacement' ? 'Replacement seats' : 'A refund')),
-        el('tr', {}, el('td', {}, 'Your note'), el('td', {}, c.note)),
-        c.decided_at ? el('tr', {}, el('td', {}, 'Decision'), el('td', {}, ({refund: 'Refund of ' + money(c.refund_cents), replacement: 'Replacement seats: ' + seatsText(c.replacement_seat_ids), denied: 'Denied'}[c.decision])
-          + ' · ' + when(c.decided_at) + (c.decision_note ? ' · “' + clean(c.decision_note) + '”' : ''))) : '',
-        c.window_closes_at && c.status === 'open' ? el('tr', {}, el('td', {}, 'Claims close'), el('td', {}, when(c.window_closes_at))) : '')),
-      c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', onclick: async () => {
-        if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {
-          try {await write(T.withdraw, {id: c.claim_id}, {done: 'Claim withdrawn.'});} catch {/* shown */}
-        } else say('The claim stays open.');
-      }}, 'Withdraw claim')) : '');
+      return orderCard({'data-claim': c.claim_id, 'data-status': c.status}, c, {focus: r.a === c.claim_id,
+        seats: seatsText(c.seat_ids),
+        meta: [(c.reason === 'not_delivered' ? 'Tickets never arrived' : 'Tickets do not work') + ' · you asked for ' + (c.preferred_remedy === 'replacement' ? 'replacement seats' : 'a refund'),
+          'Filed ' + when(c.filed_at), 'Your note: “' + c.note + '”',
+          c.decided_at ? ({refund: 'Refund of ' + money(c.refund_cents), replacement: 'Replacement seats: ' + seatsText(c.replacement_seat_ids), denied: 'Denied'}[c.decision])
+            + ' · decided ' + when(c.decided_at) + (c.decision_note ? ' · “' + clean(c.decision_note) + '”' : '') : '',
+          c.window_closes_at && c.status === 'open' ? 'Claims close ' + when(c.window_closes_at) : ''],
+        status: badge(label, tone), amount: c.decision === 'refund' ? money(c.refund_cents) : undefined, note: c.decision === 'refund' ? 'refunded to ' + account.card_label : '',
+        actions: c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', onclick: async () => {
+          if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {
+            try {await write(T.withdraw, {id: c.claim_id}, {done: 'Claim withdrawn.'});} catch {/* shown */}
+          } else say('The claim stays open.');
+        }}, 'Withdraw claim')) : ''});
     }) : [empty('No claims', 'If tickets you bought do not arrive or do not work, report a problem from Purchases.', link(['purchases'], {}, 'Purchases'))]));
 }
 
-async function showAlerts() {
+async function showAlerts(r) {
   const {alerts, version} = await call(T.alerts, {});
   setVersion({version});
   const STATUS = {active: ['Watching', 'good'], triggered: ['Found tickets', 'warn'], expired: ['Expired', 'grey'], deleted: ['Deleted', 'grey'], closed: ['Closed: event cancelled', 'grey']};
@@ -1036,19 +1134,19 @@ async function showAlerts() {
     ...(alerts.length ? alerts.map(a => {
       names.set(a.alert_id, 'your price alert for ' + a.show_title);
       const [label, tone] = STATUS[a.status];
-      return el('section', {class: 'tr-card', 'data-alert': a.alert_id, 'data-status': a.status}, el('div', {class: 'tr-spread'},
-        el('div', {}, link(['show', a.show_id], {}, el('h3', {}, a.show_title)), el('p', {class: 'tr-sub'}, (a.starts_at ? dayOf(a.starts_at) + ' · ' : '') + 'set ' + when(a.created_at))), badge(label, tone)),
-      el('p', {}, plural(a.quantity, 'ticket') + (a.adjacent_only ? ' together' : '') + ' at or under ' + money(a.max_all_in_per_ticket_cents) + ' each all-in'
-        + (a.section_ids ? ' in ' + a.section_ids.map(sectionName).join(', ') : ' in any section') + (a.expires_effective_at ? ' · stops ' + when(a.expires_effective_at) : '')),
-      a.triggered_listing ? el('p', {class: 'tr-sub'}, 'Found ' + when(a.triggered_at) + ': ' + seatsText(a.triggered_listing.seat_ids) + ' at ' + money(a.triggered_listing.all_in_per_ticket_cents) + ' each all-in · ',
-        link(['show', a.show_id, String(a.quantity), '', a.triggered_listing.listing_id], {}, 'View tickets')) : '',
-      a.status === 'active' && can(T.editAlert) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', 'data-action': 'edit-alert', onclick: () => editAlert(a)}, 'Edit'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', onclick: async () => {
-          if (await confirmDialog({title: 'Delete this alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
-            try {await write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});} catch {/* shown */}
-          } else say('The alert stays on.');
-        }}, 'Delete')) : '');
+      return orderCard({'data-alert': a.alert_id, 'data-status': a.status}, a, {focus: r.a === a.alert_id,
+        seats: plural(a.quantity, 'ticket') + (a.adjacent_only ? ' together' : '') + (a.section_ids ? ' in ' + a.section_ids.map(sectionName).join(', ') : ' in any section'),
+        meta: ['Set ' + when(a.created_at) + (a.expires_effective_at ? ' · stops ' + when(a.expires_effective_at) : ''),
+          a.triggered_listing ? ['Found ' + when(a.triggered_at) + ': ' + seatsText(a.triggered_listing.seat_ids) + ' at ' + money(a.triggered_listing.all_in_per_ticket_cents) + ' each all-in · ',
+            link(['show', a.show_id, String(a.quantity), '', a.triggered_listing.listing_id], {}, 'View tickets')] : ''],
+        status: badge(label, tone), amount: money(a.max_all_in_per_ticket_cents), note: 'or less a ticket, all-in',
+        actions: a.status === 'active' && can(T.editAlert) ? el('div', {class: 'tr-actions'},
+          el('button', {type: 'button', 'data-action': 'edit-alert', onclick: () => editAlert(a)}, 'Edit'),
+          el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', onclick: async () => {
+            if (await confirmDialog({title: 'Delete this alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
+              try {await write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});} catch {/* shown */}
+            } else say('The alert stays on.');
+          }}, 'Delete')) : ''});
     }) : [empty('No price alerts', 'Open an event and choose “Set price alert”.', link(['explore'], {}, 'Explore events'))]));
 }
 function editAlert(a) {
@@ -1066,7 +1164,7 @@ function editAlert(a) {
 }
 
 async function showNotices() {
-  const {notices, version} = await call(T.notices, {limit: 200});
+  const {notices, version} = await allNotices();
   setVersion({version});
   // Notices name records by ID; the reads that know them give them names first.
   await nameIds(notices.map(n => n.summary.replace(/\bListing (mkt|lst)-[a-z0-9-]+/g, '')));
@@ -1080,17 +1178,23 @@ async function showNotices() {
   };
   const ICON = {sale: '$', delivery: '✉', claim_decision: '✓', show_change: '!', alert_triggered: '🔔'};
   const TITLE = {sale: 'Your tickets sold', delivery: 'Tickets delivered', claim_decision: 'Claim decided', show_change: 'Event change', alert_triggered: 'Price alert'};
+  // "Open" goes to the record the notice is about: the sale, the purchase, the claim, the alert or the event.
+  const target = n => ({sale: n.sale_id && ['sales', n.sale_id], delivery: n.purchase_id && ['purchases', n.purchase_id], claim_decision: n.claim_id && ['claims', n.claim_id],
+    alert_triggered: n.alert_id && ['alerts', n.alert_id], show_change: n.show_id && ['show', n.show_id]}[n.kind]);
+  const OPEN = {sale: 'View the sale', delivery: 'View the purchase', claim_decision: 'View the claim', alert_triggered: 'View the alert', show_change: 'View the event'};
+  const article = n => el('article', {class: 'tr-notice', 'data-kind': n.kind},
+    el('span', {class: 'tr-icon', 'aria-hidden': 'true'}, ICON[n.kind]),
+    el('div', {}, el('strong', {}, TITLE[n.kind]), ' · ', timeEl(n.created_at), el('p', {}, summary(n)),
+      target(n) ? link(target(n), {class: 'tr-sub', 'data-open': target(n)[0]}, OPEN[n.kind]) : ''));
   main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub'}, plural(notices.length, 'notice') + ', newest first'),
-    notices.length ? el('section', {class: 'tr-group'}, ...notices.map(n => el('article', {class: 'tr-notice', 'data-kind': n.kind},
-      el('span', {class: 'tr-icon', 'aria-hidden': 'true'}, ICON[n.kind]),
-      el('div', {}, el('strong', {}, TITLE[n.kind]), ' · ', timeEl(n.created_at), el('p', {}, summary(n)),
-        n.show_id ? link([n.kind === 'sale' ? 'sales' : n.kind === 'delivery' ? 'purchases' : n.kind === 'claim_decision' ? 'claims' : n.kind === 'alert_triggered' ? 'alerts' : 'show', n.kind === 'show_change' ? n.show_id : ''], {class: 'tr-sub'}, 'Open') : ''))))
+    notices.length ? more(notices, list => el('section', {class: 'tr-group'}, ...list.map(article)), {size: 100, noun: 'notices'})
       : empty('No notices', 'Turnrow writes here when your tickets sell, tickets you bought arrive, a claim is decided, an event changes or a price alert finds seats.'));
 }
 
 async function loadSections() {
-  const venues = new Set((await call(T.search, {limit: 100})).shows.map(x => x.venue_id));
-  for (const id of venues) for (const sec of (await call(T.venue, {venue_id: id})).venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
+  const {shows} = await allShows();
+  for (const s of shows) showInfo.set(s.show_id, {venue_name: s.venue_name, city: s.city});
+  for (const id of new Set(shows.map(x => x.venue_id))) for (const sec of (await call(T.venue, {venue_id: id})).venue.sections) if (!sectionNames.has(sec.section_id)) sectionNames.set(sec.section_id, sec.name);
 }
 
 const VIEWS = {explore: showExplore, show: showEvent, sell: showSell, wallet: showWallet, listings: showListings, sales: showSales, payments: showPayments,
@@ -1128,6 +1232,7 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     root.dataset.rendered = location.hash;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
+    if (scroll || renders === 1) main.querySelector('.tr-focus')?.scrollIntoView({block: 'center'});
   } catch (error) {if (mine === ticket) fail(error);}
   finally {if (mine === ticket) loading(false);}
 }
