@@ -1,0 +1,320 @@
+
+album   0.20  (similarity 0.191, ceiling 0.97)
+   more alike the reference page playlist-new (0.72): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         28    94%  ###################
+   content width             1277       1229    96%  ###################
+   cards across                 -          5     0%  
+   card width                   -        192     0%  
+   card height                  -        268     0%  
+   list row width             988          -     0%  
+   list row height             56          -     0%  
+   cells per row                4          -     0%  
+   picture share               3%        17%    20%  ####
+   on neither page (not compared): top bar height, side rail width
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 40 / 16
+
+artist   0.28  (similarity 0.269, ceiling 0.97)
+   more alike the reference page track (0.56): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           32         28    96%  ###################
+   content width             1139       1215    94%  ###################
+   list row width               -        935     0%  
+   list row height              -         56     0%  
+   cells per row                -          4     0%  
+   picture share              10%        38%    25%  #####
+   on neither page (not compared): top bar height, side rail width, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 56 / 16
+
+episode   0.29  (similarity 0.278, ceiling 0.97)
+   more alike the reference page playlist-new (0.65): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   260 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         40    94%  ###################
+   content width             1137        653    57%  ###########
+   list row width             988          -     0%  
+   list row height             34          -     0%  
+   cells per row                2          -     0%  
+   picture share               3%         3%    99%  ####################
+   on neither page (not compared): top bar height, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 13; heading size 40 / 26
+
+family   0.28  (similarity 0.275, ceiling 0.97)
+   more alike the reference page artist (0.59): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height               -         72     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34        300    11%  ##
+   content width             1207        767    64%  #############
+   list row width             952        808    85%  #################
+   list row height             89         56    63%  #############
+   cells per row                4          1    25%  #####
+   picture share                -        11%     0%  
+   on neither page (not compared): side rail width, cards across, card width, card height
+   style, not scored: top bar colour - / #121212; page colour #06161b / #121212; text colour #eaf4f1 / #ffffff; body text size 14 / 16; heading size 30 / 24
+
+history   0.07  (similarity 0.065, ceiling 0.97)
+   more alike the reference page show (0.49): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   240 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           64        -94     0%  
+   content width             1253        901    72%  ##############
+   cards across                 3          -     0%  
+   card width                 238          -     0%  
+   card height                121          -     0%  
+   list row width             988          -     0%  
+   list row height            105          -     0%  
+   cells per row                3          -     0%  
+   on neither page (not compared): top bar height, picture share
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 16; heading size 30 / 36
+
+home   0.47  (similarity 0.460, ceiling 0.97)
+   more alike the reference page show (0.56): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         40    94%  ###################
+   content width             1236       1236   100%  ####################
+   cards across                 5          5   100%  ####################
+   card width                 186        178    96%  ###################
+   card height                262        222    85%  #################
+   list row width             952          -     0%  
+   list row height             68          -     0%  
+   cells per row                2          -     0%  
+   picture share              17%         6%    32%  ######
+   on neither page (not compared): top bar height, side rail width
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 30 / 16
+
+library   0.17  (similarity 0.168, ceiling 0.97)
+   more alike the reference page playlist-new (0.52): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           32         40    92%  ##################
+   content width             1139       1224    93%  ###################
+   cards across                 -          5     0%  
+   card width                   -        178     0%  
+   card height                  -        222     0%  
+   list row width             972          -     0%  
+   list row height             62          -     0%  
+   cells per row                1          -     0%  
+   picture share                -         8%     0%  
+   on neither page (not compared): top bar height, side rail width
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 30 / 16
+
+library-podcasts   unscored: the reference shows no content column, card grid or list
+
+new-releases   0.53  (similarity 0.516, ceiling 0.97)
+   more alike the reference page playlist-new (0.57): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   240 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           36         40    96%  ###################
+   content width             1188        767    65%  #############
+   list row width             952       1040    92%  ##################
+   list row height             68         72    94%  ###################
+   cells per row                2          3    67%  #############
+   on neither page (not compared): top bar height, cards across, card width, card height, picture share
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 16; heading size 30 / 36
+
+notifications   0.39  (similarity 0.376, ceiling 0.97)
+   more alike the reference page track (0.39): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           31         40    91%  ##################
+   content width             1189       1152    97%  ###################
+   picture share                -         3%     0%  
+   on neither page (not compared): top bar height, side rail width, cards across, card width, card height, list row width, list row height, cells per row
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 30 / 16
+
+plan   0.13  (similarity 0.122, ceiling 0.97)
+   more alike the reference page search-all (0.50): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height               -         72     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         88    46%  #########
+   content width             1137        724    64%  #############
+   cards across                 3          -     0%  
+   card width                 237          -     0%  
+   card height                479          -     0%  
+   picture share                -        38%     0%  
+   on neither page (not compared): side rail width, list row width, list row height, cells per row
+   style, not scored: top bar colour - / #000000; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 16; heading size 30 / 96
+
+plan-change   0.06  (similarity 0.054, ceiling 0.97)
+   more alike the reference page search-all (0.50): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height               -         72     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34        288    12%  ##
+   content width             1137        597    53%  ###########
+   cards across                 3          -     0%  
+   card width                 237          -     0%  
+   card height                479          -     0%  
+   list row width               -        736     0%  
+   list row height              -         24     0%  
+   cells per row                -          1     0%  
+   picture share                -        12%     0%  
+   on neither page (not compared): side rail width
+   style, not scored: top bar colour - / #121212; page colour #06161b / #121212; text colour #eaf4f1 / #ffffff; body text size 14 / 16; heading size 30 / 48
+
+playlist   0.60  (similarity 0.584, ceiling 0.97)
+   more alike the reference page playlist-new (0.68): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         32    98%  ####################
+   content width             1277       1211    95%  ###################
+   list row width             988        935    95%  ###################
+   list row height             56         56   100%  ####################
+   cells per row                7          5    71%  ##############
+   picture share               3%        38%     8%  ##
+   on neither page (not compared): top bar height, side rail width, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 56 / 16
+
+playlist-new   0.47  (similarity 0.454, ceiling 0.97)
+   more alike the reference page new-releases (0.49): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         40    94%  ###################
+   content width              754       1233    61%  ############
+   list row width             760        935    81%  ################
+   list row height             60         56    93%  ###################
+   cells per row                1          3    33%  #######
+   picture share                -         3%     0%  
+   on neither page (not compared): top bar height, side rail width, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 30 / 16
+
+saved-tracks   0.67  (similarity 0.648, ceiling 0.97)
+   more alike the reference page playlist-new (0.69): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           36         40    96%  ###################
+   content width             1275       1203    94%  ###################
+   list row width             988        935    95%  ###################
+   list row height             56         56   100%  ####################
+   cells per row                6          5    83%  #################
+   picture share               3%         8%    50%  ##########
+   on neither page (not compared): top bar height, side rail width, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 56 / 16
+
+search-all   0.20  (similarity 0.190, ceiling 0.97)
+   more alike the reference page playlist-new (0.70): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           36         32    96%  ###################
+   content width             1275       1211    95%  ###################
+   cards across                 -          5     0%  
+   card width                   -        192     0%  
+   card height                  -        268     0%  
+   list row width             988          -     0%  
+   list row height             56          -     0%  
+   cells per row                5          -     0%  
+   picture share               3%        15%    18%  ####
+   on neither page (not compared): top bar height, side rail width
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size - / 16
+
+search-podcasts   0.15  (similarity 0.144, ceiling 0.97)
+   more alike the reference page playlist-new (0.52): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         28    94%  ###################
+   content width              705       1253    56%  ###########
+   cards across                 -          5     0%  
+   card width                   -        192     0%  
+   card height                  -        288     0%  
+   list row width             988          -     0%  
+   list row height            129          -     0%  
+   cells per row                1          -     0%  
+   picture share               1%        14%     8%  ##
+   on neither page (not compared): top bar height, side rail width
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size - / 16
+
+show   0.39  (similarity 0.381, ceiling 0.97)
+   more alike the reference page playlist-new (0.61): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   260 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         40    94%  ###################
+   content width             1283        868    68%  ##############
+   cards across                 -          4     0%  
+   card width                   -        270     0%  
+   card height                  -        369     0%  
+   list row width             988       1020    97%  ###################
+   list row height            157        151    96%  ###################
+   cells per row                2          2   100%  ####################
+   picture share               1%        55%     2%  
+   on neither page (not compared): top bar height
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 13; heading size 56 / 22
+
+show-followed   0.50  (similarity 0.487, ceiling 0.97)
+   more alike the reference page playlist-new (0.61): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   240 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         40    94%  ###################
+   content width             1283        984    77%  ###############
+   list row width             988       1040    95%  ###################
+   list row height            157         72    46%  #########
+   cells per row                2          4    50%  ##########
+   picture share               1%         4%    77%  ###############
+   on neither page (not compared): top bar height, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 16; heading size 56 / 36
+
+track   0.53  (similarity 0.516, ceiling 0.97)
+   more alike the reference page notifications (0.59): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           32         28    96%  ###################
+   content width             1139       1119    98%  ####################
+   picture share               4%         7%    64%  #############
+   on neither page (not compared): top bar height, side rail width, cards across, card width, card height, list row width, list row height, cells per row
+   style, not scored: top bar colour - / -; page colour #06161b / #000000; text colour #eaf4f1 / #b3b3b3; body text size 14 / 16; heading size 56 / 16
+
+upnext   0.46  (similarity 0.447, ceiling 0.97)
+   more alike the reference page playlist (0.58): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   240 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           34         40    94%  ###################
+   content width             1239        795    64%  #############
+   list row width             988       1020    97%  ###################
+   list row height             92         80    87%  #################
+   cells per row                5          3    60%  ############
+   picture share                -         6%     0%  
+   on neither page (not compared): top bar height, cards across, card width, card height
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 16; heading size 30 / 36
+
+upnext-empty   0.14  (similarity 0.139, ceiling 0.97)
+   more alike the reference page track (0.39): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   side rail width              -   240 left     0%  
+   columns                      2          -     0%  
+   widest column             1036          -     0%  
+   content starts at           31        -94     0%  
+   content width             1189        829    70%  ##############
+   on neither page (not compared): top bar height, cards across, card width, card height, list row width, list row height, cells per row, picture share
+   style, not scored: top bar colour - / -; page colour #06161b / #ffffff; text colour #eaf4f1 / #000000; body text size 14 / 16; heading size 30 / 36
+
+average 0.33 over 21 page(s), pass mark 0.50  ->  incomplete

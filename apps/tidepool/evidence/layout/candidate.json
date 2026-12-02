@@ -1,0 +1,809 @@
+{
+ "search-all": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/search/harbor",
+  "viewport": 1360,
+  "scroll_h": 1779,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 979
+  },
+  "content": {
+   "x": 32,
+   "w": 979
+  },
+  "cards": {
+   "cols": 5,
+   "w": 188,
+   "h": 245
+  },
+  "rows": {
+   "w": 583,
+   "h": 56,
+   "cells": 4
+  },
+  "pictures": 0.119,
+  "type": {
+   "body_px": 14,
+   "heading_px": null
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-c92e4db6905cb8f7282fc07e23c79c29adb4a38fa6fbc0673ea7769abbebb9de.jpg"
+ },
+ "search-podcasts": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/search/harbor/podcasts",
+  "viewport": 1360,
+  "scroll_h": 7078,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 405
+  },
+  "content": {
+   "x": 32,
+   "w": 405
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 129,
+   "cells": 2
+  },
+  "pictures": 0.01,
+  "type": {
+   "body_px": 14,
+   "heading_px": null
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-1a8b02813a536992d8feeda96d18c7ed80fcb3d2843876c41d47dd4436efb5be.jpg"
+ },
+ "playlist": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/playlist/pl-family-car",
+  "viewport": 1360,
+  "scroll_h": 1016,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 962
+  },
+  "content": {
+   "x": 49,
+   "w": 962
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 56,
+   "cells": 7
+  },
+  "pictures": 0.035,
+  "type": {
+   "body_px": 14,
+   "heading_px": 56
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-521a68b6c438a72e87c244a33cf36b4720f1bd2be6d1ac76654e5be7c7a27b9b.jpg"
+ },
+ "album": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/album/alb-marrow-2",
+  "viewport": 1360,
+  "scroll_h": 1237,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 967
+  },
+  "content": {
+   "x": 44,
+   "w": 967
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 56,
+   "cells": 4
+  },
+  "pictures": 0.048,
+  "type": {
+   "body_px": 14,
+   "heading_px": 40
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-0c356a948099b2bf719299cc9ad7767baa11ff4d05c6fdba5183fdafba572331.jpg"
+ },
+ "artist": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/artist/art-marrow",
+  "viewport": 1360,
+  "scroll_h": 1186,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 979
+  },
+  "content": {
+   "x": 32,
+   "w": 979
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 56,
+   "cells": 5
+  },
+  "pictures": 0.069,
+  "type": {
+   "body_px": 14,
+   "heading_px": 56
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-54267cbbc9d208da81fbcc380955a971f74f15e44bf0ed5a7d278c18eaed4021.jpg"
+ },
+ "track": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/track/tr-saltline-01",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 887
+  },
+  "content": {
+   "x": 32,
+   "w": 887
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0.04,
+  "type": {
+   "body_px": 14,
+   "heading_px": 56
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-3c5d6dad3d4d01dcad526cacfd4ca9396d2c13d83536f24bbc869780b2a60d73.jpg"
+ },
+ "show": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/show/show-fieldnotes",
+  "viewport": 1360,
+  "scroll_h": 3956,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 981
+  },
+  "content": {
+   "x": 36,
+   "w": 981
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 157,
+   "cells": 3
+  },
+  "pictures": 0.015,
+  "type": {
+   "body_px": 14,
+   "heading_px": 56
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-9c8ff4be013187bb65c99f93dd63561454941b47a4377f3a1a8f94959c76176d.jpg"
+ },
+ "episode": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/episode/ep-fieldnotes-112",
+  "viewport": 1360,
+  "scroll_h": 984,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 887
+  },
+  "content": {
+   "x": 32,
+   "w": 887
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 34,
+   "cells": 2
+  },
+  "pictures": 0.036,
+  "type": {
+   "body_px": 14,
+   "heading_px": 40
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-58918bf02ea7a5ac234ba921fec7ee489656c040e9faf9656fb301d257b05ab6.jpg"
+ },
+ "plan": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/plan",
+  "viewport": 1360,
+  "scroll_h": 1331,
+  "top": {
+   "h": 72,
+   "bg": "rgb(0, 0, 0)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 472
+  },
+  "content": {
+   "x": 316,
+   "w": 472
+  },
+  "cards": null,
+  "rows": {
+   "w": 728,
+   "h": 310,
+   "cells": 1
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-8d22805922703bb292b3fd4cc5307db5d5b2b6641e8cf80c4f10cb6b0d32732e.jpg"
+ },
+ "home": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/home",
+  "viewport": 1360,
+  "scroll_h": 1788,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 994
+  },
+  "content": {
+   "x": 32,
+   "w": 994
+  },
+  "cards": {
+   "cols": 5,
+   "w": 188,
+   "h": 263
+  },
+  "rows": {
+   "w": 960,
+   "h": 68,
+   "cells": 2
+  },
+  "pictures": 0.132,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-0a297acbefe798ea5d64f284c591aac6df02932d05c4cc55e20354c3eb823c02.jpg"
+ },
+ "saved-tracks": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/saved",
+  "viewport": 1360,
+  "scroll_h": 1245,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 958
+  },
+  "content": {
+   "x": 53,
+   "w": 958
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 56,
+   "cells": 6
+  },
+  "pictures": 0.028,
+  "type": {
+   "body_px": 14,
+   "heading_px": 56
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-fc525d309b1d1df0702ce71b8ff2649593c6efe223d9e3238e2058c86a841152.jpg"
+ },
+ "library": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/library/playlists",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 901
+  },
+  "content": {
+   "x": 32,
+   "w": 901
+  },
+  "cards": {
+   "cols": 5,
+   "w": 188,
+   "h": 245
+  },
+  "rows": null,
+  "pictures": 0.088,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-d82e901a0dba3b8c0b8e44f2eaddb36c48a94b43765bf1bd76f1e00f0874f701.jpg"
+ },
+ "playlist-new": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/playlist-new",
+  "viewport": 1360,
+  "scroll_h": 1001,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 839
+  },
+  "content": {
+   "x": 32,
+   "w": 839
+  },
+  "cards": null,
+  "rows": {
+   "w": 760,
+   "h": 60,
+   "cells": 1
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-47e35288bd72c55ea501db882262330ef589c44d416d1675aea40d69d03e7a6e.jpg"
+ },
+ "notifications": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4746/#/notifications",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 887
+  },
+  "content": {
+   "x": 32,
+   "w": 887
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-46be0dbdc8786585f9bea338fe5b4801b5a149910fae0eb3799e7cf216c6fa58.jpg"
+ },
+ "family": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/family",
+  "viewport": 1360,
+  "scroll_h": 1604,
+  "top": {
+   "h": 72,
+   "bg": "rgb(0, 0, 0)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 689
+  },
+  "content": {
+   "x": 316,
+   "w": 689
+  },
+  "cards": null,
+  "rows": {
+   "w": 692,
+   "h": 89,
+   "cells": 3
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-e43bd9801bbe29c08c520c24557ae5487849ea3b8e2e80be5bece3575dcd7317.jpg"
+ },
+ "plan-change": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/plan",
+  "viewport": 1360,
+  "scroll_h": 1331,
+  "top": {
+   "h": 72,
+   "bg": "rgb(0, 0, 0)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 472
+  },
+  "content": {
+   "x": 316,
+   "w": 472
+  },
+  "cards": null,
+  "rows": {
+   "w": 728,
+   "h": 310,
+   "cells": 1
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-d7be6fd9ab776955d06ac2454767778e73353f7dcee6f7ccd2c109da898c3ef4.jpg"
+ },
+ "library-podcasts": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/library/podcasts",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 887
+  },
+  "content": {
+   "x": 32,
+   "w": 887
+  },
+  "cards": {
+   "cols": 4,
+   "w": 154,
+   "h": 211
+  },
+  "rows": null,
+  "pictures": 0.076,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-c289beedfadb9709860b54d25ebd645d6d606d0abc244cb7458658cd4161b8ec.jpg"
+ },
+ "upnext-empty": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4746/#/upnext",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 0
+  },
+  "content": null,
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-12380ef7a50dcda79573455d326f9d2667dedfb1d4217fac404e0a2c4c313e40.jpg"
+ },
+ "upnext": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/upnext",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 941
+  },
+  "content": {
+   "x": 32,
+   "w": 941
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 92,
+   "cells": 5
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-2aad551c7891bd9877c2cb65dee373933f8d147d961df678bda1fb7ab580f28f.jpg"
+ },
+ "show-followed": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/show/show-harborhours",
+  "viewport": 1360,
+  "scroll_h": 3956,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 981
+  },
+  "content": {
+   "x": 36,
+   "w": 981
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 157,
+   "cells": 3
+  },
+  "pictures": 0.015,
+  "type": {
+   "body_px": 14,
+   "heading_px": 56
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-d086927a03a420c6545559c3dba3e8279826bc740fb79804cb256e825791b3e8.jpg"
+ },
+ "new-releases": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/notifications/episodes",
+  "viewport": 1360,
+  "scroll_h": 4341,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 943
+  },
+  "content": {
+   "x": 65,
+   "w": 943
+  },
+  "cards": null,
+  "rows": {
+   "w": 960,
+   "h": 68,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-f4af5b7bbdc388462f0e19ac608f0f6d3dd75e32ff30d949b78a37c870b10f23.jpg"
+ },
+ "history": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4745/#/history",
+  "viewport": 1360,
+  "scroll_h": 4431,
+  "top": {
+   "h": 0,
+   "bg": null
+  },
+  "side": {
+   "w": 300
+  },
+  "columns": {
+   "n": 1,
+   "w": 973
+  },
+  "content": {
+   "x": 40,
+   "w": 973
+  },
+  "cards": null,
+  "rows": {
+   "w": 996,
+   "h": 100,
+   "cells": 5
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 30
+  },
+  "palette": {
+   "page_bg": "rgb(6, 22, 27)",
+   "text": "rgb(234, 244, 241)"
+  },
+  "shot": "report/shots/app-895d2f12164bc1ac49064df22e24cc0edf71f594a655e1c2515238ece0accb66.jpg"
+ }
+}
