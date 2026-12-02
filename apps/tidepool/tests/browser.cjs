@@ -176,7 +176,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const statusIs = (page, t) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), t).then(() => settled(page));
   const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
   async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
-  const click = (page, selector) => act(page, () => page.click(selector));
+  // The account pages (Family plan, a member, Change plan) are outside the player, as on Spotify's account site: to use
+  // the player's sidebar, search, bell or account button from there, a person first clicks "Open the player".
+  const PLAYER_ONLY = /^(\.tp-lib|\.tp-nav|\.tp-search|\[data-action=(account|notifications)\])/;
+  async function leaveAccount(page) {
+    if (await page.evaluate(() => document.querySelector('#app').classList.contains('acct'))) await act(page, () => page.click('[data-action=open-player]'));
+  }
+  const click = async (page, selector) => { if (PLAYER_ONLY.test(selector)) await leaveAccount(page); return act(page, () => page.click(selector)); };
   const nav = (page, name) => click(page, '.tp-nav a[data-nav="' + name + '"]');
   const refreshPage = page => click(page, '[data-action=refresh]');
   // Opens a row menu (⋯) and picks an action; a write re-renders the page.
@@ -251,14 +257,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     sequence('w1-catalog', 'Search the catalog, open an album; a removed episode cannot be queued', REF.search);
-    await step(page, 'Type "Saltline" in the search box and press Enter.', 'Songs, albums and artists that match, in the order catalog.search returns them; explicit songs carry the E badge.', async () => {
-      await page.fill('.tp-search input', 'Saltline'); await act(page, () => page.press('.tp-search input', 'Enter'));
+    await step(page, 'Type "Saltline" in the search box and press Enter, choose the Songs chip, then All again.', 'All: the top result beside the first four songs, then rows of albums and artists, as on Spotify; Songs: every matching song in the order catalog.search returns them; explicit songs carry the E badge.', async () => {
+      await leaveAccount(page); await page.fill('.tp-search input', 'Saltline'); await act(page, () => page.press('.tp-search input', 'Enter'));
       const res = await a.agent.call('tidepool.catalog.search', {query: 'Saltline', limit: 50});
-      const songs = await ids(page, '[data-section=songs] tbody tr', 'data-track-id'), badges = await page.locator('[data-section=songs] tbody tr .e').count();
       const expected = res.results.filter(x => x.item_type === 'track');
-      check('W1 the songs shown equal catalog.search\'s tracks, in order', same(songs, expected.map(x => x.track_id)));
+      const first = await ids(page, '[data-section=songs] tbody tr', 'data-track-id');
+      check('W1 All shows the top result and the first four songs catalog.search returns, in order', same(first, expected.slice(0, 4).map(x => x.track_id))
+        && (await page.locator('[data-section=top-result]').count()) === 1);
+      await click(page, '[data-search-type=songs]');
+      const songs = await ids(page, '[data-section=songs] tbody tr', 'data-track-id'), badges = await page.locator('[data-section=songs] tbody tr .e').count();
+      check('W1 the Songs chip shows catalog.search\'s tracks, in order', same(songs, expected.map(x => x.track_id)));
       check('W1 every explicit song, and only those, has the E badge', badges === expected.filter(x => x.explicit).length && badges > 0);
-      return songs.length + ' songs (' + badges + ' explicit), ' + (await page.locator('[data-section=albums] [data-album-id]').count()) + ' albums; ' + (await text(page, '[data-count]'));
+      const summary = songs.length + ' songs (' + badges + ' explicit) under Songs, the first ' + first.length + ' under All; ' + (await text(page, '[data-count]'));
+      await click(page, '[data-search-type=all]');
+      return summary;
     });
     await step(page, 'Click the album "Harbor Lights Out".', 'The album page: Album, the title, Saltline Arcade, 2024, its 8 songs and length; the track list.', async () => {
       await click(page, '[data-section=albums] [data-album-id="alb-saltline-1"]');
@@ -287,7 +299,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W2 History leads with the two kitchen-speaker sessions history.list returns', same(shown, h.sessions.map(s => s.session_id)) && same(shown, ['ls-2208', 'ls-2207']));
       check('W2 the speaker hint is shown as unverified', (await text(page, '[data-session-id="ls-2208"] [data-speaker-hint]')).includes('not verified'));
       check('A session recorded in UTC reads in the family\'s zone: 7:43 PM – 8:25 PM PST under Tuesday, Nov 24, 2026',
-        h.sessions[0].ended_at.endsWith('Z') && (await text(page, '[data-session-id="ls-2208"]')).startsWith('7:43 PM – 8:25 PM PST')
+        h.sessions[0].ended_at.endsWith('Z') && (await text(page, '[data-session-id="ls-2208"] .when')) === '7:43 PM – 8:25 PM PST'
         && (await text(page, '.session-day:has([data-session-id="ls-2208"]) h4')) === 'Tuesday, Nov 24, 2026');
       return await text(page, '[data-session-id="ls-2208"]');
     });
@@ -465,6 +477,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return await text(page, '[data-not-found]');
       });
     }
+    await step(page, 'Open an address that names no page (#/nonsense).', 'The not-found message and a way back Home, with no navigation item highlighted, not another page.', async () => {
+      await route(page, '#/nonsense');
+      check('S3 an unknown address shows the not-found state, highlights no navigation item and shows no other page',
+        (await page.locator('[data-not-found]').count()) === 1 && (await page.getAttribute('#app', 'data-view')) === 'not-found'
+        && (await page.locator('.tp-nav [aria-current=page]').count()) === 0 && (await page.locator('[data-action=go-home], #page a[href="#/home"]').count()) >= 1);
+      return await text(page, '[data-not-found]');
+    });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
@@ -583,8 +602,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const k = await host('browser-tidepool-kai', {account: 'kai'});
     const pageK = await open(k);
     sequence('w1-filter', 'Kai\'s account: filtered search and a skipped track', REF.filter);
-    await step(pageK, 'Signed in as Kai, search for "Rust".', '"Rust Never Asked Permission" by Saltline Arcade is marked "Filtered for you" and its clean version follows it.', async () => {
-      await pageK.fill('.tp-search input', 'Rust'); await act(pageK, () => pageK.press('.tp-search input', 'Enter'));
+    await step(pageK, 'Signed in as Kai, search for "Rust" and choose the Songs chip.', '"Rust Never Asked Permission" by Saltline Arcade is marked "Filtered for you" and its clean version follows it.', async () => {
+      await leaveAccount(pageK); await pageK.fill('.tp-search input', 'Rust'); await act(pageK, () => pageK.press('.tp-search input', 'Enter')); await click(pageK, '[data-search-type=songs]');
       const res = (await k.agent.call('tidepool.catalog.search', {query: 'Rust', limit: 50})).results.filter(x => x.item_type === 'track');
       const shown = await ids(pageK, '[data-section=songs] tbody tr', 'data-track-id'), filtered = await ids(pageK, '[data-section=songs] tr.filtered', 'data-track-id');
       check('W1 Kai\'s search marks the explicit tracks filtered, as catalog.search does', same(shown, res.map(x => x.track_id)) && same(filtered, res.filter(x => x.filtered).map(x => x.track_id)) && filtered.includes('tr-saltline-07'));
@@ -945,7 +964,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       ['#/library/playlists', 'library', 'Your Library, Playlists'], ['#/library/podcasts', 'library', 'Your Library, Podcasts'], ['#/saved', 'saved', 'Saved tracks'],
       ['#/playlist/pl-family-car', 'playlist', 'a collaborative playlist'], ['#/playlist/pl-family-car/find/harbor', 'playlist', 'a playlist\'s song search'],
       ['#/playlist/pl-priya-focus/settings', 'playlist', 'a playlist\'s details and sharing'], ['#/playlist-new', 'playlist-new', 'Create playlist'],
-      ['#/album/alb-marrow-2', 'album', 'an album'], ['#/artist/art-marrow', 'artist', 'an artist'], ['#/track/tr-saltline-01', 'track', 'a song'],
+      ['#/album/alb-marrow-2', 'album', 'an album'], ['#/artist/art-marrow', 'artist', 'an artist'], ['#/artist/art-marrow/songs', 'artist', 'an artist\'s songs, all shown'], ['#/track/tr-saltline-01', 'track', 'a song'],
       ['#/show/show-fieldnotes', 'show', 'a followed show'], ['#/show/show-fieldnotes/all', 'show', 'a show\'s full episode list'], ['#/show/show-overtimealmanac', 'show', 'a show not followed'],
       ['#/episode/ep-fieldnotes-112', 'episode', 'an episode in progress'], ['#/upnext', 'upnext', 'Up Next'], ['#/downloads', 'downloads', 'Downloads'],
       ['#/downloads/followed', 'downloads', 'Downloads, clean-up including followed shows'], ['#/history', 'history', 'History'], ['#/history/all/episode/100', 'history', 'History, episodes, 100 shown'],

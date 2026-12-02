@@ -57,8 +57,10 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .danger:hover{background:#3c2422}
 [hidden]{display:none!important}
 #app{min-height:100vh}
-.tp-shell{display:grid;grid-template-columns:300px minmax(0,1fr);gap:8px;padding:8px;min-height:100vh}
-.tp-side{display:flex;flex-direction:column;gap:8px;min-width:0;position:sticky;top:8px;height:calc(100vh - 16px)}
+.tp-shell{display:grid;grid-template-columns:300px minmax(0,1fr);gap:8px;padding:0 8px 8px 0;min-height:100vh}
+.tp-side{display:flex;flex-direction:column;gap:8px;min-width:0;position:sticky;top:0;height:calc(100vh - 8px)}
+.tp-side .tp-panel{border-radius:0 10px 10px 0}
+.tp-side .tp-panel:first-child{border-top-right-radius:0}
 .tp-panel{background:var(--pane);border-radius:10px}
 .tp-brand{display:flex;align-items:center;gap:10px;padding:16px 18px 6px;text-decoration:none;color:var(--ink)}
 .tp-mark{position:relative;display:block;width:30px;height:30px;border-radius:50%;background:var(--sea);overflow:hidden;flex-shrink:0}
@@ -98,7 +100,28 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .cover.round{border-radius:50%}
 .cover.big{width:200px;height:200px;border-radius:6px;box-shadow:0 8px 40px #0008}
 .cover.mid{width:140px;height:140px}
-.tp-main{min-width:0;background:var(--pane);border-radius:10px;overflow:clip;display:flex;flex-direction:column}
+.tp-main{min-width:0;background:var(--pane);border-radius:0 0 10px 10px;overflow:clip;display:flex;flex-direction:column}
+/* The account, family and plan pages, as on Spotify's account site: a bar across the top and one column, with no
+   sidebar and no search. */
+.acct-top{display:none}
+#app.acct .acct-top{display:flex;align-items:center;gap:24px;height:72px;padding:0 max(24px,calc((100% - 1120px) / 2));background:#000;border-bottom:1px solid var(--line)}
+.acct-top .tp-brand{padding:0}
+.acct-links{display:flex;align-items:center;gap:22px;margin-left:auto}
+.acct-links a{color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.acct-links a:hover{color:var(--sea)}
+#app.acct .tp-side{display:none}
+/* Refresh stays on the account pages, at the right of the column; the player's search, bell and account button don't. */
+#app.acct .tp-top{display:flex;justify-content:flex-end;padding:8px 0 0;background:none}
+#app.acct .tp-top>:not(.refresh-btn){display:none}
+#app.acct .tp-shell{display:block;padding:0}
+#app.acct .tp-main{background:none;border-radius:0;overflow:visible}
+#app.acct .tp-head{position:static;background:none;max-width:768px;margin:0 auto;padding:10px 20px 0;width:100%;box-sizing:border-box}
+#app.acct .page{max-width:768px;margin:0 auto;padding:12px 20px 64px;width:100%;box-sizing:border-box}
+#app.acct .plan-cards{grid-template-columns:1fr;gap:16px}
+#app.acct .plan-card{padding:0;overflow:hidden;gap:0}
+#app.acct .plan-card .plan-band{padding:18px 20px;background:var(--pane-3)}
+#app.acct .plan-card[data-current=true] .plan-band{background:#2c6e74}
+#app.acct .plan-card .plan-body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:8px}
 .tp-head{position:sticky;top:0;z-index:5;background:var(--pane)}
 .tp-top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--pane)}
 .tp-search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:var(--pane-2);border:1px solid transparent}
@@ -242,6 +265,8 @@ tr.flash td{background:#5ed3c31f}
 .q-btn.ghost{color:var(--ok);border:0}
 .q-btn.handle{cursor:grab;font-size:18px}
 .queued-mark{color:var(--sea);font-size:13px;margin-right:6px}
+.search-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:start}
+.search-top>.section{margin-top:18px}
 .top-result{display:flex;align-items:center;gap:20px;padding:18px;border-radius:10px;background:var(--pane-2);text-decoration:none;color:var(--ink);max-width:560px}
 .top-result strong{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em}
 .top-result small{color:var(--muted)}
@@ -304,11 +329,15 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .lines td{padding:8px 0;border-bottom:1px solid var(--line)}
 .lines td:last-child{text-align:right;font-weight:600}
 .lines tr.total-row td{border-bottom:0;font-size:16px}
-.session-day{margin-top:22px}
-.session-day>h4{font-size:15px;font-weight:700;margin:0 0 4px;color:var(--soft-ink)}
-.session{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:4px 16px;padding:10px 4px;border-top:1px solid var(--line);font-size:14px}
-.session>.tag{align-self:start}
+.history-table{margin-top:14px}
+.session-day{margin-top:0}
+.session-day>h4{font-size:13px;font-weight:700;margin:0;padding:14px 8px 6px;color:var(--soft-ink)}
+.session{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.7fr) 72px;gap:4px 16px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);font-size:14px}
+.session.head{border-top:0;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-top:4px;padding-bottom:8px}
+.session .what strong{display:block}.session .what small{display:block}
+.session>.tag{justify-self:end}
 .session strong a{text-decoration:none}
+.session .device,.session .when{color:var(--soft-ink);font-size:13.5px}
 .session .meta{font-size:12.5px;color:var(--muted)}
 .hint{color:var(--sand);font-weight:600}
 .cont{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -333,6 +362,9 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .who-list div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;padding:6px 4px}
 .who-list .av{width:30px;height:30px;font-size:12px}
 @media (max-width:860px){
+#app.acct .acct-top{height:auto;flex-wrap:wrap;gap:10px 16px;padding:12px 14px}
+.acct-links{gap:14px}
+#app.acct .page,#app.acct .tp-head{padding-left:14px;padding-right:14px}
 .tp-shell{display:block;padding:0}
 .tp-head{position:static}
 .tp-side{position:static;height:auto;gap:0}
@@ -369,6 +401,9 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .member .acts{grid-column:2;justify-content:flex-start}
 .av.big{width:44px;height:44px}
 .session{grid-template-columns:minmax(0,1fr)}
+.session.head{display:none}
+.session>.tag{justify-self:start}
+.search-top{grid-template-columns:minmax(0,1fr);gap:0}
 .page-title{font-size:25px}
 .kv{grid-template-columns:minmax(0,1fr)}
 .kv dd{margin-bottom:6px}
@@ -615,7 +650,14 @@ const accountBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-acti
 const page = el('main', {class: 'page', id: 'page'});
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
-root.replaceChildren(el('div', {class: 'tp-shell'},
+// The account site's bar (Family plan, a member, Change plan): Tidepool's mark, then Plans, the player and the profile.
+const profileBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-action': 'profile', 'aria-haspopup': 'dialog', onclick: () => accountDialog()});
+const acctTop = el('header', {class: 'acct-top'},
+  link(['home'], {class: 'tp-brand', 'aria-label': 'Tidepool home'}, el('span', {class: 'tp-mark', 'aria-hidden': 'true'}), el('span', {}, el('strong', {}, 'Tidepool'), el('small', {}, 'Account'))),
+  el('nav', {class: 'acct-links', 'aria-label': 'Account'}, link(['plan'], {'data-action': 'plans'}, 'Plans'), link(['family'], {'data-action': 'overview'}, 'Family plan'),
+    link(['home'], {'data-action': 'open-player'}, 'Open the player'), profileBtn));
+const ACCOUNT_VIEWS = new Set(['family', 'member', 'plan']);
+root.replaceChildren(acctTop, el('div', {class: 'tp-shell'},
   el('aside', {class: 'tp-side'},
     el('div', {class: 'tp-panel'},
       link(['home'], {class: 'tp-brand', 'aria-label': 'Tidepool home'}, el('span', {class: 'tp-mark', 'aria-hidden': 'true'}),
@@ -633,6 +675,9 @@ const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '
 const SECTION_OF = {playlist: 'library', album: 'search', artist: 'search', track: 'search', saved: 'library', show: 'search', episode: 'search',
   'playlist-new': 'library', member: 'family', plan: 'family'};
 function renderChrome(r) {
+  root.classList.toggle('acct', ACCOUNT_VIEWS.has(r.view));
+  profileBtn.replaceChildren(avatar(me), el('span', {class: 'who'}, 'Profile'));
+  profileBtn.setAttribute('aria-label', 'Profile: ' + me.display_name);
   const current = pageSection || SECTION_OF[r.view] || r.view;
   nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'aria-current': x[0] === current ? 'page' : false, 'data-nav': x[0]},
     el('span', {class: 'ico', 'aria-hidden': 'true'}, x[1]), x[2]) : el('span', {class: 'sep', 'aria-hidden': 'true'})));
@@ -974,21 +1019,37 @@ async function showSearch(r) {
     el('p', {class: 'muted', 'data-count': res.total, 'data-shown': res.results.length + '/' + res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', first ' + res.results.length + ' shown' : '')
       + (filtered ? ' · ' + plural(filtered, 'explicit track') + ' filtered for you, each followed by its clean version where there is one' : '')),
     !res.results.length ? empty('No results found for “' + q + '”', 'Check the spelling, or search for something else.', 'search') : null,
-    // The top result is an artist, show or album whose name starts with the search, or else the first match.
-    kind[0] === 'all' && res.results.length ? topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]) : null,
-    songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false, thumbs: true})) : null,
-    albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id},
-      cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
-    artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(a => link(['artist', a.artist_id], {class: 'tile'},
-      cover(a.artist_id, a.name, 'artist', 'round'), el('strong', {}, a.name), el('small', {}, 'Artist'))))) : null,
-    shows.length ? el('section', {class: 'section', 'data-section': 'podcasts'}, sectionHead('Podcasts & Shows'), el('div', {class: 'grid'}, ...shows.map(s => link(['show', s.show_id], {class: 'tile', 'data-show-id': s.show_id},
-      cover(s.show_id, s.title, 'show'), el('strong', {}, s.title), el('small', {}, s.publisher + (s.following ? ' · Following' : '')))))) : null,
-    eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep with-art', 'data-episode-id': e.episode_id},
-      cover(e.show_id, e.show_title, 'show', 'mid'),
-      el('div', {}, el('span', {class: 'date'}, episodeAge(e.published_at), ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
-        el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null);
+    // All, as on Spotify: the top result beside the first four songs, then a row of cards for each other kind, each with
+    // Show all (its chip). The chips show every result of their kind.
+    ...(kind[0] === 'all' ? [
+      res.results.length ? el('div', {class: 'search-top'},
+        // The top result is an artist, show or album whose name starts with the search, or else the first match.
+        topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]),
+        songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs', songs.length > 4 ? link(['search', q, 'songs'], {}, 'Show all') : null),
+          trackTable(songs.slice(0, 4), {numbered: false, thumbs: true, album: false})) : null) : null,
+      shelf('artists', 'Artists', artists, artistTile), shelf('albums', 'Albums', albums, albumTile), shelf('podcasts', 'Podcasts & Shows', shows, showTile), shelf('episodes', 'Episodes', eps, episodeTile)]
+    : [
+      songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false, thumbs: true})) : null,
+      albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(albumTile))) : null,
+      artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(artistTile))) : null,
+      shows.length ? el('section', {class: 'section', 'data-section': 'podcasts'}, sectionHead('Podcasts & Shows'), el('div', {class: 'grid'}, ...shows.map(showTile))) : null,
+      eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep with-art', 'data-episode-id': e.episode_id},
+        cover(e.show_id, e.show_title, 'show', 'mid'),
+        el('div', {}, el('span', {class: 'date'}, episodeAge(e.published_at), ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
+          el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null]));
+  function shelf(key, title, list, tile) {
+    return list.length ? el('section', {class: 'section', 'data-section': key}, sectionHead(title, list.length > SHELF ? link(['search', q, key], {}, 'Show all') : null),
+      el('div', {class: 'grid shelf'}, ...list.slice(0, SHELF).map(tile))) : null;
+  }
 }
 
+// The cards of search results, one per kind; All shows a row of each.
+const SHELF = 6;
+const albumTile = a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id}, cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name));
+const artistTile = a => link(['artist', a.artist_id], {class: 'tile'}, cover(a.artist_id, a.name, 'artist', 'round'), el('strong', {}, a.name), el('small', {}, 'Artist'));
+const showTile = s => link(['show', s.show_id], {class: 'tile', 'data-show-id': s.show_id}, cover(s.show_id, s.title, 'show'), el('strong', {}, s.title), el('small', {}, s.publisher + (s.following ? ' · Following' : '')));
+const episodeTile = e => link(['episode', e.episode_id], {class: 'tile', 'data-episode-id': e.episode_id}, cover(e.show_id, e.show_title, 'show'), el('strong', {}, e.title),
+  el('small', {}, episodeAge(e.published_at, {year: false}), ' · ' + mins(e.duration_s)));
 // Search's top result: the first match, large, with what it is.
 function topResult(x) {
   const [id, title, kind, sub, path] = x.item_type === 'track' ? [x.album_id, x.title, 'album', 'Song · ' + x.artist_name, ['track', x.track_id]]
@@ -1007,6 +1068,9 @@ async function showLibrary(r) {
   const chips = el('div', {class: 'chips'}), list = el('div', {class: 'lib-list'});
   renderLibrary(chips, list, ui.lib, r);
   renderLibrary(libChips, libList, ui.lib, r);
+  const items = libraryItems().filter(x => ui.lib === 'all' || x.kind === ui.lib);
+  const grid = items.length ? el('div', {class: 'grid', 'data-section': 'library-grid'}, ...items.map(x => link(x.path, {class: 'tile', 'data-library-item': x.id},
+    cover(x.id, x.title, x.art), el('strong', {}, x.title), el('small', {}, x.sub)))) : list;
   // Podcasts, as in Pocket Casts: a grid of the followed shows' covers, or a note on how to follow one.
   const podcasts = ui.lib === 'podcasts' ? (side.follows.length
     ? el('div', {class: 'grid shows-grid', 'data-section': 'followed-shows'}, ...side.follows.map(f => link(['show', f.show_id], {class: 'tile', 'data-show-id': f.show_id},
@@ -1014,7 +1078,7 @@ async function showLibrary(r) {
     : el('div', {class: 'empty boxed', 'data-empty': 'podcasts'}, el('h3', {}, 'You don’t follow any podcasts yet'),
       el('p', {}, 'Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow.'), link(['search'], {class: 'pill', 'data-action': 'find-podcasts'}, 'Search for podcasts'))) : null;
   paint(el('h2', {class: 'page-title'}, ui.lib === 'podcasts' ? 'Podcasts' : 'Your Library'), readOnlyNote(),
-    can(T.createPlaylist) && ui.lib !== 'podcasts' ? el('div', {class: 'action-row'}, link(['playlist-new'], {class: 'pill', 'data-action': 'create-playlist-main'}, '+ Create playlist')) : null, chips, podcasts || list);
+    can(T.createPlaylist) && ui.lib !== 'podcasts' ? el('div', {class: 'action-row'}, link(['playlist-new'], {class: 'pill', 'data-action': 'create-playlist-main'}, '+ Create playlist')) : null, chips, podcasts || grid);
 }
 async function showSaved() {
   const {items} = await call(T.library, {id: me.member_id, item_type: 'track'});
@@ -1109,6 +1173,7 @@ async function showAlbum(r) {
   const [id] = r.args;
   const [{item: a}, devs, dls] = await Promise.all([call(T.item, {item_id: id}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
   const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
+  const more = (await call(T.item, {item_id: a.artist_id}).then(x => x.item.albums, () => [])).filter(x => x.album_id !== id);
   pageSection = saved ? 'library' : 'search';
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
@@ -1122,12 +1187,22 @@ async function showAlbum(r) {
     ...mine.map(d => downloadBadge(d, devs.devices)),
     can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-album'}, () => chooseDevice(devs.devices, {title: 'Download “' + a.title + '”', sub: plural(a.track_count, 'song') + ' · ' + size(a.bytes), bytes: a.bytes,
       run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'album', item_id: id}, {done: res => 'Downloading “' + a.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: a.bytes}})})) : null),
-  readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1})), {album: false}));
+  readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1})), {album: false}),
+  more.length ? el('section', {class: 'section', 'data-section': 'more-by'}, sectionHead('More by ' + a.artist_name, link(['artist', a.artist_id], {}, 'Show discography')),
+    el('div', {class: 'grid'}, ...more.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
+      cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album'))))) : null);
 }
 async function showArtist(r) {
-  const {item: a} = await call(T.item, {item_id: r.args[0]});
+  const [id, more] = r.args, {item: a} = await call(T.item, {item_id: id}), all = more === 'songs';
+  const albums = (await Promise.all(a.albums.map(x => call(T.item, {item_id: x.album_id}).then(y => y.item, () => null)))).filter(Boolean);
+  const songs = albums.flatMap(x => x.tracks.map(t => ({...t, album_id: x.album_id, album_title: x.title})));
+  const shown = all ? songs : songs.slice(0, 5);
   paint(el('div', {class: 'hero', 'data-hue': String(hue(a.artist_id) % 6)}, cover(a.artist_id, a.name, 'artist', 'big round'),
     el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
+  songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs', el('span', {class: 'muted', 'data-shown': shown.length + '/' + songs.length},
+      (shown.length < songs.length ? 'Showing ' + shown.length + ' of ' : '') + plural(songs.length, 'song'))),
+    trackTable(shown, {numbered: false, thumbs: true}),
+    !all && songs.length > shown.length ? el('div', {class: 'form-actions more'}, el('button', {type: 'button', 'data-action': 'all-songs', onclick: () => widen('artist', id, 'songs')}, 'See all ' + songs.length + ' songs')) : null) : null,
   el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
     cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
 }
@@ -1421,9 +1496,7 @@ async function showHistory(r) {
   const f = {device_id: device === 'all' ? '' : device, item_type: ['episode', 'track'].includes(type) ? type : ''}, args = {id: me.member_id};
   if (f.device_id) args.device_id = f.device_id;
   if (f.item_type) args.item_type = f.item_type;
-  const [h, prog, devs] = await Promise.all([historyPage(args, count), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
-  const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at'));
-  const shows = await showTitles(cont.map(p => p.show_id));
+  const [h, devs] = await Promise.all([historyPage(args, count), call(T.devices, {id: me.member_id})]);
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
   const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => {
@@ -1434,22 +1507,23 @@ async function showHistory(r) {
     field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], f.device_id)),
     field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], f.item_type)),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'filter-history'}, 'Apply')));
+  // As Pocket Casts' listening history: one table, newest first, a row per session (title, device, when, how far).
   paint(el('h2', {class: 'page-title'}, 'History'),
-    el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening'),
-      cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.', 'continue')),
-    el('section', {class: 'section', 'data-section': 'sessions'}, sectionHead('Listening history'), form,
+    el('section', {class: 'section', 'data-section': 'sessions'}, form,
       el('p', {class: 'muted', 'data-total': h.total}, h.total ? (h.sessions.length < h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') : plural(h.total, 'session')) + ', newest first. Each is recorded under the account signed in on that device.' : ''),
-      h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(sessionRow)))
+      h.sessions.length ? el('div', {class: 'history-table', role: 'table', 'aria-label': 'Listening history'},
+        el('div', {class: 'session head', role: 'row'}, ...['Title', 'Device', 'Played', 'Listened', ''].map(x => el('span', {role: 'columnheader'}, x))),
+        ...days.map(d => el('div', {class: 'session-day', 'data-day': d.key, role: 'rowgroup'}, el('h4', {}, dayTitle(d.at)), ...d.list.map(sessionRow))))
         : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history'),
       h.total > h.sessions.length ? el('div', {class: 'form-actions more'}, el('button', {type: 'button', 'data-action': 'more-history', onclick: () => widen('history', device, type, count + PAGE)}, 'Show ' + Math.min(PAGE, h.total - h.sessions.length) + ' more')) : null));
 }
 function sessionRow(s) {
-  return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
-    el('div', {}, el('strong', {}, span(s.started_at, s.ended_at)),
-      el('small', {}, s.device_name)),
-    el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
-      el('div', {class: 'meta'}, (START[s.start_reason] || label(s.start_reason)) + ' · ' + s.speed + '× · ' + mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ', ' + (END[s.end_reason] || s.end_reason)),
+  return el('div', {class: 'session', role: 'row', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
+    el('div', {class: 'what'}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
       s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null),
+    el('span', {class: 'device'}, s.device_name),
+    el('span', {class: 'when'}, span(s.started_at, s.ended_at)),
+    el('span', {class: 'meta'}, mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ' · ' + s.speed + '× · ' + (START[s.start_reason] || label(s.start_reason)) + ', ' + (END[s.end_reason] || s.end_reason)),
     el('span', {class: 'tag'}, s.item_type === 'episode' ? 'Episode' : 'Song'));
 }
 
@@ -1601,13 +1675,15 @@ async function showPlan(r) {
     el('div', {class: 'plan-cards section'}, ...quotes.map(q => {
       const price = prices[q.to_plan_id] ?? planPrice(q), current = q.to_plan_id === fam.plan.plan_id, scheduled = fam.plan.scheduled_change?.plan_id === q.to_plan_id;
       return el('div', {class: 'plan-card', 'data-plan-id': q.to_plan_id, 'data-current': String(current)},
-        current ? el('span', {class: 'tag you'}, 'Your plan') : scheduled ? el('span', {class: 'tag'}, 'Starts ' + when(fam.plan.scheduled_change.effective_at, {time: false})) : el('span', {class: 'tag'}, label(q.change)),
-        el('span', {class: 'brand-line'}, '◐ Tidepool'), el('h3', {}, label(q.to_plan_id)), price != null ? el('div', {class: 'price'}, money(price) + ' / month') : el('div', {class: 'price muted', 'data-price-blocked': q.blocked_by || ''},
-          q.blocked_by === 'too_many_members' ? 'Not available while your family has ' + q.members_counted + ' members' : 'Not available right now'), el('hr'),
-        el('ul', {}, el('li', {}, q.new_limit === 1 ? '1 account' : q.new_limit === 2 ? '2 accounts' : 'Up to ' + q.new_limit + ' accounts, each with its own library and history'),
-          el('li', {}, q.new_limit > 1 ? 'An explicit-content filter for each member, set by the plan manager' : 'An explicit-content filter for your account'),
-          el('li', {}, 'Downloads to listen offline on your phones, tablet and car')),
-        q.allowed || !current ? (mgr && !current ? link(['plan', q.to_plan_id], {class: 'pill', 'data-action': 'choose-plan'}, 'Choose ' + label(q.to_plan_id)) : null) : null);
+        el('div', {class: 'plan-band'},
+          current ? el('span', {class: 'tag you'}, 'Your plan') : scheduled ? el('span', {class: 'tag'}, 'Starts ' + when(fam.plan.scheduled_change.effective_at, {time: false})) : el('span', {class: 'tag'}, label(q.change)),
+          el('span', {class: 'brand-line'}, '◐ Tidepool'), el('h3', {}, label(q.to_plan_id)), price != null ? el('div', {class: 'price'}, money(price) + ' / month') : el('div', {class: 'price muted', 'data-price-blocked': q.blocked_by || ''},
+            q.blocked_by === 'too_many_members' ? 'Not available while your family has ' + q.members_counted + ' members' : 'Not available right now')),
+        el('div', {class: 'plan-body'},
+          el('ul', {}, el('li', {}, q.new_limit === 1 ? '1 account' : q.new_limit === 2 ? '2 accounts' : 'Up to ' + q.new_limit + ' accounts, each with its own library and history'),
+            el('li', {}, q.new_limit > 1 ? 'An explicit-content filter for each member, set by the plan manager' : 'An explicit-content filter for your account'),
+            el('li', {}, 'Downloads to listen offline on your phones, tablet and car')),
+          q.allowed || !current ? (mgr && !current ? link(['plan', q.to_plan_id], {class: 'pill', 'data-action': 'choose-plan'}, 'Choose ' + label(q.to_plan_id)) : null) : null));
     })),
     !isManager() ? el('p', {class: 'muted section'}, 'Only ' + manager().display_name + ', the plan manager, can change the plan.') : null);
 }
@@ -1642,6 +1718,7 @@ async function showPreview(id) {
       link(['plan'], {class: 'pill', 'data-action': 'cancel-plan'}, 'Cancel')), box);
 }
 
+const unknownPage = () => { throw Object.assign(Error('There is no page at this address.'), {code: 'not_found'}); };
 const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: showSaved, playlist: showPlaylist, 'playlist-new': () => showPlaylistForm(null),
   album: showAlbum, artist: showArtist, track: showTrack, show: showShow, episode: showEpisode, upnext: showUpnext, downloads: showDownloads,
   history: showHistory, notifications: showNotifications, family: showFamily, member: showMember, plan: showPlan};
@@ -1682,7 +1759,8 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     // The view paints the page, then the navigation follows it, so the highlight never sits over the last page.
     pageSection = null;
     if (r.view !== 'search') searchBox.value = '';
-    try { await (VIEWS[r.view] || showHome)(r); }
+    // An address that names no page shows the not-found state, never another page with nothing highlighted.
+    try { await (VIEWS[r.view] || (r.view ? unknownPage : showHome))(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
       if (mine !== ticket) return;
@@ -1691,7 +1769,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     }
     if (mine !== ticket) return;
     renderChrome(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'home';
+    root.dataset.view = VIEWS[r.view] ? r.view : r.view ? 'not-found' : 'home';
     if (recovered) say(recovered); else if (!keepStatus) say('Up to date.');
     rendered(quiet);
   } catch (error) { if (mine === ticket) fail(error); }
