@@ -2,7 +2,12 @@
 
 Turnrow's pages are measured against the original pages in a real browser with `gui-layout-compare` (`skills/env/skills/gui-layout-compare/` on `main` at `a53babc`, unmodified). The skill compares the structure each browser laid out (top bar, side rail, columns, content column, cards, list rows, picture share) and scores each page pair from 0 to 1. The scores support layout review. They are a layout result, not App acceptance, and they add to the reference screenshots and ordered sequences of the GUI evidence index rather than replacing them.
 
-**Result: pass, 0.70, complete.** All 12 requested pairs are scored (`layout_compare.py --json`: `status: pass`, `complete: true`, `expected_pairs: 12`, `unscored_pages: []`), and their average is **0.70** against the default pass mark of 0.50. One pair scores below 0.50 and is explained below. Open [report/index.html](report/index.html) from a checkout to see each pair side by side (GitHub shows HTML files as source). The page loads nothing from elsewhere.
+**Result: incomplete until `notices` is added.**
+- **Expected pairs:** 13. The 13th, `notices` (StubHub's signed-out Notifications panel), is waiting for its capture ([below](#na-pending-and-missing-pairs)).
+- **The 12 measured pairs** are all scored (`layout_compare.py --json` on them: `status: pass`, `complete: true`, `expected_pairs: 12`, `unscored_pages: []`). `notices` is not in those lists yet, which is why the script counts 12.
+- **Average:** **0.70** against the default pass mark of 0.50. One pair scores below 0.50 and is explained below.
+
+Open [report/index.html](report/index.html) from a checkout to see each pair side by side (GitHub shows HTML files as source). The page loads nothing from elsewhere.
 
 **Before and after.** The package pushed before this round (`851a60d`) averaged **0.62** against the same references in the same states ([before/layout-compare.txt](before/layout-compare.txt)). This round's GUI changed it in two steps:
 - **Pictures, Explore filters, order cards (`8c80492`), 0.62:** Explore rose and search fell.
@@ -70,11 +75,19 @@ On 2026-12-02 between 07:14 and 07:24 UTC, the contributor saved the 12 referenc
 - **StubHub's "Don't miss out!" promotion,** open over `event-listings` and `event-section` when they were saved.
 - **SeatGeek's "How many tickets?" dialog,** which the event page opens on arrival. Removing it uncovers the page and its "Get notified if prices drop!" box, as the capture intended.
 
-After measuring, and only in the picture, it blurs the contributor's own data on the home page:
-- the "Recently viewed" event (browsing history);
-- the filter bar with the location button, which shows the contributor's area.
+After measuring, and only in the picture, it blurs with one treatment everywhere: a CSS blur of 16 px (`BLUR_PX`).
+- **Every third-party picture, on every reference page:**
+  - each raster `<img>` or `<video>` at least 24 px on both sides (`MIN_PX`), and each raster CSS background picture of that size;
+  - this covers the performer, team and event photos, the seat-view and venue photos, SeatGeek's listing photos and StubHub's illustrations;
+  - a background picture is blurred through a copy behind the element's content, so that text over it stays sharp.
+- **The contributor's own data:**
+  - the home page's "Recently viewed" event (browsing history);
+  - its filter bar with the location button, which shows the contributor's area;
+  - the "Viewed" badges StubHub puts on listings the contributor opened (`event-quantity`, `event-listings`).
 
-The blurring changes the pictures, not the facts. The same treatment would apply to the App side, which needed none: Turnrow's pages show only the dataset's invented people.
+What stays readable: SVG logos and icons, the pages' interface text, and the names of teams, events and venues as they appear in the listings. The measuring log gives each page's count, from 2 pictures on the checkout to 41 on the event page. Every reference picture was checked whole and in zoomed crops.
+
+The blurring changes the pictures, not the facts: `reference.json`, `layout-compare.txt` and `before/layout-compare.txt` are byte-identical with and without it. Turnrow's own pictures are original artwork and are not blurred.
 
 **Two limits of the saved pages.**
 - **The seat map:** StubHub's event pages draw their map live, so it does not render from the file (the map area is empty in the pictures).
@@ -82,11 +95,11 @@ The blurring changes the pictures, not the facts. The same treatment would apply
 
 ## N/A, pending and missing pairs
 
-These rows of the GUI evidence index have no page measured. They are left out of both measurement lists.
+These rows of the GUI evidence index have no page measured, and they are left out of both measurement lists. The N/A rows have no original to measure. `notices` is different: it is an expected pair, so the run is incomplete until it is added.
 
 | Capture-list row | Status | Reason |
 | --- | --- | --- |
-| notices | **Pending capture** | StubHub's signed-out Notifications panel, opened from the bell in its header ("Never miss a show"). It is being saved; it will be paired with `#/notices` when the file exists. |
+| notices | **Expected, pending capture** | StubHub's signed-out Notifications panel, opened from the bell in its header ("Never miss a show"). It is being saved, and it will be paired with `#/notices` when the file exists. Until then the run is incomplete. |
 | sell-quantity, sell-details, sell-price | N/A | StubHub asks for a seller login (`sell.stubhub.com/secure/Pipeline/Sell/Authenticate/Login`) as soon as an event is chosen in the sell flow, and the contributor has no StubHub selling account. |
 | my-tickets, my-listings, sales, payments, claims | N/A | StubHub's signed-in pages. The contributor has no StubHub selling account, and the captures were taken signed out. |
 | price-alerts-list | N/A | SeatGeek's signed-in tracking list. SeatGeek was used signed out. |
@@ -97,7 +110,7 @@ These rows of the GUI evidence index have no page measured. They are left out of
 
 - **Skill:** `skills/env/skills/gui-layout-compare/scripts/` at `a53babc` (`layout_facts.py`'s `FACTS`, `load`, `shoot` and `shot_name`; `layout_compare.py`; `layout_report.py`), unmodified, with facts version 9.
 - **Browser:** Google Chrome 158.0.8127.107, headless, through Playwright 1.56.0 for Python (`channel="chrome"`). Viewport 1360×900, device scale factor 1, settle time 1500 ms after the skill's `load`. Lazy pictures are made eager before Turnrow's pictures are taken.
-- **App:** Turnrow's GUI at commit `f517578`, on the Web Host (`runtime/web/server.cjs`, `main` `a53babc`). It was started with `node apps/turnrow/examples/web.cjs --port 4556 --run layout-after`: a synthetic run of the evaluation dataset in Ines Varela's account, at the dataset clock.
+- **App:** Turnrow's GUI at commit `f517578`, on the Web Host (`runtime/web/server.cjs`, `main` `a53babc`). The commits after it, `7a413be` and the blur fix, change only this folder, so the pages measured are the pages of the package the evidence cites. The Host was started with `node apps/turnrow/examples/web.cjs --port 4556 --run layout-after`: a synthetic run of the evaluation dataset in Ines Varela's account, at the dataset clock.
 - **Before:** the pushed package `851a60d` (`git archive 851a60d apps/turnrow`), started the same way on the same runtime (`PALE_RUNTIME_ROOT`, port 4557, run `layout-before`), in the same states. It had no Sell page, so its sell pairs are measured on My tickets (`#/wallet`), where its fans started selling.
 - **Pictures:**
   - saved by the skill as JPEG at quality 70, then optimised losslessly with `jpegtran` ([capture/slim.sh](capture/slim.sh));
@@ -120,7 +133,7 @@ python3 apps/turnrow/evidence/layout/capture/finish.py apps/turnrow/evidence/lay
 - Every `shot` path in `reference.json` and `candidate.json` resolves inside this folder, in `report/shots/`.
 - `report/index.html` shows all 24 pictures and loads nothing from elsewhere; this was checked by opening it from that fresh clone in Chrome.
 - The before facts were measured without pictures.
-- **Size:** the folder is 3.4 MB in 34 files. Before this step it was 6.7 MB in 57 files (each picture was kept twice), and before the lossless optimisation it was 7.3 MB.
+- **Size:** the folder is 3.1 MB in 34 files, with the blurred reference pictures. Before this step it was 6.7 MB in 57 files (each picture was kept twice), and before the lossless optimisation it was 7.3 MB.
 
 ## Files
 
@@ -131,6 +144,6 @@ python3 apps/turnrow/evidence/layout/capture/finish.py apps/turnrow/evidence/lay
 | `layout-compare.txt` | The scores and structure tables |
 | `report/index.html`, `report/shots/` | The side-by-side report page and the 24 pictures |
 | `before/candidate.json`, `before/layout-compare.txt` | The pushed package `851a60d`, measured the same way |
-| `capture/measure.py` | Reaches each state, removes what is not the page, blurs the contributor's data, and measures with the skill's own functions |
+| `capture/measure.py` | Reaches each state, removes what is not the page, measures with the skill's own functions, and then blurs third-party pictures and the contributor's data in the pictures |
 | `capture/slim.sh` | The lossless picture optimisation |
 | `capture/finish.py` | Stores each picture once (points `shot` at the report's copy, removes the capture folders) |

@@ -18,8 +18,13 @@ what is not the page:
   - StubHub's "Don't miss out!" promotion, opened over event-listings and event-section;
   - SeatGeek's "How many tickets?" dialog, which the event page opens on arrival, over price-alert-set, so that the
     page and its "Get notified if prices drop!" box show, as the capture intended.
-After measuring and before the picture, it blurs the contributor's own data: explore-home's "Recently viewed" event
-(browsing history) and the line naming the contributor's area. Blurring changes the picture, not the facts.
+After measuring and before the picture, it blurs with one treatment (a CSS blur of BLUR_PX), on every reference page:
+  - every third-party picture: each raster <img> or <video> at least MIN_PX on both sides (performer, team and event
+    photos, seat-view and venue photos, listing photos, illustrations), and each raster CSS background picture of that
+    size, through a blurred copy behind the element's content, so that text over a picture stays readable;
+  - the contributor's own data: explore-home's "Recently viewed" event (browsing history), the line naming the
+    contributor's area, and the "Viewed" badges StubHub puts on listings the contributor opened.
+SVG logos and icons, the interface text and the listing titles stay sharp. Blurring changes the picture, not the facts.
 
 app: Turnrow's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation
 dataset at its clock (Thursday 3 December 2026, 09:00 Pacific). States with no address of their own are reached by
@@ -80,19 +85,44 @@ CLEAN = r"""name => {
   return removed;
 }"""
 
-# Blurs the contributor's own data in the picture (after measuring).
-BLUR = r"""name => {
-  if (name !== 'explore-home') return [];
-  const out = [], texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+# Blurs every third-party picture and the contributor's own data in the picture (after measuring); returns counts.
+BLUR_PX, MIN_PX = 16, 24
+BLUR = r"""([name, px, min]) => {
+  const blur = 'blur(' + px + 'px)', out = {pictures: 0, backgrounds: 0, own: []};
+  const big = r => r.width >= min && r.height >= min;
+  const raster = u => !!u && !/^data:image\/svg/i.test(u) && !/\.svg([?#]|$)/i.test(u);
+  // Raster pictures and videos.
+  for (const el of document.querySelectorAll('img, video')) {
+    const src = el.tagName === 'IMG' ? (el.currentSrc || el.src) : (el.poster || el.currentSrc || 'video');
+    if (big(el.getBoundingClientRect()) && raster(src)) {el.style.filter = blur; out.pictures++;}
+  }
+  // Raster CSS background pictures: a blurred copy goes behind the element's content, and the element's own background
+  // is removed, so that text drawn over the picture stays sharp.
+  for (const el of document.querySelectorAll('body *')) {
+    const s = getComputedStyle(el), urls = [...s.backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(m => m[1]);
+    if (!urls.some(raster) || !big(el.getBoundingClientRect())) continue;
+    const copy = document.createElement('div');
+    copy.style.cssText = 'position:absolute;inset:0;z-index:-1;pointer-events:none;clip-path:inset(0 round ' + s.borderRadius + ')';
+    for (const k of ['backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundOrigin', 'backgroundClip']) copy.style[k] = s[k];
+    copy.style.filter = blur;
+    if (s.position === 'static') el.style.position = 'relative';
+    el.style.isolation = 'isolate'; el.style.backgroundImage = 'none';
+    el.prepend(copy); out.backgrounds++;
+  }
+  const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let t; (t = w.nextNode());) texts.push(t);
-  // "Recently viewed": the heading with its row of cards (the smallest ancestor that also holds a picture).
-  const rv = texts.find(t => /^\s*Recently viewed\s*$/i.test(t.nodeValue));
-  if (rv) {let n = rv.parentElement; while (n.parentElement && !n.querySelector('img')) n = n.parentElement; n.style.filter = 'blur(14px)'; out.push('recently viewed');}
-  // The contributor's area: the location button of the filter bar under "Popular events". The bar is found by its
-  // "All dates" control, so this file never names the place; the whole bar is blurred.
-  for (const t of texts.filter(t => /^\s*All dates\s*$/.test(t.nodeValue))) {
-    let n = t.parentElement; while (n.parentElement && n.parentElement.getBoundingClientRect().height < 60) n = n.parentElement;
-    n.style.filter = 'blur(18px)'; out.push('location filter bar');
+  // "Viewed" badges: the listings the contributor opened.
+  for (const t of texts.filter(t => /^\s*Viewed\s*$/.test(t.nodeValue))) {t.parentElement.style.filter = blur; out.own.push('viewed badge');}
+  if (name === 'explore-home') {
+    // "Recently viewed": the heading with its row of cards (the smallest ancestor that also holds a picture).
+    const rv = texts.find(t => /^\s*Recently viewed\s*$/i.test(t.nodeValue));
+    if (rv) {let n = rv.parentElement; while (n.parentElement && !n.querySelector('img')) n = n.parentElement; n.style.filter = blur; out.own.push('recently viewed');}
+    // The contributor's area: the location button of the filter bar under "Popular events". The bar is found by its
+    // "All dates" control, so this file never names the place; the whole bar is blurred.
+    for (const t of texts.filter(t => /^\s*All dates\s*$/.test(t.nodeValue))) {
+      let n = t.parentElement; while (n.parentElement && n.parentElement.getBoundingClientRect().height < 60) n = n.parentElement;
+      n.style.filter = blur; out.own.push('location filter bar');
+    }
   }
   return out;
 }"""
@@ -152,7 +182,8 @@ async def main(side, out, shots, source):
                     facts["url"] = mhtml
                 if "measurement_error" not in facts and pictures:
                     if side == "ref":
-                        note += "; blurred " + ", ".join(await page.evaluate(BLUR, name) or ["nothing"])
+                        b = await page.evaluate(BLUR, [name, BLUR_PX, MIN_PX])
+                        note += f"; blurred {b['pictures']} pictures, {b['backgrounds']} background pictures" + "".join(", " + x for x in b["own"])
                     else:
                         await page.evaluate(EAGER)
                         await page.wait_for_timeout(500)
