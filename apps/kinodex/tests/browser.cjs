@@ -1054,12 +1054,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return c.n + ' controls' + (c.inert.length ? '; inert: ' + c.inert.join(', ') : ', none inert');
       }, {shot: false});
     }
-    await step(pageG, 'Open Reviews, click "Show more" until it is gone; open Notices and Where to watch with every filter off.', 'Every review is reachable; the pages say how many they show when a tool returns only part.', async () => {
+    await step(pageG, 'Open Reviews, click "Show more" until it is gone; open Notices and Where to watch with every filter off.', 'Every review is reachable through Show more; Where to watch says how many it shows when a tool returns only part.', async () => {
       await route(pageG, '#/reviews');
       while (await pageG.locator('[data-more] [data-action=more]').count()) await click(pageG, '[data-more] [data-action=more]');
-      const all = (await g.agent.call('kinodex.reviews.list', {source: 'mine', limit: 200})).reviews.length + (await g.agent.call('kinodex.reviews.list', {source: 'public', limit: 200})).reviews.length;
+      const all = (await g.agent.call('kinodex.reviews.list', {source: 'all', limit: 1})).total;
       const shown = await pageG.locator('[data-review-list] [data-review-id]').count();
-      check('P2 Reviews: "Show more" reaches every review the tool returns (' + all + ')', shown === all);
+      check('P2 Reviews: "Show more" reaches every review (' + all + ', reviews.list total), with none left behind', shown === all && await pageG.locator('[data-more]').count() === 0);
       await route(pageG, '#/watch/~wl:0,mine:0');
       const r = await g.agent.call('kinodex.offers.search', {limit: 100}), note = await pageG.locator('[data-more] [data-shown]').count();
       check('P2 Where to watch says "Showing N of M" when offers.search returns part of ' + r.total, r.total <= 100 ? note === 0 : note === 1);

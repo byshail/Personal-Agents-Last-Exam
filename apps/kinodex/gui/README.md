@@ -22,7 +22,7 @@ Every record comes from Kinodex's Agent tools through the Host; the page never c
 - `#/diary/<year>`, `#/entry/<id>`, `#/entry/<id>/edit` and `#/log/<title>/<episode>`
 - `#/reviews/<all|mine|public>`
 - `#/lists`, `#/list/<id>`, `#/list/<id>/edit` and `#/list/new`
-- `#/alerts`, `#/corrections`, `#/notices` and `#/account`
+- `#/alerts`, `#/alerts/<id>`, `#/corrections`, `#/corrections/<id>` (the page opens on that record), `#/notices` and `#/account`
 
 **Render signals.** `#app[data-renders]` counts completed renders and `aria-busy` marks work in progress, so a browser test can tell when a navigation or write has finished. A refused write does not re-render: `#status[data-code]` carries Kinodex's code.
 

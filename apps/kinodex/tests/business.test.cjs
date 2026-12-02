@@ -1158,3 +1158,20 @@ test('Every title, episode, person, review author and service has its own pictur
   const run = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '../dev/build-art.cjs'), '--check'], {encoding: 'utf8'});
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
+
+test('reviews.list pages through every review with offset; total counts all of them (GUI round of 2026-12-02)', () => {
+  const f = fixture(), all = f.call('kinodex.reviews.list', {source: 'all', limit: 1}).total;
+  assert.equal(all, seed.public_reviews.length + seed.diary.filter(e => e.review).length);
+  const seen = [];
+  for (let offset = 0; offset < all + 40; offset += 37) {
+    const page = f.call('kinodex.reviews.list', {source: 'all', limit: 37, offset});
+    assert.equal(page.total, all);
+    seen.push(...page.reviews);
+  }
+  assert.equal(seen.length, all);
+  assert.equal(new Set(seen.map(r => r.review_id)).size, all, 'each review appears exactly once');
+  assert.ok(seen.every((r, i) => i === 0 || Date.parse(seen[i - 1].posted_at) >= Date.parse(r.posted_at)), 'pages continue newest first');
+  assert.deepEqual(f.call('kinodex.reviews.list', {source: 'public'}).reviews.map(r => r.review_id), f.call('kinodex.reviews.list', {source: 'public', offset: 0}).reviews.map(r => r.review_id), 'no offset reads as before');
+  const pub = f.call('kinodex.reviews.list', {source: 'public', limit: 1}).total;
+  assert.equal(f.call('kinodex.reviews.list', {source: 'public', limit: 200, offset: 100}).reviews.length, pub - 100, 'an offset past the first 100 returns the rest');
+});

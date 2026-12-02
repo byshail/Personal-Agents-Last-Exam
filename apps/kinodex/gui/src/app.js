@@ -921,11 +921,22 @@ function ratingsCard(sum) {
       el('span', {class: 'stars'}, '★★★★★'), el('strong', {class: 'avg'}, sum.average.toFixed(1)))) : null;
 }
 // Reads reviews spoiler-safe, then re-reads unfiltered only when the person has revealed one of them.
-async function readReviews(args) {
-  const safe = (await call(T.reviews, {...args, hide_spoilers: true})).reviews;
-  if (!safe.some(r => r.text_withheld && ui.revealed.has(r.review_id))) return safe;
-  const full = new Map((await call(T.reviews, {...args, hide_spoilers: false})).reviews.map(r => [r.review_id, r]));
-  return safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r);
+// Up to n reviews, newest first, read in pages of at most 200 with offset; the array carries reviews.list's total.
+async function readReviews(args, n = Infinity) {
+  const pages = async hide => {
+    const rows = [];
+    let total = 0;
+    do {
+      const got = await call(T.reviews, {...args, hide_spoilers: hide, limit: Math.min(200, n - rows.length), offset: rows.length});
+      total = got.total; rows.push(...got.reviews);
+      if (!got.reviews.length) break;
+    } while (rows.length < Math.min(n, total));
+    return {rows, total};
+  };
+  const safe = await pages(true);
+  if (!safe.rows.some(r => r.text_withheld && ui.revealed.has(r.review_id))) return Object.assign(safe.rows, {total: safe.total});
+  const full = new Map((await pages(false)).rows.map(r => [r.review_id, r]));
+  return Object.assign(safe.rows.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r), {total: safe.total});
 }
 
 // Every matching diary entry. diary.list returns at most 500, newest first, with the total; older entries are read
@@ -942,7 +953,7 @@ async function diaryAll(args = {}) {
   return {total, entries};
 }
 // "Show more" for a list that has no offset: each click asks for the next step of rows, up to the tool's maximum.
-const moreButton = (n, step, what) => el('div', {class: 'pager', 'data-more': ''}, el('span', {class: 'muted'}, 'Showing the newest ' + plural(n, what)),
+const moreButton = (n, step, what, total) => el('div', {class: 'pager', 'data-more': ''}, el('span', {class: 'muted', 'data-shown': n}, total ? 'Showing ' + n + ' of ' + plural(total, what) : 'Showing the newest ' + plural(n, what)),
   el('button', {type: 'button', 'data-action': 'more', onclick: () => setView({n: String(n + step)})}, 'Show more'));
 const capNote = (n, what, where) => el('p', {class: 'muted', 'data-cap': String(n)}, 'Showing the newest ' + plural(n, what) + ', the most Kinodex returns at once. ' + where);
 
@@ -998,7 +1009,7 @@ async function showTitle(r) {
   if (sub === 'edit') return showEdit(id, r.args[2]);
   const {title: t} = await call(T.title, {title_id: id, hide_spoilers: true});
   const [credits, fo, reviews, diary, wl, alerts, corrections] = await Promise.all([
-    call(T.credits, {title_id: id}).then(x => x.credits), call(T.forTitle, {title_id: id}), readReviews({title_id: id, limit: 200}),
+    call(T.credits, {title_id: id}).then(x => x.credits), call(T.forTitle, {title_id: id}), readReviews({title_id: id}),
     diaryAll({title_id: id}).then(x => x.entries), call(T.watchlist),
     can(T.alerts) ? call(T.alerts, {title_id: id}).then(x => x.alerts) : [], call(T.corrections, {title_id: id}).then(x => x.corrections)]);
   const byRole = role => credits.filter(c => c.role === role);
@@ -1072,7 +1083,7 @@ async function showTitle(r) {
             el('td', {}, e.rewatch ? 'Rewatch' : ''), el('td', {class: 'with'}, e.watched_with.map(personName).join(', ')))))) : el('p', {class: 'muted'}, 'You have not logged this title.')),
         el('section', {class: 'section', 'data-reviews': ''}, head('Reviews', link(['reviews'], {}, 'All reviews ›')),
           reviews.length ? el('div', {class: 'card pad'}, ...reviews.map(rv => reviewEl(rv, {entry: entries.get(rv.review_id)}))) : el('p', {class: 'muted'}, 'No reviews yet.'),
-          reviews.length >= 200 ? capNote(reviews.length, 'review', '') : null),
+          null),
         // IMDb: "Contribute to this page", a row to the contributions, then the edit button.
         el('section', {class: 'section', 'data-contribute': ''}, head('Contribute to this page'),
           el('p', {class: 'muted'}, 'Suggest an edit or add missing content.'),
@@ -1592,18 +1603,15 @@ async function showLogForm({titleId, episodeId, entryId}) {
 
 // ---------- Reviews ----------
 async function showReviews(r) {
-  const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all', n = Math.max(50, Number(r.state.n) || 50), ask = Math.min(200, n + 1);
-  // "All" reads yours and others' separately (reviews.list returns at most 200 per call) and merges them newest first.
-  const parts = await Promise.all((source === 'all' ? ['mine', 'public'] : [source]).map(src => readReviews({source: src, limit: ask})));
-  const merged = parts.flat().sort((a, b) => Date.parse(b.posted_at) - Date.parse(a.posted_at)), capped = parts.some(x => x.length >= 200);
-  const reviews = merged.slice(0, n), more = merged.length > n;
+  const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all', n = Math.max(50, Number(r.state.n) || 50);
+  const reviews = await readReviews({source}, n), more = reviews.length < reviews.total;
   const [cat, diary] = await Promise.all([catalog(), source === 'public' ? [] : diaryAll().then(x => x.entries)]);
   const entries = new Map(diary.map(e => [e.entry_id, e]));
   paint(el('h2', {class: 'title-l'}, 'Reviews'),
     el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
     el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
     reviews.length ? el('div', {class: 'card pad', 'data-review-list': '', 'data-shown': reviews.length}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.'),
-    more ? moreButton(reviews.length, 50, 'review') : capped ? capNote(reviews.length, 'review', 'Every title page lists all of its own reviews.') : null);
+    more ? moreButton(reviews.length, 50, 'review', reviews.total) : null);
 }
 
 // ---------- Lists ----------
@@ -1873,7 +1881,8 @@ async function refresh({keepStatus = false} = {}) {
   loading(true);
   try {
     if (!tools.size) tools = new Set((await request('/api/tools')).tools.map(t => t.name));  // the run's policy does not change
-    const [acc, svc] = await Promise.all([call(T.account), call(T.services)]);
+    // The services catalog does not change during a session; the account (and its version) is read every time.
+    const [acc, svc] = await Promise.all([call(T.account), services.length ? {services} : call(T.services)]);
     if (mine !== ticket) return;
     account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
     root.dataset.view = VIEWS[r.view] ? r.view : 'titles';
