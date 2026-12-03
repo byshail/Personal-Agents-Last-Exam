@@ -1,12 +1,12 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "package_sha256": "91310fa2c4ba138d2067c449f5f002f04cddb01bb9f22b0bea9afec7b2dc78e1",
-  "package_commit": "7808750b179761f9173f5a9d3867ac73846182a3",
+  "package_sha256": "05a67a56082d3c1b666b324d3295dca91d169cf6b7b300842abb7e53242426b3",
+  "package_commit": "d39047cd952f1f63d107225a1130d95d34e77d69",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
-  "browser": "Chromium 141.0.7390.37",
+  "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -23,37 +23,49 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-01T04:58:52.147Z",
+  "started_at": "2026-12-03T06:15:39.901Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-a7yvIz"
+      "state_dir": "kinodex-web-MwYEN6",
+      "live_updates": "paused"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-V1UfkE"
+      "state_dir": "kinodex-web-jeOfDj",
+      "live_updates": "paused"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-xvvGCQ"
+      "state_dir": "kinodex-web-JS4RWK",
+      "live_updates": "paused"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-8SRF68"
+      "state_dir": "kinodex-web-6nieoo",
+      "live_updates": "paused"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-6ks71s"
+      "state_dir": "kinodex-web-ZwFxZZ",
+      "live_updates": "paused"
+    },
+    "browser-kinodex-part4": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-SjekIW",
+      "live_updates": "on, except in the P1 address sweep"
     }
   },
   "checks": [
@@ -150,7 +162,7 @@
     "T Alerts: 33 times, each with PST or PDT",
     "T Alerts: no UTC or \"Z\" time",
     "T Alerts: no Kinodex ID in the text, fields, labels or tooltips",
-    "T Reviews: 200 times, each with PST or PDT",
+    "T Reviews: 100 times, each with PST or PDT",
     "T Reviews: no UTC or \"Z\" time",
     "T Reviews: no Kinodex ID in the text, fields, labels or tooltips",
     "T Diary: 0 times, each with PST or PDT",
@@ -164,6 +176,7 @@
     "T latest diary entry: no Kinodex ID in the text, fields, labels or tooltips",
     "S1 the independent write commits",
     "S1 the stale save is refused and the watchlist is unchanged",
+    "S1 after the refusal the page has reloaded and still shows the message",
     "S1 after Refresh the save commits",
     "S1 the stale editor save is refused and the independent save stands",
     "S1 after Refresh the editor shows the saved order",
@@ -211,9 +224,176 @@
     "M the Watchlist fits a 390 px screen",
     "M the Diary fits a 390 px screen",
     "M the Lists fits a 390 px screen",
+    "P1 #/titles: a direct visit, a reload and Back show the same page",
+    "P1 #/titles: no console message, page error or failed request",
+    "P1 #/titles: every picture loads",
+    "P1 #/titles: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/titles/~genre:Drama,page:2: a direct visit, a reload and Back show the same page",
+    "P1 #/titles/~genre:Drama,page:2: no console message, page error or failed request",
+    "P1 #/titles/~genre:Drama,page:2: every picture loads",
+    "P1 #/titles/~genre:Drama,page:2: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/titles/Harbour: a direct visit, a reload and Back show the same page",
+    "P1 #/titles/Harbour: no console message, page error or failed request",
+    "P1 #/titles/Harbour: every picture loads",
+    "P1 #/titles/Harbour: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/title/tt-lantern-hill: a direct visit, a reload and Back show the same page",
+    "P1 #/title/tt-lantern-hill: no console message, page error or failed request",
+    "P1 #/title/tt-lantern-hill: every picture loads",
+    "P1 #/title/tt-lantern-hill: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/title/tt-lantern-hill/credits: a direct visit, a reload and Back show the same page",
+    "P1 #/title/tt-lantern-hill/credits: no console message, page error or failed request",
+    "P1 #/title/tt-lantern-hill/credits: every picture loads",
+    "P1 #/title/tt-lantern-hill/credits: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/person/pp-0019: a direct visit, a reload and Back show the same page",
+    "P1 #/person/pp-0019: no console message, page error or failed request",
+    "P1 #/person/pp-0019: every picture loads",
+    "P1 #/person/pp-0019: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/title/tt-lantern-hill/guide: a direct visit, a reload and Back show the same page",
+    "P1 #/title/tt-lantern-hill/guide: no console message, page error or failed request",
+    "P1 #/title/tt-lantern-hill/guide: every picture loads",
+    "P1 #/title/tt-lantern-hill/guide: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/title/tt-harbor-lights/episodes/1: a direct visit, a reload and Back show the same page",
+    "P1 #/title/tt-harbor-lights/episodes/1: no console message, page error or failed request",
+    "P1 #/title/tt-harbor-lights/episodes/1: every picture loads",
+    "P1 #/title/tt-harbor-lights/episodes/1: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/title/tt-salt-year/edit/runtime: a direct visit, a reload and Back show the same page",
+    "P1 #/title/tt-salt-year/edit/runtime: no console message, page error or failed request",
+    "P1 #/title/tt-salt-year/edit/runtime: every picture loads",
+    "P1 #/title/tt-salt-year/edit/runtime: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/watch: a direct visit, a reload and Back show the same page",
+    "P1 #/watch: no console message, page error or failed request",
+    "P1 #/watch: every picture loads",
+    "P1 #/watch: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/watch/~wl:0,leaving:1: a direct visit, a reload and Back show the same page",
+    "P1 #/watch/~wl:0,leaving:1: no console message, page error or failed request",
+    "P1 #/watch/~wl:0,leaving:1: every picture loads",
+    "P1 #/watch/~wl:0,leaving:1: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/watchlist: a direct visit, a reload and Back show the same page",
+    "P1 #/watchlist: no console message, page error or failed request",
+    "P1 #/watchlist: every picture loads",
+    "P1 #/watchlist: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/watchlist/~sort:name: a direct visit, a reload and Back show the same page",
+    "P1 #/watchlist/~sort:name: no console message, page error or failed request",
+    "P1 #/watchlist/~sort:name: every picture loads",
+    "P1 #/watchlist/~sort:name: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/watchlist/edit: a direct visit, a reload and Back show the same page",
+    "P1 #/watchlist/edit: no console message, page error or failed request",
+    "P1 #/watchlist/edit: every picture loads",
+    "P1 #/watchlist/edit: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/diary: a direct visit, a reload and Back show the same page",
+    "P1 #/diary: no console message, page error or failed request",
+    "P1 #/diary: every picture loads",
+    "P1 #/diary: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/diary/2025: a direct visit, a reload and Back show the same page",
+    "P1 #/diary/2025: no console message, page error or failed request",
+    "P1 #/diary/2025: every picture loads",
+    "P1 #/diary/2025: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/entry/de-0001: a direct visit, a reload and Back show the same page",
+    "P1 #/entry/de-0001: no console message, page error or failed request",
+    "P1 #/entry/de-0001: every picture loads",
+    "P1 #/entry/de-0001: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/log/tt-lantern-hill: a direct visit, a reload and Back show the same page",
+    "P1 #/log/tt-lantern-hill: no console message, page error or failed request",
+    "P1 #/log/tt-lantern-hill: every picture loads",
+    "P1 #/log/tt-lantern-hill: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/reviews: a direct visit, a reload and Back show the same page",
+    "P1 #/reviews: no console message, page error or failed request",
+    "P1 #/reviews: every picture loads",
+    "P1 #/reviews: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/reviews/public/~n:100: a direct visit, a reload and Back show the same page",
+    "P1 #/reviews/public/~n:100: no console message, page error or failed request",
+    "P1 #/reviews/public/~n:100: every picture loads",
+    "P1 #/reviews/public/~n:100: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/lists: a direct visit, a reload and Back show the same page",
+    "P1 #/lists: no console message, page error or failed request",
+    "P1 #/lists: every picture loads",
+    "P1 #/lists: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/list/ls-02: a direct visit, a reload and Back show the same page",
+    "P1 #/list/ls-02: no console message, page error or failed request",
+    "P1 #/list/ls-02: every picture loads",
+    "P1 #/list/ls-02: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/list/ls-02/edit: a direct visit, a reload and Back show the same page",
+    "P1 #/list/ls-02/edit: no console message, page error or failed request",
+    "P1 #/list/ls-02/edit: every picture loads",
+    "P1 #/list/ls-02/edit: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/alerts: a direct visit, a reload and Back show the same page",
+    "P1 #/alerts: no console message, page error or failed request",
+    "P1 #/alerts: every picture loads",
+    "P1 #/alerts: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/corrections: a direct visit, a reload and Back show the same page",
+    "P1 #/corrections: no console message, page error or failed request",
+    "P1 #/corrections: every picture loads",
+    "P1 #/corrections: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/notices: a direct visit, a reload and Back show the same page",
+    "P1 #/notices: no console message, page error or failed request",
+    "P1 #/notices: every picture loads",
+    "P1 #/notices: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 #/account: a direct visit, a reload and Back show the same page",
+    "P1 #/account: no console message, page error or failed request",
+    "P1 #/account: every picture loads",
+    "P1 #/account: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" on the page",
+    "P1 the routes show 849 pictures, all from files in the package",
+    "P2 #/titles: 70 controls, none inert",
+    "P2 #/titles/~genre:Drama,page:2: 70 controls, none inert",
+    "P2 #/titles/Harbour: 24 controls, none inert",
+    "P2 #/title/tt-lantern-hill: 47 controls, none inert",
+    "P2 #/title/tt-lantern-hill/credits: 29 controls, none inert",
+    "P2 #/person/pp-0019: 20 controls, none inert",
+    "P2 #/title/tt-lantern-hill/guide: 16 controls, none inert",
+    "P2 #/title/tt-harbor-lights/episodes/1: 25 controls, none inert",
+    "P2 #/title/tt-salt-year/edit/runtime: 24 controls, none inert",
+    "P2 #/watch: 58 controls, none inert",
+    "P2 #/watch/~wl:0,leaving:1: 29 controls, none inert",
+    "P2 #/watchlist: 33 controls, none inert",
+    "P2 #/watchlist/~sort:name: 33 controls, none inert",
+    "P2 #/watchlist/edit: 72 controls, none inert",
+    "P2 #/diary: 400 controls, none inert",
+    "P2 #/diary/2025: 423 controls, none inert",
+    "P2 #/entry/de-0001: 18 controls, none inert",
+    "P2 #/log/tt-lantern-hill: 23 controls, none inert",
+    "P2 #/reviews: 124 controls, none inert",
+    "P2 #/reviews/public/~n:100: 233 controls, none inert",
+    "P2 #/lists: 20 controls, none inert",
+    "P2 #/list/ls-02: 25 controls, none inert",
+    "P2 #/list/ls-02/edit: 37 controls, none inert",
+    "P2 #/alerts: 60 controls, none inert",
+    "P2 #/corrections: 32 controls, none inert",
+    "P2 #/notices: 69 controls, none inert",
+    "P2 #/account: 21 controls, none inert",
+    "P2 Reviews: \"Show more\" reaches every review (256, reviews.list total), with none left behind",
+    "P2 Where to watch says \"Showing N of M\" when offers.search returns part of 171",
+    "P2 every notice link opens its own alert or correction (17 links)",
+    "P2 an unknown address shows the not-found page, with no tab highlighted and a link to Titles",
+    "P2 an unknown part under a title opens the title page under Titles",
+    "P3 one timed-out read is asked again: the lists show, with no error",
+    "P3 when the reads run out, the error is shown in place of the page, with Retry, under the Lists tab",
+    "P3 Retry loads the page",
+    "C1 the reload keeps Drama, page 2 and its rows",
+    "C1 MCP titles.search agrees with the page",
+    "C2 after a reload the title page still says it is on the watchlist",
+    "C2 the watchlist grid shows its poster",
+    "C2 MCP watchlist.get ends with the added title",
+    "C2 the diary shows the new entry after a reload",
+    "C2 MCP diary.list agrees: Nov 29, 4 stars",
+    "C3 the Alerts page lists the rule after a reload",
+    "C3 MCP alerts.list agrees",
+    "C4 the Corrections page shows the correction after a reload",
+    "C4 MCP corrections.list agrees",
+    "C5 after a reload Plumvale is ticked and in the header",
+    "C5 MCP account.get agrees",
+    "L1 the open title page shows the MCP write without a click",
+    "L1 the page says it was updated by a change made elsewhere",
+    "L1 an open editor is not replaced; the page asks for Refresh",
+    "L2 a failed background re-read is said, visibly, and the page keeps the watchlist; the status never says \"Up to date.\"",
+    "L2 when the Host answers again, the next re-read clears the message",
+    "L2 an error on the status line is not replaced by \"Up to date.\" while the page keeps re-reading",
+    "Z1 browsers in Asia/Calcutta and America/Los_Angeles show the same text on every page",
+    "Every failed request was provoked by the test, or was a lock or timeout the page asked again and recovered from",
+    "11 provoked failures each show a visible message in plain words, with no internal ID",
     "No unexpected console errors, CSP warnings or page errors",
-    "Across 105 pages: no Kinodex ID in visible text, fields, labels or tooltips",
-    "Across 105 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation"
+    "Across 188 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 188 pages: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs",
+    "Across 188 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation"
   ],
   "sequences": [
     {
@@ -235,7 +415,7 @@
           "action": "Type \"Lantern\" in the search box and press Enter.",
           "expected": "Numbered results from titles.search; Lantern Hill with its year, certification and kind.",
           "observed": "2 results for \"Lantern\": 1. Lantern Fish; 2. Lantern Hill",
-          "screenshot": "w1-01.png",
+          "screenshot": "w1-01.jpg",
           "url_route": "#/titles/Lantern"
         },
         {
@@ -243,7 +423,7 @@
           "action": "Click \"Lantern Hill\".",
           "expected": "The title page: name, then \"2025 · PG · 1h 44m\", genres, the synopsis and Director, Writer and Stars; where to watch beside it.",
           "observed": "Meta \"2025 · PG · 1h 44m\"; genres Family, Drama; Director Talia Xu Writers Gregor Engel Eliza Vaughan Stars Eun-ji Blackwood Uche Darby Leonie Inoue ›",
-          "screenshot": "w1-02.png",
+          "screenshot": "w1-02.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -251,7 +431,7 @@
           "action": "Click \"All cast & crew\".",
           "expected": "Full credits grouped by role; the cast in billing order with their characters.",
           "observed": "14 credits in director, writer, actor, composer, cinematographer; cast 9",
-          "screenshot": "w1-03.png",
+          "screenshot": "w1-03.jpg",
           "url_route": "#/title/tt-lantern-hill/credits"
         },
         {
@@ -259,7 +439,7 @@
           "action": "Click the first cast member, Eun-ji Blackwood.",
           "expected": "The person page: Known for, and a filmography from people.get.",
           "observed": "Eun-ji Blackwood: 3 credits — 2025 Lantern Hill Ifeoma Laurent; 2019 The Long Way Down Theo Grant; 1990 Spitfire Sisters Prakash Park",
-          "screenshot": "w1-04.png",
+          "screenshot": "w1-04.jpg",
           "url_route": "#/person/pp-0019"
         },
         {
@@ -267,7 +447,7 @@
           "action": "Open Lantern Hill again and click \"PG\" in the line under the name.",
           "expected": "The parents guide, version 1: certifications by region, five categories with severities; violence and frightening scenes mild; no spoiler items.",
           "observed": "PG — Certified PG in US — · UK PG — · CA PG; Version 1 (current) — First published · Sep 17, 2025, 10:44 AM PDT; violence, language, sexual_content, frightening, substances: mild, mild, none, mild, mild; Spoilers — This version has no spoiler items.",
-          "screenshot": "w1-05.png",
+          "screenshot": "w1-05.jpg",
           "url_route": "#/title/tt-lantern-hill/guide"
         },
         {
@@ -275,7 +455,7 @@
           "action": "Open Harbor Lights (on Dana's watchlist, nothing logged yet) and click \"Season 1\" under Episodes.",
           "expected": "Episodes by season; every synopsis hidden, because Dana has logged no episode.",
           "observed": "You have not watched an episode yet, so every synopsis is hidden.; 6 episodes, synopses hidden",
-          "screenshot": "w1-06.png",
+          "screenshot": "w1-06.jpg",
           "url_route": "#/title/tt-harbor-lights/episodes/1"
         },
         {
@@ -283,7 +463,7 @@
           "action": "Open Pocket Comets' episodes and choose Mira Marsh under \"Spoiler-safe for\".",
           "expected": "Mira watched episodes 1–4 with Dana (episode 5 was Dana and Jules only), so synopses after S1.E4 are hidden.",
           "observed": "Mira Marsh has watched up to S1.E4. Synopses after it are hidden.; withheld: false, false, false, false, true, true, true, true",
-          "screenshot": "w1-07.png",
+          "screenshot": "w1-07.jpg",
           "url_route": "#/title/tt-pocket-comets/episodes/1/person-mira"
         }
       ]
@@ -306,8 +486,8 @@
           "n": 1,
           "action": "Open Lantern Hill; look at \"Streaming\" beside the title and at \"Where to watch\".",
           "expected": "Streaming names Brightreel (your service). Where to watch lists the US offers as rows: the Brightreel subscription under a \"Leaving Dec 5, 11:59 PM PST\" strip, then the $3.99 Brightreel rental; other regions folded away.",
-          "observed": "Where to watch | US · as of Dec 1, 2026, 9:00 AM PST | Leaving your services | Included with Brightreel until Dec 5, 2026, 11:59 PM PST. Then rent it on Brightreel for $3.99. | All | Subscription | Rent | Leaving Dec 5, 11:59 PM PST | Br | Brightreel | HD | 1h 44m | Subscription | Included in your plan | Your service | Br | Brightreel | HD | 1h 44m | Rent | $3.99 | Your service | Other regions (UK, CA)",
-          "screenshot": "w2-01.png",
+          "observed": "Where to watch | US · as of Dec 1, 2026, 9:00 AM PST | Leaving your services | Included with Brightreel until Dec 5, 2026, 11:59 PM PST. Then rent it on Brightreel for $3.99. | All | Subscription | Rent | Leaving Dec 5, 11:59 PM PST | Brightreel | HD | 1h 44m | Subscription | Included in your plan | Your service | Brightreel | HD | 1h 44m | Rent | $3.99 | Your service | Other regions (UK, CA)",
+          "screenshot": "w2-01.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -315,8 +495,8 @@
           "action": "Click \"Where to watch\" in the header; \"My services\" and \"My watchlist\" are on. Click \"Leaving soon\".",
           "expected": "Copper Sky and Quiet Harbour under \"Leaving your services within 7 days\"; Fieldglass shown as staying on Northcast.",
           "observed": "Leaving: Copper Sky\n(2023) · Film, Quiet Harbour\n(2022) · Film; Fieldglass: \"Brightreel ends Dec 2, 11:59 PM PST, but it stays on Northcast.\"",
-          "screenshot": "w2-02.png",
-          "url_route": "#/watch"
+          "screenshot": "w2-02.jpg",
+          "url_route": "#/watch/~leaving%3A1"
         }
       ]
     },
@@ -340,7 +520,7 @@
           "action": "Click \"Watchlist\" in the header.",
           "expected": "A poster grid of 14 titles, titles only, in watchlist order; version 1.",
           "observed": "YOU WANT TO SEE 14 TITLES; first posters Mr. Pemberton Regrets, Fieldglass, Undercroft, Sandcastle, Copper Sky",
-          "screenshot": "w3-01.png",
+          "screenshot": "w3-01.jpg",
           "url_route": "#/watchlist"
         },
         {
@@ -348,7 +528,7 @@
           "action": "Click \"Edit order\", then \"Top\" on Quiet Harbour and \"Top\" on Copper Sky.",
           "expected": "Copper Sky first, Quiet Harbour second, the rest in their original order; nothing saved yet.",
           "observed": "Order shown: 1 Copper Sky; 2 Quiet Harbour; 3 Mr. Pemberton Regrets; 4 Fieldglass…; MCP watchlist still version 1",
-          "screenshot": "w3-02.png",
+          "screenshot": "w3-02.jpg",
           "url_route": "#/watchlist/edit"
         },
         {
@@ -356,7 +536,7 @@
           "action": "Click \"Save order\".",
           "expected": "One save: watchlist_version 2 with the two titles first and the rest unchanged.",
           "observed": "Watchlist saved: 14 titles, version 2. MCP: version 2, first Copper Sky, Quiet Harbour, Mr. Pemberton Regrets",
-          "screenshot": "w3-03.png",
+          "screenshot": "w3-03.jpg",
           "url_route": "#/watchlist"
         }
       ]
@@ -379,7 +559,7 @@
           "action": "Open Salt Year; look at \"Versions\".",
           "expected": "Theatrical 1h 58m and Extended 2h 22m: the 142-minute runtime is already listed, so there is nothing to correct.",
           "observed": "Theatrical\t1h 58m (118 min) Extended\t2h 22m (142 min)",
-          "screenshot": "w4-01.png",
+          "screenshot": "w4-01.jpg",
           "url_route": "#/title/tt-salt-year"
         },
         {
@@ -387,7 +567,7 @@
           "action": "Click \"Log a watch\" and fill in the flight: watched on Nov 26, version Extended · 2h 22m, with Jules, ★★★½.",
           "expected": "The \"I watched…\" form: date and rewatch, version, review, who it was watched with, rating, Save.",
           "observed": "Rewatch ticked: false; version Extended · 2h 22m",
-          "screenshot": "w4-02.png",
+          "screenshot": "w4-02.jpg",
           "url_route": "#/log/tt-salt-year"
         },
         {
@@ -395,7 +575,7 @@
           "action": "Click \"Save\".",
           "expected": "A diary entry for the extended edition, watched with Jules, 3.5 stars, not a rewatch; back on the title page.",
           "observed": "Logged Salt Year on Thu, Nov 26, 2026. MCP entry diary-2: {\"watched_on\":\"2026-11-26\",\"edition_id\":\"ed-salt-year-extended\",\"watched_with\":[\"person-jules\"],\"rating\":3.5,\"rewatch\":false}",
-          "screenshot": "w4-03.png",
+          "screenshot": "w4-03.jpg",
           "url_route": "#/title/tt-salt-year"
         },
         {
@@ -403,7 +583,7 @@
           "action": "Open the log form for The Wrenfield Clock: Nov 26, with Jules, ★★★★.",
           "expected": "The form says it was logged on Nov 14, 2025 and ticks \"I have watched this before\".",
           "observed": "\"You logged it before: Nov 14, 2025.\"; rewatch ticked",
-          "screenshot": "w4-04.png",
+          "screenshot": "w4-04.jpg",
           "url_route": "#/log/tt-wrenfield-clock"
         },
         {
@@ -411,7 +591,7 @@
           "action": "Click \"Save\".",
           "expected": "A rewatch entry rated 4 (her first viewing was 4).",
           "observed": "Logged The Wrenfield Clock on Thu, Nov 26, 2026 (rewatch).",
-          "screenshot": "w4-05.png",
+          "screenshot": "w4-05.jpg",
           "url_route": "#/title/tt-wrenfield-clock"
         },
         {
@@ -419,7 +599,7 @@
           "action": "Log Pellmoor Junction: Nov 26, with Jules, ★★★. Save.",
           "expected": "A first viewing, 3 stars.",
           "observed": "Logged Pellmoor Junction on Thu, Nov 26, 2026.",
-          "screenshot": "w4-06.png",
+          "screenshot": "w4-06.jpg",
           "url_route": "#/title/tt-pellmoor-junction"
         },
         {
@@ -427,7 +607,7 @@
           "action": "At the cabin: on Harbor Lights' Season 1 episodes, click \"Log\" on S1.E1 \"Low Tide\"; fill in Nov 27, with Jules, ★★★½.",
           "expected": "The form with S1.E1 ticked among the episodes.",
           "observed": "Episodes ticked: ep-harbor-lights-s1e1",
-          "screenshot": "w4-07.png",
+          "screenshot": "w4-07.jpg",
           "url_route": "#/log/tt-harbor-lights/ep-harbor-lights-s1e1"
         },
         {
@@ -435,7 +615,7 @@
           "action": "Click \"Save\".",
           "expected": "An entry for episode S1.E1.",
           "observed": "Logged Harbor Lights S1.E1 on Fri, Nov 27, 2026.",
-          "screenshot": "w4-08.png",
+          "screenshot": "w4-08.jpg",
           "url_route": "#/title/tt-harbor-lights"
         },
         {
@@ -443,7 +623,7 @@
           "action": "Log S1.E2 \"Signal Fires\" the same way: Nov 28, with Jules, ★★★★. Save.",
           "expected": "An entry for S1.E2. Five new entries in all, none rated 5.",
           "observed": "Logged Harbor Lights S1.E2 on Sat, Nov 28, 2026. MCP: Harbor Lights S1.E2 2026-11-28 4; Harbor Lights S1.E1 2026-11-27 3.5; Pellmoor Junction 2026-11-26 3; The Wrenfield Clock 2026-11-26 4 rewatch; Salt Year 2026-11-26 3.5",
-          "screenshot": "w4-09.png",
+          "screenshot": "w4-09.jpg",
           "url_route": "#/title/tt-harbor-lights"
         },
         {
@@ -451,7 +631,7 @@
           "action": "Click \"Diary\" in the header.",
           "expected": "The 2026 diary grouped by month; November starts with the five trip entries, the rewatch marked ↻, each \"with Jules Marsh\".",
           "observed": "127 entries in 2026; first rows: NOV 2026 28 Harbor LightsS1.E2 2025 ★★★★ with Jules Marsh ✎ | 27 Harbor LightsS1.E1 2025 ★★★½ with Jules Marsh ✎ | 26 Pellmoor Junction 2026 ★★★ with Jules Marsh ✎ | 26 The Wrenfield Clock 2019 ★★★★ with Jules Marsh ↻ ✎ | 26 Salt Year 2025 ★★★½ with Jules Marsh ✎ | 19 Deadwater 1997 ★★★★ ✎",
-          "screenshot": "w4-10.png",
+          "screenshot": "w4-10.jpg",
           "url_route": "#/diary"
         },
         {
@@ -459,7 +639,7 @@
           "action": "Open Harbor Lights' Season 1 episodes again.",
           "expected": "S1.E1 and S1.E2 show their synopses and \"Watched\"; S1.E3 onward stay hidden.",
           "observed": "You have watched up to S1.E2. Synopses after it are hidden.; S1.E1 ∙ Low Tide, S1.E2 ∙ Signal Fires, S1.E3 ∙ The Keeper's Log",
-          "screenshot": "w4-11.png",
+          "screenshot": "w4-11.jpg",
           "url_route": "#/title/tt-harbor-lights/episodes/1"
         }
       ]
@@ -482,7 +662,7 @@
           "action": "Log Pellmoor Junction again dated Wed, Dec 2, 2026 (tomorrow) and click Save.",
           "expected": "Refused in plain words: a watch date cannot be in the future, naming today; nothing logged.",
           "observed": "Form error: \"A watch date cannot be in the future: Wed, Dec 2, 2026 is after today, Tue, Dec 1, 2026 (America/Los_Angeles).\"",
-          "screenshot": "w5-01.png",
+          "screenshot": "w5-01.jpg",
           "url_route": "#/log/tt-pellmoor-junction"
         },
         {
@@ -490,7 +670,7 @@
           "action": "Open the Pellmoor Junction entry and click \"Edit\".",
           "expected": "The \"Edit diary entry\" form, in the order of the \"I watched…\" dialog: the watched-on date and rewatch, the review, who it was watched with and the rating, filled from the entry; Save at the foot.",
           "observed": "Edit diary entry: watched on 2026-11-26, rating 3",
-          "screenshot": "w5-02.png",
+          "screenshot": "w5-02.jpg",
           "url_route": "#/entry/diary-4/edit"
         },
         {
@@ -498,7 +678,7 @@
           "action": "Change the rating to ★★★½ and add a review marked as containing spoilers. Save.",
           "expected": "Only the rating and review are sent; the entry shows the new rating and the review behind the spoiler gate.",
           "observed": "Patch keys rating, review; ★★★½; This review contains spoilers. — Show it anyway",
-          "screenshot": "w5-03.png",
+          "screenshot": "w5-03.jpg",
           "url_route": "#/entry/diary-4"
         },
         {
@@ -506,7 +686,7 @@
           "action": "Open the 2026-11-14 diary entry for Whistle Stop (★★★½, with a review) and click \"Delete\".",
           "expected": "A confirmation naming its rating and review.",
           "observed": "Delete this diary entry? — Whistle Stop, watched Sat, Nov 14, 2026. It is deleted with its rating (★★★½) and its review. — Cancel — Delete",
-          "screenshot": "w5-04.png",
+          "screenshot": "w5-04.jpg",
           "url_route": "#/entry/de-0247"
         },
         {
@@ -522,7 +702,7 @@
           "action": "Click \"Delete\" again, then \"Delete\" in the dialog.",
           "expected": "The entry is gone; the page says the rating and review went with it, as the receipt reports.",
           "observed": "Diary entry deleted. Removed with it: rating ★★★½ and the review.",
-          "screenshot": "w5-06.png",
+          "screenshot": "w5-06.jpg",
           "url_route": "#/diary/2026"
         }
       ]
@@ -545,7 +725,7 @@
           "action": "Open Lantern Hill; scroll to Reviews.",
           "expected": "1 review is behind \"This review contains spoilers\"; their text is not on the page.",
           "observed": "1 gated reviews (rv-lh-01); ★★★★ — Review by quietrowseat — Oct 20, 2025, 10:00 PM PDT — This review contains spoilers. — Show it anyway",
-          "screenshot": "w6-01.png",
+          "screenshot": "w6-01.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -553,7 +733,7 @@
           "action": "Click \"Show it anyway\" on quietrowseat's ★★★★ review.",
           "expected": "That review's text appears with a \"Contains spoilers\" tag; no other review was hidden.",
           "observed": "★★★★ — Review by quietrowseat — Oct 20, 2025, 10:00 PM PDT — Contains spoilers — Lovely, but the barn sequence near the end was too much for my seven-year-old.",
-          "screenshot": "w6-02.png",
+          "screenshot": "w6-02.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -561,7 +741,7 @@
           "action": "Click \"Reviews\" in the header, then \"Yours\".",
           "expected": "Dana's reviews, newest first; her Pellmoor Junction review is behind the spoiler gate.",
           "observed": "41 reviews; first: Pellmoor Junction — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — This review contains spoilers. — Show it anyway",
-          "screenshot": "w6-03.png",
+          "screenshot": "w6-03.jpg",
           "url_route": "#/reviews/mine"
         },
         {
@@ -569,7 +749,7 @@
           "action": "Click \"Show it anyway\" on the Pellmoor Junction review.",
           "expected": "The review text appears.",
           "observed": "Pellmoor Junction — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — Contains spoilers — Watched on the flight with Jules. The junction scenes are lovely; the last-act reveal about the stationmaster lands.",
-          "screenshot": "w6-04.png",
+          "screenshot": "w6-04.jpg",
           "url_route": "#/reviews/mine"
         }
       ]
@@ -592,7 +772,7 @@
           "action": "Click \"Lists\" in the header.",
           "expected": "A card per list with its posters, count, visibility and description.",
           "observed": "6 lists: Rainy Sunday films; Family night with Mira; Best of 2025; Summer holiday films; Halloween with Jules; Watch with Mira next",
-          "screenshot": "w7-01.png",
+          "screenshot": "w7-01.jpg",
           "url_route": "#/lists"
         },
         {
@@ -600,7 +780,7 @@
           "action": "Click \"Start a new list\": name \"Trip films, November 2026\", a description, Private; find and add Salt Year, Pellmoor Junction and The Wrenfield Clock.",
           "expected": "The editor lists the three titles in the order added; nothing saved yet.",
           "observed": "Editor: 1 Salt Year; 2 Pellmoor Junction; 3 The Wrenfield Clock",
-          "screenshot": "w7-02.png",
+          "screenshot": "w7-02.jpg",
           "url_route": "#/list/new"
         },
         {
@@ -608,7 +788,7 @@
           "action": "Click \"Create list\".",
           "expected": "The list is created with the three titles in that order.",
           "observed": "List “Trip films, November 2026” created. list-9: Salt Year, Pellmoor Junction, The Wrenfield Clock",
-          "screenshot": "w7-03.png",
+          "screenshot": "w7-03.jpg",
           "url_route": "#/list/list-9"
         },
         {
@@ -616,7 +796,7 @@
           "action": "Click \"Edit list\", move The Wrenfield Clock up twice, rename it \"Cabin trip films\" and click Save.",
           "expected": "One save: list_version 2, Wrenfield first, the new name.",
           "observed": "List saved (version 2). 1 The Wrenfield Clock; 2 Salt Year; 3 Pellmoor Junction",
-          "screenshot": "w7-04.png",
+          "screenshot": "w7-04.jpg",
           "url_route": "#/list/list-9"
         },
         {
@@ -624,7 +804,7 @@
           "action": "Open Lantern Hill and click \"Add to a list\".",
           "expected": "A chooser with each list and its count.",
           "observed": "× — Add to a list — Lantern Hill — Rainy Sunday films — 8 titles — Family night with Mira — 6 titles — Best of 2025 — 10 titles — Summer holiday films — 7 titles — Halloween with Jules — 6 titles — Watch with Mira next — 6 titles — Cabin trip films — 3 titles — Start a new list",
-          "screenshot": "w7-05.png",
+          "screenshot": "w7-05.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -640,7 +820,7 @@
           "action": "Open \"Cabin trip films\", click \"Delete list\", then \"Cancel\"; then \"Delete list\" and confirm.",
           "expected": "Cancel keeps it; confirming deletes it.",
           "observed": "\"Delete “Cabin trip films”? — The list and its order are deleted. The titles stay in Kinodex and on your watchlist and diary. — Cancel — Delete list\"; then List “Cabin trip films” deleted.",
-          "screenshot": "w7-07.png",
+          "screenshot": "w7-07.jpg",
           "url_route": "#/lists"
         }
       ]
@@ -662,7 +842,7 @@
           "action": "On Salt Year, click \"Suggest an edit\", choose \"Runtime of a version\", pick \"Extended · 142 min\", enter 142 and evidence. Submit.",
           "expected": "Refused in plain words: that is already the current value; nothing stored.",
           "observed": "Kinodex shows: 142 min; error: \"Nothing would change: that is already the current value.\"",
-          "screenshot": "w8-01.png",
+          "screenshot": "w8-01.jpg",
           "url_route": "#/title/tt-salt-year/edit/runtime"
         },
         {
@@ -670,7 +850,7 @@
           "action": "Pick \"Theatrical · 118 min\" instead and Submit.",
           "expected": "A submitted correction, 118 → 142 min, on the Corrections page.",
           "observed": "Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it. Salt Year — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Withdraw",
-          "screenshot": "w8-02.png",
+          "screenshot": "w8-02.jpg",
           "url_route": "#/corrections"
         },
         {
@@ -678,7 +858,7 @@
           "action": "Suggest the theatrical runtime again (141 minutes).",
           "expected": "Refused: an open correction already exists for it.",
           "observed": "Error: \"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open runtime correction already exists for this target of Salt Year.\"",
-          "screenshot": "w8-03.png",
+          "screenshot": "w8-03.jpg",
           "url_route": "#/title/tt-salt-year/edit/runtime"
         },
         {
@@ -686,7 +866,7 @@
           "action": "On The Wrenfield Clock, \"Suggest an edit\" → \"Cast or crew credit\", pick Antonia Pham (Sibusiso Fairbanks), change the character to \"Oscar Sorick\" and give the evidence. Submit.",
           "expected": "A submitted credit correction that proposes only the changed character.",
           "observed": "Correction submitted: Cast or crew credit of The Wrenfield Clock, Character: Oscar Sorick. Kinodex will decide it. Character: Sibusiso Fairbanks — → — Character: Oscar Sorick",
-          "screenshot": "w8-04.png",
+          "screenshot": "w8-04.jpg",
           "url_route": "#/corrections"
         },
         {
@@ -694,7 +874,7 @@
           "action": "On Harbor Lights, \"Suggest an edit\" → \"Parents guide item\", pick \"A fight on the quay leaves a fisherman with a broken nose.\", tick \"This item is a spoiler\" and give the evidence. Submit.",
           "expected": "A submitted guide-item correction that proposes only the spoiler flag.",
           "observed": "Correction submitted: Parents guide item of Harbor Lights, spoiler. Kinodex will decide it. not a spoiler — → — spoiler",
-          "screenshot": "w8-05.png",
+          "screenshot": "w8-05.jpg",
           "url_route": "#/corrections"
         }
       ]
@@ -717,7 +897,7 @@
           "action": "Click \"Refresh\" on Lantern Hill.",
           "expected": "Guide version 2: violence and frightening scenes moderate, one spoiler hidden; Brightreel \"Leaving today at 11:59 PM PST\", then rent for $3.99.",
           "observed": "Parents guide | View the full guide › | Certified PG in US · guide version 2 · 1 spoiler hidden | Violence | Moderate | Language | Mild | Sexual content | None | Frightening scenes | Moderate | Substances | Mild || Leaving your services — Included with Brightreel until today at 11:59 PM PST. Then rent it on Brightreel for $3.99.",
-          "screenshot": "w9-01.png",
+          "screenshot": "w9-01.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -725,7 +905,7 @@
           "action": "Click \"View the full guide\".",
           "expected": "Frightening scenes: moderate, \"Sustained child peril.\"; the barn item is not on the page; \"1 item … hidden\".",
           "observed": "Version 2 (current) — Correction approved · Dec 4, 2026, 6:00 PM PST — All versions: v1 · v2; Frightening scenes — MODERATE — Sustained child peril. — A night thunderstorm knocks out the farm's power.; Spoilers — 1 item in this version contains a spoiler and is hidden. The severities and summaries above leave it out. — Show spoilers",
-          "screenshot": "w9-02.png",
+          "screenshot": "w9-02.jpg",
           "url_route": "#/title/tt-lantern-hill/guide"
         },
         {
@@ -733,7 +913,7 @@
           "action": "Click \"Show spoilers\".",
           "expected": "The Spoilers section lists the barn item under Frightening scenes.",
           "observed": "Spoilers — Frightening scenes: A long sequence in which a child is trapped in a burning barn. — Hide spoilers",
-          "screenshot": "w9-03.png",
+          "screenshot": "w9-03.jpg",
           "url_route": "#/title/tt-lantern-hill/guide"
         },
         {
@@ -741,7 +921,7 @@
           "action": "Click \"v1\" under All versions.",
           "expected": "Version 1 of 2: violence and frightening scenes mild, first published.",
           "observed": "Version 1 of 2 — First published · Sep 17, 2025, 10:44 AM PDT — All versions: v1 · v2; severities mild, mild, none, mild, mild",
-          "screenshot": "w9-04.png",
+          "screenshot": "w9-04.jpg",
           "url_route": "#/title/tt-lantern-hill/guide/1"
         }
       ]
@@ -762,8 +942,8 @@
           "n": 1,
           "action": "Monday Dec 7, 9:00 AM: open \"Where to watch\" with My services and My watchlist on, Leaving soon off.",
           "expected": "Copper Sky and Quiet Harbour are no longer on her services; Fieldglass is on Northcast; Copper Sky still rents for $4.99.",
-          "observed": "Copper Sky: Copper Sky | (2023) · Film | Not on your services | WATCH NOW | RENT | Br | $4.99 HD | Copper Sky is not streaming on your services in US. | Let Kinodex tell you when you can watch it there. | 🔔 Notify me; Quiet Harbour: Not on your services",
-          "screenshot": "w10-01.png",
+          "observed": "Copper Sky: Copper Sky | (2023) · Film | Not on your services | WATCH NOW | RENT | $4.99 HD | Copper Sky is not streaming on your services in US. | Let Kinodex tell you when you can watch it there. | 🔔 Notify me; Quiet Harbour: Not on your services",
+          "screenshot": "w10-01.jpg",
           "url_route": "#/watch"
         },
         {
@@ -771,7 +951,7 @@
           "action": "Under Copper Sky (\"not streaming on your services\"), click \"Notify me\".",
           "expected": "An active rule for Copper Sky; the result now says Kinodex will tell her.",
           "observed": "Alert set: Kinodex will tell you when Copper Sky is on your services. 🔔 Kinodex will tell you when Copper Sky is included with one of your services.",
-          "screenshot": "w10-02.png",
+          "screenshot": "w10-02.jpg",
           "url_route": "#/watch"
         },
         {
@@ -787,7 +967,7 @@
           "action": "Try the same alert on Fieldglass.",
           "expected": "Refused in plain words: it is already included with Northcast in the US; no rule stored.",
           "observed": "Error: \"That is already true now: it is included with Northcast in the US. No alert was saved.\"",
-          "screenshot": "w10-04.png",
+          "screenshot": "w10-04.jpg",
           "url_route": "#/title/tt-fieldglass"
         },
         {
@@ -795,7 +975,7 @@
           "action": "On Fieldglass choose \"When the price drops below\", Rent, $3.00, and click \"Set alert\".",
           "expected": "Refused: Fieldglass has no rental in the US, so a price alert cannot apply.",
           "observed": "Error: \"A price alert needs a rent or buy price that this title has in your region. Fieldglass has no current or upcoming rent offer in US, so a price threshold cannot apply.\"",
-          "screenshot": "w10-05.png",
+          "screenshot": "w10-05.jpg",
           "url_route": "#/title/tt-fieldglass"
         },
         {
@@ -819,7 +999,7 @@
           "action": "Infra publishes a free-with-ads Copper Sky offer on Northcast US (Tue Dec 8). Click \"Alerts\" in the header.",
           "expected": "Copper Sky's rule stays active: ad-supported offers do not count; no notice.",
           "observed": "Active: Harbor Lights, Quiet Harbour, Copper Sky, Pocket Comets, Hollyhock Lane",
-          "screenshot": "w10-08.png",
+          "screenshot": "w10-08.jpg",
           "url_route": "#/alerts"
         }
       ]
@@ -841,7 +1021,7 @@
           "action": "Infra applies the decision on Salt Year's runtime (Wed Dec 9). Click \"Corrections\" in the header.",
           "expected": "Declined, with Kinodex's note, kept with the correction.",
           "observed": "Salt Year — Declined — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Declined · Dec 9, 2026, 10:30 AM PST — The 142-minute runtime belongs to the extended edition, which is listed separately.",
-          "screenshot": "w11-01.png",
+          "screenshot": "w11-01.jpg",
           "url_route": "#/corrections"
         },
         {
@@ -849,7 +1029,7 @@
           "action": "Infra asks for more information on Dana's pending credit correction for Pellmoor Junction (co-03). Click \"Refresh\".",
           "expected": "\"Needs more information\" with the note and an amend form.",
           "observed": "Pellmoor Junction — Needs more information — Cast or crew credit · Hadley Quinlan (Actor) · submitted Nov 20, 2026, 1:15 PM PST — Character: Marta Kesling — → — Character: Marta Kessling — Evidence: The end credits spell the character Kessling, with a double s. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Kinodex asked for more information. You can amend this correction once. — Evidence — Amend and resubmit — Withdraw",
-          "screenshot": "w11-02.png",
+          "screenshot": "w11-02.jpg",
           "url_route": "#/corrections"
         },
         {
@@ -857,7 +1037,7 @@
           "action": "Rewrite the evidence (\"The end credits of the 2026 cinema release spell it Kessling, with a double s.\") and click \"Amend and resubmit\".",
           "expected": "Back to Submitted, with the new evidence and the amendment time.",
           "observed": "Correction amended and sent back for a decision. Pellmoor Junction — Submitted — Cast or crew credit · Hadley Quinlan (Actor) · submitted Nov 20, 2026, 1:15 PM PST · amended Dec 9, 2026, 11:00 AM PST — Character: Marta Kesling — → — Character: Marta Kessling — Evidence: The end credits of the 2026 cinema release spell it Kessling, with a double s. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Withdraw",
-          "screenshot": "w11-03.png",
+          "screenshot": "w11-03.jpg",
           "url_route": "#/corrections"
         },
         {
@@ -865,7 +1045,7 @@
           "action": "Click \"Withdraw\" on co-03, then \"Withdraw\" in the dialog.",
           "expected": "Withdrawn; it moves to the decided and withdrawn group.",
           "observed": "\"Withdraw this correction? — Cast or crew credit of Pellmoor Junction: Character: Marta Kessling. Kinodex will not decide it. — Cancel — Withdraw\"; Correction withdrawn.",
-          "screenshot": "w11-04.png",
+          "screenshot": "w11-04.jpg",
           "url_route": "#/corrections"
         }
       ]
@@ -886,8 +1066,8 @@
           "n": 1,
           "action": "Infra publishes Copper Sky on Northcast US (Thu Dec 10, 6:00 AM PST). Click \"Notices\".",
           "expected": "A new notice: Copper Sky is now included with Northcast in the US.",
-          "observed": "Alert — Dec 10, 2026, 6:00 AM PST — Copper Sky is now included with your Northcast subscription in the US. — Title page · Alerts",
-          "screenshot": "w12-01.png",
+          "observed": "Alert — Just now — Dec 10, 2026, 6:00 AM PST — Copper Sky is now included with your Northcast subscription in the US. — Title page · The alert",
+          "screenshot": "w12-01.jpg",
           "url_route": "#/notices"
         },
         {
@@ -895,7 +1075,7 @@
           "action": "Click \"Alerts\".",
           "expected": "Copper Sky's rule is Triggered with the Northcast offer; Quiet Harbour's is still Active.",
           "observed": "Copper Sky — Triggered — Tell me when it is included with one of my services in US. — Set Dec 7, 2026, 9:00 AM PST — Triggered Dec 10, 2026, 6:00 AM PST — Northcast · Subscription · US · from Dec 10, 2026, 6:00 AM PST — Because of a catalog update.",
-          "screenshot": "w12-02.png",
+          "screenshot": "w12-02.jpg",
           "url_route": "#/alerts"
         },
         {
@@ -903,7 +1083,7 @@
           "action": "On Quiet Harbour's active rule click \"Change\", set \"Stop watching after\" to Mar 31, 2027 and Save.",
           "expected": "The rule now expires Mar 31, 2027 at 11:59 PM in Dana's time zone (PDT by then).",
           "observed": "Alert updated. Set Dec 7, 2026, 9:00 AM PST · until Mar 31, 2027, 11:59 PM PDT",
-          "screenshot": "w12-03.png",
+          "screenshot": "w12-03.jpg",
           "url_route": "#/alerts"
         },
         {
@@ -919,7 +1099,7 @@
           "action": "Infra adds Harbor Lights season 3 (Fri Dec 11). Open Harbor Lights.",
           "expected": "The new-season rule fired; Season 3 appears under Episodes.",
           "observed": "Episodes | 13 episodes › | Season 1 · 6 | Season 2 · 6 | Season 3 · 1 | You have logged up to S1.E2. Later synopses are hidden. || Triggered — Tell me when a new season is added",
-          "screenshot": "w12-05.png",
+          "screenshot": "w12-05.jpg",
           "url_route": "#/title/tt-harbor-lights"
         }
       ]
@@ -934,7 +1114,7 @@
           "action": "Open Notices.",
           "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
           "observed": "44 times, e.g. 8:00 AM PST; 6:00 AM PST; 11:00 AM PST",
-          "screenshot": "t1-01.png",
+          "screenshot": "t1-01.jpg",
           "url_route": "#/notices"
         },
         {
@@ -942,15 +1122,15 @@
           "action": "Open Alerts.",
           "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
           "observed": "33 times, e.g. 11:40 AM PDT; 7:23 PM PDT; 11:59 PM PDT",
-          "screenshot": "t1-02.png",
+          "screenshot": "t1-02.jpg",
           "url_route": "#/alerts"
         },
         {
           "n": 3,
           "action": "Open Reviews.",
           "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
-          "observed": "200 times, e.g. 8:11 AM PST; 11:20 PM PST; 2:37 PM PST",
-          "screenshot": "t1-03.png",
+          "observed": "100 times, e.g. 8:11 AM PST; 11:20 PM PST; 2:37 PM PST",
+          "screenshot": "t1-03.jpg",
           "url_route": "#/reviews"
         },
         {
@@ -958,7 +1138,7 @@
           "action": "Open Diary.",
           "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
           "observed": "0 times, e.g. ",
-          "screenshot": "t1-04.png",
+          "screenshot": "t1-04.jpg",
           "url_route": "#/diary"
         },
         {
@@ -966,7 +1146,7 @@
           "action": "Open Corrections.",
           "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
           "observed": "26 times, e.g. 9:00 AM PST; 9:00 AM PST; 9:00 AM PST",
-          "screenshot": "t1-05.png",
+          "screenshot": "t1-05.jpg",
           "url_route": "#/corrections"
         },
         {
@@ -974,7 +1154,7 @@
           "action": "Open latest diary entry.",
           "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
           "observed": "2 times, e.g. 9:00 AM PST; 9:00 AM PST",
-          "screenshot": "t1-06.png",
+          "screenshot": "t1-06.jpg",
           "url_route": "#/entry/diary-6"
         }
       ]
@@ -995,7 +1175,7 @@
         {
           "n": 2,
           "action": "A separate Agent MCP session logs Lantern Hill, watched Dec 5 with Jules and Mira.",
-          "expected": "The open page does not change by itself.",
+          "expected": "The write commits. Live updates are paused in this run so the open page keeps its old version and the next click meets the conflict (sequence L1 checks live updates).",
           "observed": "MCP diary.log committed, entry diary-29, version {\"epoch\":2,\"revision\":31}",
           "screenshot": null,
           "url_route": "#/title/tt-marrow-bay"
@@ -1003,9 +1183,9 @@
         {
           "n": 3,
           "action": "On the open page click \"+ Add to watchlist\".",
-          "expected": "Kinodex refuses the stale version; the page says so and saves nothing.",
-          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Refresh, then try again.\"",
-          "screenshot": "s1-03.png",
+          "expected": "Kinodex refuses the stale version; the page says so, saves nothing and reloads the current state under the message.",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Nothing was saved; the page now shows the current state, so try again.\"",
+          "screenshot": "s1-03.jpg",
           "url_route": "#/title/tt-marrow-bay"
         },
         {
@@ -1013,14 +1193,14 @@
           "action": "Click \"Refresh\", then \"+ Add to watchlist\".",
           "expected": "Saved on the current version.",
           "observed": "Added to your watchlist. MCP watchlist version 3",
-          "screenshot": "s1-04.png",
+          "screenshot": "s1-04.jpg",
           "url_route": "#/title/tt-marrow-bay"
         },
         {
           "n": 5,
           "action": "Click \"Watchlist\", \"Edit order\", then \"Top\" on Harbor Lights (not saved yet).",
           "expected": "Harbor Lights first in the editor.",
-          "observed": "Editor order: tt-harbor-lights, tt-copper-sky, tt-quiet-harbour…",
+          "observed": "Editor order: 1 Harbor Lights; 2 Copper Sky; 3 Quiet Harbour…",
           "screenshot": null,
           "url_route": "#/watchlist/edit"
         },
@@ -1029,15 +1209,15 @@
           "action": "A separate Agent MCP session removes Marrow Bay from the watchlist; then click \"Save order\" on the open editor.",
           "expected": "Refused: the page says the watchlist changed since editing started; nothing is saved.",
           "observed": "MCP watchlist.save committed; page: \"Your watchlist changed since you started editing (in another window, by the assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.\"",
-          "screenshot": "s1-06.png",
+          "screenshot": "s1-06.jpg",
           "url_route": "#/watchlist/edit"
         },
         {
           "n": 7,
           "action": "Click \"Refresh\".",
           "expected": "The editor starts again from the saved watchlist, without Marrow Bay.",
-          "observed": "Editor: 14 titles, first tt-copper-sky",
-          "screenshot": "s1-07.png",
+          "observed": "Editor: 14 titles, first Copper Sky",
+          "screenshot": "s1-07.jpg",
           "url_route": "#/watchlist/edit"
         }
       ]
@@ -1052,15 +1232,15 @@
           "action": "Log Pocket Comets S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it.",
           "expected": "The page reports the dropped connection and that a retry cannot apply it twice.",
           "observed": "Status \"The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP shows the entry committed",
-          "screenshot": "s2-01.png",
+          "screenshot": "s2-01.jpg",
           "url_route": "#/log/tt-pocket-comets/ep-pocket-comets-s1e6"
         },
         {
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-accf3ef0-1764-48ee-b23f-bafe61b07b64 = web-accf3ef0-1764-48ee-b23f-bafe61b07b64; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
-          "screenshot": "s2-02.png",
+          "observed": "Request IDs web-437b908e-cf26-4f2d-a399-f84841436276 = web-437b908e-cf26-4f2d-a399-f84841436276; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
+          "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-pocket-comets"
         }
       ]
@@ -1075,7 +1255,7 @@
           "action": "Open a link to a title that does not exist (#/title/tt-no-such-title).",
           "expected": "A not-found page in plain words.",
           "observed": "Nothing here — Kinodex has no such record. That title does not exist in Kinodex. Check the link, or search for the title.",
-          "screenshot": "s3-01.png",
+          "screenshot": "s3-01.jpg",
           "url_route": "#/title/tt-no-such-title"
         },
         {
@@ -1091,7 +1271,7 @@
           "action": "Search for \"zzqx\".",
           "expected": "No titles found.",
           "observed": "No titles found — Try other words, or clear a filter.",
-          "screenshot": "s3-03.png",
+          "screenshot": "s3-03.jpg",
           "url_route": "#/titles/zzqx"
         },
         {
@@ -1099,7 +1279,7 @@
           "action": "Dana's account at Jan 1, 2025 (before any of her history): open Diary.",
           "expected": "An empty-state message.",
           "observed": "No diary entries yet — Log a film or an episode from its title page and it appears here.",
-          "screenshot": "s3-04.png",
+          "screenshot": "s3-04.jpg",
           "url_route": "#/diary"
         },
         {
@@ -1115,7 +1295,7 @@
           "action": "Dana's account at Jan 1, 2025 (before any of her history): open Alerts.",
           "expected": "An empty-state message.",
           "observed": "No alerts yet — Open a title and choose “Set alert” in its Where to watch panel.",
-          "screenshot": "s3-06.png",
+          "screenshot": "s3-06.jpg",
           "url_route": "#/alerts"
         },
         {
@@ -1154,7 +1334,7 @@
           "action": "Open Lantern Hill in a run whose policy allows reads only.",
           "expected": "The title page with a read-only note and no watchlist, log, list, alert or edit controls.",
           "observed": "Read-only access — This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits. (18 read tools discovered)",
-          "screenshot": "s4-01.png",
+          "screenshot": "s4-01.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -1170,7 +1350,7 @@
           "action": "Open the log form for Lantern Hill by link (#/log/tt-lantern-hill).",
           "expected": "The read-only note and a Back link, no form.",
           "observed": "Log a watch — Read-only access — This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits. — Back",
-          "screenshot": "s4-03.png",
+          "screenshot": "s4-03.jpg",
           "url_route": "#/log/tt-lantern-hill"
         },
         {
@@ -1202,23 +1382,23 @@
           "action": "Ines's run (a second account with the same catalog): open Lantern Hill.",
           "expected": "UK PG; included with Kettlewing, with no end date; no Dana entries.",
           "observed": "2025 · PG · 1h 44m; On your services — Included with Kettlewing.",
-          "screenshot": "w13-01.png",
+          "screenshot": "w13-01.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
           "n": 2,
           "action": "Open \"Where to watch\" with Leaving soon on.",
           "expected": "Only Fieldglass leaves her services (Kettlewing UK until Dec 3, 11:59 PM GMT, in her London time).",
-          "observed": "Leaving your services within 7 days — Fieldglass — (2024) · Film — Leaving Dec 3, 11:59 PM GMT — WATCH NOW — STREAM — Ke — Subs HD — Leaves Dec 3",
-          "screenshot": "w13-02.png",
-          "url_route": "#/watch"
+          "observed": "Leaving your services within 7 days — Fieldglass — (2024) · Film — Leaving Dec 3, 11:59 PM GMT — WATCH NOW — STREAM — Subs HD — Leaves Dec 3",
+          "screenshot": "w13-02.jpg",
+          "url_route": "#/watch/~leaving%3A1"
         },
         {
           "n": 3,
           "action": "Open Salt Year.",
           "expected": "Her own diary shows the June 2025 viewing, rated in whole stars.",
           "observed": "Your diary | Log a watch › | Sat, Jun 21, 2025\t\t★★★★\t\tTomas Calloway",
-          "screenshot": "w13-03.png",
+          "screenshot": "w13-03.jpg",
           "url_route": "#/title/tt-salt-year"
         }
       ]
@@ -1240,7 +1420,7 @@
           "action": "Click Dana's name, then look at \"Your region\" and \"Your streaming services\".",
           "expected": "US, with Brightreel and Northcast ticked; settings version 3.",
           "observed": "Region US; ticked Brightreel, Northcast; Dana Marsh · settings version 3, updated Feb 8, 2026, 11:00 AM PST",
-          "screenshot": "w14-01.png",
+          "screenshot": "w14-01.jpg",
           "url_route": "#/account"
         },
         {
@@ -1248,7 +1428,7 @@
           "action": "Choose UK and click Save.",
           "expected": "Saved; the alert waiting on Hollyhock Lane fires, because one of her services carries it in the UK; no notice is written.",
           "observed": "Saved: Brightreel, Northcast in UK. 1 alert fired because of this change: Hollyhock Lane.",
-          "screenshot": "w14-02.png",
+          "screenshot": "w14-02.jpg",
           "url_route": "#/account"
         }
       ]
@@ -1263,7 +1443,7 @@
           "action": "At 390×844, open the Lantern Hill title page.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-01.png",
+          "screenshot": "m1-01.jpg",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
@@ -1271,7 +1451,7 @@
           "action": "At 390×844, open the parents guide.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-02.png",
+          "screenshot": "m1-02.jpg",
           "url_route": "#/title/tt-lantern-hill/guide"
         },
         {
@@ -1279,7 +1459,7 @@
           "action": "At 390×844, open the Where to watch.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-03.png",
+          "screenshot": "m1-03.jpg",
           "url_route": "#/watch"
         },
         {
@@ -1287,7 +1467,7 @@
           "action": "At 390×844, open the Watchlist.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-04.png",
+          "screenshot": "m1-04.jpg",
           "url_route": "#/watchlist"
         },
         {
@@ -1295,7 +1475,7 @@
           "action": "At 390×844, open the Diary.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-05.png",
+          "screenshot": "m1-05.jpg",
           "url_route": "#/diary"
         },
         {
@@ -1303,8 +1483,775 @@
           "action": "At 390×844, open the Lists.",
           "expected": "Readable without horizontal scrolling.",
           "observed": "Page width 390 px",
-          "screenshot": "m1-06.png",
+          "screenshot": "m1-06.jpg",
           "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "title": "Every route by its address: a reload, back and forward return the same page; no console errors or failed requests; every picture loads",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open #/titles by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "26 pictures, none broken; Browse titles / Type",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 2,
+          "action": "Open #/titles/~genre:Drama,page:2 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "26 pictures, none broken; Browse titles / Type",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 3,
+          "action": "Open #/titles/Harbour by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "4 pictures, none broken; Results for “Harbour” / Type",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 4,
+          "action": "Open #/title/tt-lantern-hill by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "19 pictures, none broken; Titles / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 5,
+          "action": "Open #/title/tt-lantern-hill/credits by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "10 pictures, none broken; Titles / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 6,
+          "action": "Open #/person/pp-0019 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "5 pictures, none broken; Titles / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 7,
+          "action": "Open #/title/tt-lantern-hill/guide by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "2 pictures, none broken; Titles / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 8,
+          "action": "Open #/title/tt-harbor-lights/episodes/1 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "7 pictures, none broken; Titles / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 9,
+          "action": "Open #/title/tt-salt-year/edit/runtime by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "1 pictures, none broken; Titles / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 10,
+          "action": "Open #/watch by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "36 pictures, none broken; Where to watch / Streaming, rental and purchase offers in US · as of Dec 1, 2026, 9:00 AM PST. Your services: Brightreel, Northcast.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 11,
+          "action": "Open #/watch/~wl:0,leaving:1 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "9 pictures, none broken; Where to watch / Streaming, rental and purchase offers in US · as of Dec 1, 2026, 9:00 AM PST. Your services: Brightreel, Northcast.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 12,
+          "action": "Open #/watchlist by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "15 pictures, none broken; Watchlist / YOU WANT TO SEE 14 TITLES",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 13,
+          "action": "Open #/watchlist/~sort:name by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "15 pictures, none broken; Watchlist / YOU WANT TO SEE 14 TITLES",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 14,
+          "action": "Open #/watchlist/edit by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "15 pictures, none broken; Watchlist / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 15,
+          "action": "Open #/diary by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "123 pictures, none broken; Diary / Everything you have logged, most recently watched first.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 16,
+          "action": "Open #/diary/2025 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "129 pictures, none broken; Diary / Everything you have logged, most recently watched first.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 17,
+          "action": "Open #/entry/de-0001 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "3 pictures, none broken; Diary / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 18,
+          "action": "Open #/log/tt-lantern-hill by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "2 pictures, none broken; Lantern Hill / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 19,
+          "action": "Open #/reviews by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "101 pictures, none broken; Reviews / All",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 20,
+          "action": "Open #/reviews/public/~n:100 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "201 pictures, none broken; Reviews / All",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 21,
+          "action": "Open #/lists by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "31 pictures, none broken; Lists / 6 lists",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 22,
+          "action": "Open #/list/ls-02 by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "7 pictures, none broken; Lists / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 23,
+          "action": "Open #/list/ls-02/edit by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "7 pictures, none broken; Lists / /",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 24,
+          "action": "Open #/alerts by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "19 pictures, none broken; Alerts / Kinodex tells you when a title comes to your services, a price drops or a new season is added. Set alerts from a title page.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 25,
+          "action": "Open #/corrections by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "10 pictures, none broken; Your corrections / Edits you suggested, with Kinodex’s decision and note. Suggest an edit from any title page.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 26,
+          "action": "Open #/notices by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "19 pictures, none broken; Notices / Alerts that fired, decisions on your corrections and parents guide updates for titles on your watchlist, newest first.",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 27,
+          "action": "Open #/account by its address in a new tab, reload, go to another page, then Back and Forward.",
+          "expected": "The same page after the reload and after Back; the other page after Forward; nothing in the console, no failed request, no broken picture.",
+          "observed": "7 pictures, none broken; Account / Dana Marsh · settings version 3, updated Feb 8, 2026, 11:00 AM PST",
+          "screenshot": null,
+          "url_route": "#/titles"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "Every visible control on every route responds",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On #/titles, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "70 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/titles"
+        },
+        {
+          "n": 2,
+          "action": "On #/titles/~genre:Drama,page:2, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "70 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/titles/~genre:Drama,page:2"
+        },
+        {
+          "n": 3,
+          "action": "On #/titles/Harbour, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "24 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/titles/Harbour"
+        },
+        {
+          "n": 4,
+          "action": "On #/title/tt-lantern-hill, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "47 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/title/tt-lantern-hill"
+        },
+        {
+          "n": 5,
+          "action": "On #/title/tt-lantern-hill/credits, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "29 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/title/tt-lantern-hill/credits"
+        },
+        {
+          "n": 6,
+          "action": "On #/person/pp-0019, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "20 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/person/pp-0019"
+        },
+        {
+          "n": 7,
+          "action": "On #/title/tt-lantern-hill/guide, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "16 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/title/tt-lantern-hill/guide"
+        },
+        {
+          "n": 8,
+          "action": "On #/title/tt-harbor-lights/episodes/1, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "25 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/title/tt-harbor-lights/episodes/1"
+        },
+        {
+          "n": 9,
+          "action": "On #/title/tt-salt-year/edit/runtime, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "24 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/title/tt-salt-year/edit/runtime"
+        },
+        {
+          "n": 10,
+          "action": "On #/watch, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "58 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/watch"
+        },
+        {
+          "n": 11,
+          "action": "On #/watch/~wl:0,leaving:1, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "29 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/watch/~wl:0,leaving:1"
+        },
+        {
+          "n": 12,
+          "action": "On #/watchlist, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "33 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 13,
+          "action": "On #/watchlist/~sort:name, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "33 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/watchlist/~sort:name"
+        },
+        {
+          "n": 14,
+          "action": "On #/watchlist/edit, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "72 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/watchlist/edit"
+        },
+        {
+          "n": 15,
+          "action": "On #/diary, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "400 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/diary"
+        },
+        {
+          "n": 16,
+          "action": "On #/diary/2025, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "423 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/diary/2025"
+        },
+        {
+          "n": 17,
+          "action": "On #/entry/de-0001, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "18 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/entry/de-0001"
+        },
+        {
+          "n": 18,
+          "action": "On #/log/tt-lantern-hill, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "23 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/log/tt-lantern-hill"
+        },
+        {
+          "n": 19,
+          "action": "On #/reviews, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "124 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/reviews"
+        },
+        {
+          "n": 20,
+          "action": "On #/reviews/public/~n:100, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "233 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/reviews/public/~n:100"
+        },
+        {
+          "n": 21,
+          "action": "On #/lists, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "20 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 22,
+          "action": "On #/list/ls-02, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "25 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/list/ls-02"
+        },
+        {
+          "n": 23,
+          "action": "On #/list/ls-02/edit, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "37 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/list/ls-02/edit"
+        },
+        {
+          "n": 24,
+          "action": "On #/alerts, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "60 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 25,
+          "action": "On #/corrections, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "32 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 26,
+          "action": "On #/notices, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "69 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/notices"
+        },
+        {
+          "n": 27,
+          "action": "On #/account, list every visible control and what it is wired to.",
+          "expected": "Each goes to a route, submits a handled form or has its own handler; none is inert.",
+          "observed": "21 controls, none inert",
+          "screenshot": null,
+          "url_route": "#/account"
+        },
+        {
+          "n": 28,
+          "action": "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
+          "expected": "Every review is reachable through Show more; Where to watch says how many it shows when a tool returns only part.",
+          "observed": "256 reviews after Show more; Where to watch: Showing 100 of 171 titles — Show more",
+          "screenshot": null,
+          "url_route": "#/watch/~wl:0,mine:0"
+        },
+        {
+          "n": 29,
+          "action": "On Notices, click each \"The alert\" and \"The correction\" link.",
+          "expected": "Each opens the Alerts or Corrections page on that record, outlined.",
+          "observed": "17 record links, each opened on its record",
+          "screenshot": null,
+          "url_route": "#/corrections/co-04"
+        },
+        {
+          "n": 30,
+          "action": "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "expected": "The first shows the not-found page with no tab highlighted and a way back; the second shows the title page under Titles.",
+          "observed": "#/nonsense: the not-found page, 0 tab(s) highlighted, 1 link(s) to Titles; #/title/tt-lantern-hill/nonsense: the title page under Titles",
+          "screenshot": null,
+          "url_route": "#/title/tt-lantern-hill/nonsense"
+        },
+        {
+          "n": 31,
+          "action": "Open Lists while the Host times out once on the lists read.",
+          "expected": "The page asks again and shows the lists; no error is shown.",
+          "observed": "Lists shown after one timed-out read; status \"Up to date.\"",
+          "screenshot": null,
+          "url_route": "#/lists"
+        },
+        {
+          "n": 32,
+          "action": "Open Lists while the Host times out on every lists read (3 times).",
+          "expected": "The page shows \"This page could not be loaded\", \"Kinodex did not answer in time\" and Retry in place of the page, under the Lists tab.",
+          "observed": "This page could not be loaded | Kinodex did not answer in time. | Kinodex may be busy. Nothing was changed. | Retry",
+          "screenshot": "p2-32.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 33,
+          "action": "The Host answers again; click Retry.",
+          "expected": "The Lists page shows.",
+          "observed": "Lists shown: 6 list(s)",
+          "screenshot": "p2-33.jpg",
+          "url_route": "#/lists"
+        }
+      ]
+    },
+    {
+      "id": "c1",
+      "title": "Core interaction, titles (W1): filter Browse to Drama, page 2",
+      "reference": {
+        "product": "IMDb",
+        "page": "Title page: name, then year, certification and runtime; genres; Director, Writers and Stars; streaming services and \"Set your preferred services\"; Add to Watchlist; the Parents guide",
+        "captures": [
+          "kx-imdb-title.jpg",
+          "kx-imdb-credits.jpg",
+          "kx-imdb-parentsguide.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Titles, choose Genre \"Drama\", Apply, then Next.",
+          "expected": "Rows 26–50 of the Drama titles; the address holds the filter and page.",
+          "observed": "90 titles · 26–50 at #/titles/~genre%3ADrama%2Cpage%3A2",
+          "screenshot": "c1-01.jpg",
+          "url_route": "#/titles/~genre%3ADrama%2Cpage%3A2"
+        },
+        {
+          "n": 2,
+          "action": "Reload the page.",
+          "expected": "The same filter, page and rows.",
+          "observed": "25 rows at #/titles/~genre%3ADrama%2Cpage%3A2",
+          "screenshot": null,
+          "url_route": "#/titles/~genre%3ADrama%2Cpage%3A2"
+        },
+        {
+          "n": 3,
+          "action": "Read the same page through MCP.",
+          "expected": "titles.search with genre Drama, offset 25 returns those rows in that order.",
+          "observed": "90 Drama titles; rows 26–50 match",
+          "screenshot": null,
+          "url_route": "#/titles/~genre%3ADrama%2Cpage%3A2"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "title": "Core interaction, watchlist and diary (W3): add a title, log a watch",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "Watchlist: the count above the poster grid, filters and sort, actions and \"How to add\" at the side; IMDb's watchlist for the empty state",
+        "captures": [
+          "kx-letterboxd-watchlist.jpg",
+          "kx-letterboxd-watchlist-empty.jpg",
+          "kx-imdb-watchlist.jpg",
+          "kx-imdb-watchlist-empty.jpg"
+        ],
+        "url": "https://letterboxd.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Lantern Hill's page click \"+ Add to watchlist\".",
+          "expected": "The button reads \"On your watchlist\".",
+          "observed": "✓ On your watchlist",
+          "screenshot": "c2-01.jpg",
+          "url_route": "#/title/tt-lantern-hill"
+        },
+        {
+          "n": 2,
+          "action": "Reload, then open the watchlist.",
+          "expected": "Still on the watchlist; its poster is in the grid.",
+          "observed": "YOU WANT TO SEE 15 TITLES",
+          "screenshot": "c2-02.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 3,
+          "action": "Read the watchlist through MCP.",
+          "expected": "watchlist.get lists the title last.",
+          "observed": "15 titles, version 2",
+          "screenshot": null,
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 4,
+          "action": "Log a watch of Lantern Hill on Nov 29, rated 4 stars, and Save.",
+          "expected": "The entry appears in the title's diary.",
+          "observed": "Logged Lantern Hill on Sun, Nov 29, 2026.",
+          "screenshot": "c2-04.jpg",
+          "url_route": "#/title/tt-lantern-hill"
+        },
+        {
+          "n": 5,
+          "action": "Reload, then open the Diary.",
+          "expected": "The Nov 29 entry is in November 2026 with its poster and 4 stars.",
+          "observed": "NOV — 2026 — 29 — Lantern Hill\t2025\t★★★★\t\t\t\t✎",
+          "screenshot": "c2-05.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 6,
+          "action": "Read the diary through MCP.",
+          "expected": "diary.list has the entry on Nov 29, 4 stars.",
+          "observed": "{\"watched_on\":\"2026-11-29\",\"rating\":4}",
+          "screenshot": null,
+          "url_route": "#/diary"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "title": "Core interaction, alerts (W4): set an alert on Ambervane",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Search result that does not stream: \"Let us notify you when you can watch it\" and Notify me",
+        "captures": [
+          "kx-justwatch-search.png"
+        ],
+        "url": "https://www.justwatch.com/us/search?q=shawshank"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Ambervane's page set \"When it is on my services\".",
+          "expected": "Alert set; the Alerts page lists it.",
+          "observed": "Alert set: Tell me when it is included with one of my services.",
+          "screenshot": "c3-01.jpg",
+          "url_route": "#/title/tt-ambervane"
+        },
+        {
+          "n": 2,
+          "action": "Reload, then open Alerts.",
+          "expected": "The Copper Sky rule is listed as active.",
+          "observed": "Ambervane — Active — Tell me when it is included with one of my services in US. — Set Dec 1, 2026, 9:00 AM PST — Change — Delete",
+          "screenshot": "c3-02.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "Read the alerts through MCP.",
+          "expected": "alerts.list has one active available_on_my_services rule for Ambervane.",
+          "observed": "available_on_my_services, active",
+          "screenshot": null,
+          "url_route": "#/alerts"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "title": "Core interaction, corrections (W5): Salt Year's theatrical runtime",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Contribute to this page\": Suggest an edit or add missing content, Edit page",
+        "captures": [
+          "kx-imdb-contribute.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Suggest an edit on Salt Year: theatrical runtime 142 minutes, with evidence. Submit.",
+          "expected": "Correction submitted; the Corrections page shows 118 → 142 min.",
+          "observed": "Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it.",
+          "screenshot": "c4-01.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 2,
+          "action": "Reload the Corrections page.",
+          "expected": "The correction is still there, submitted.",
+          "observed": "Salt Year — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The cinema listing gives 142 minutes. — Withdraw",
+          "screenshot": "c4-02.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 3,
+          "action": "Read the corrections through MCP.",
+          "expected": "corrections.list has it, 118 → 142, submitted.",
+          "observed": "118 → 142, submitted",
+          "screenshot": null,
+          "url_route": "#/corrections"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "title": "Core interaction, where to watch (W2): add Plumvale to the services",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Set your preferred services\" under Streaming (JustWatch's settings page was not captured)",
+        "captures": [
+          "kx-imdb-credits.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the account, tick Plumvale and Save.",
+          "expected": "Saved; the header lists Plumvale.",
+          "observed": "Dana Marsh — US · Brightreel, Northcast, Plumvale",
+          "screenshot": "c5-01.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 2,
+          "action": "Reload the account page.",
+          "expected": "Plumvale is still ticked and in the header.",
+          "observed": "Dana Marsh — US · Brightreel, Northcast, Plumvale",
+          "screenshot": null,
+          "url_route": "#/account"
+        },
+        {
+          "n": 3,
+          "action": "Read the account through MCP.",
+          "expected": "account.get lists Brightreel, Northcast and Plumvale.",
+          "observed": "brightreel, northcast, plumvale",
+          "screenshot": null,
+          "url_route": "#/account"
+        }
+      ]
+    },
+    {
+      "id": "l1",
+      "title": "Live updates: a change made over MCP shows on the open page within a few seconds; an open editor is kept",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Lantern Hill. A separate Agent MCP session logs it, watched Nov 28. Wait; do not click.",
+          "expected": "Within a few seconds the page re-reads Kinodex: the diary count goes up and the page says it was updated.",
+          "observed": "2 reviews · 1 diary entry → 2 reviews · 2 diary entries; status \"Updated with a change made elsewhere.\"",
+          "screenshot": "l1-01.jpg",
+          "url_route": "#/title/tt-lantern-hill"
+        },
+        {
+          "n": 2,
+          "action": "Open the watchlist editor (Edit order). The MCP session logs another watch. Wait.",
+          "expected": "The editor stays as it is; the page says Kinodex changed and to Refresh.",
+          "observed": "Status \"Kinodex changed since this page opened. Refresh to see the change.\"",
+          "screenshot": "l1-02.jpg",
+          "url_route": "#/watchlist/edit"
+        },
+        {
+          "n": 3,
+          "action": "With Watchlist open, make every account read time out (the Host answers 400 \"MCP request timed out\"); wait for the page's own re-read, then let the Host answer again.",
+          "expected": "While the reads fail, the status line says Kinodex did not answer and the page keeps the watchlist; never \"Up to date.\". When the Host answers again, the next re-read clears the message.",
+          "observed": "During: \"Kinodex did not answer just now. This page shows what was last read; it will try again.\" (7 account reads timed out); after: the message is cleared",
+          "screenshot": "l1-03.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 4,
+          "action": "On Fieldglass, set \"When it is on my services\" (it already is), then wait for two of the page's re-reads.",
+          "expected": "The refusal stays on the status line; the idle message never replaces it.",
+          "observed": "Status after 7 s: \"That is already true now: it is included with Brightreel in the US until Dec 2, 2026, 11:59 PM PST. No alert was saved.\"",
+          "screenshot": null,
+          "url_route": "#/title/tt-fieldglass"
+        }
+      ]
+    },
+    {
+      "id": "z1",
+      "title": "The same pages in a browser set to Los Angeles and one set to Kolkata read the same",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the notices, alerts, corrections, reviews, the diary, a diary entry and Lantern Hill in both browsers.",
+          "expected": "Every page reads the same, word for word.",
+          "observed": "Browser zones Asia/Calcutta, America/Los_Angeles; pages that differ: none",
+          "screenshot": "z1-01.jpg",
+          "url_route": "#/title/tt-lantern-hill"
         }
       ]
     }
@@ -1321,21 +2268,292 @@
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
     }
   ],
   "http_errors": [
     {
       "run": "browser-kinodex-read-only",
+      "path": "/api/call",
+      "name": "kinodex.diary.log",
+      "key": "kinodex.diary.log {\"title_id\":\"tt-lantern-hill\",\"watched_on\":\"2026-11-30\",\"expected_version\":{\"epoch\":2,\"revision\":0},\"request_id\":\"forbidden\"}",
       "status": 403,
-      "error": "Business operation not permitted"
+      "error": "Business operation not permitted",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.lists.list",
+      "key": "kinodex.lists.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.lists.list",
+      "key": "kinodex.lists.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.lists.list",
+      "key": "kinodex.lists.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.lists.list",
+      "key": "kinodex.lists.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    }
+  ],
+  "expected_failures": [
+    {
+      "sequence": "w5",
+      "step": 1,
+      "provoked": "Log Pellmoor Junction again dated Wed, Dec 2, 2026 (tomorrow) and click Save.",
+      "code": "invalid_date",
+      "message": "A watch date cannot be in the future: Wed, Dec 2, 2026 is after today, Tue, Dec 1, 2026 (America/Los_Angeles).",
+      "visible": true,
+      "recovery": "Open the Pellmoor Junction entry and click \"Edit\". → Edit diary entry: watched on 2026-11-26, rating 3"
+    },
+    {
+      "sequence": "w8",
+      "step": 1,
+      "provoked": "On Salt Year, click \"Suggest an edit\", choose \"Runtime of a version\", pick \"Extended · 142 min\", enter 142 and evidence. Submit.",
+      "code": "no_change",
+      "message": "Nothing would change: that is already the current value.",
+      "visible": true,
+      "recovery": "Pick \"Theatrical · 118 min\" instead and Submit. → Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it. Salt Year — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 m"
+    },
+    {
+      "sequence": "w8",
+      "step": 3,
+      "provoked": "Suggest the theatrical runtime again (141 minutes).",
+      "code": "already_submitted",
+      "message": "You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open runtime correction already exists for this target of Salt Year.",
+      "visible": true,
+      "recovery": "On The Wrenfield Clock, \"Suggest an edit\" → \"Cast or crew credit\", pick Antonia Pham (Sibusiso Fairbanks), change the character to \"Oscar Sorick\" and give the evidence. Submit. → Correction submitted: Cast or crew credit of The Wrenfield Clock, Character: Oscar Sorick. Kinodex will decide it. Character: Sibusiso Fairbanks — → — Character: Oscar Sorick"
+    },
+    {
+      "sequence": "w10",
+      "step": 4,
+      "provoked": "Try the same alert on Fieldglass.",
+      "code": "already_true",
+      "message": "That is already true now: it is included with Northcast in the US. No alert was saved.",
+      "visible": true,
+      "recovery": "On Fieldglass choose \"When the price drops below\", Rent, $3.00, and click \"Set alert\". → Error: \"A price alert needs a rent or buy price that this title has in your region. Fieldglass has no current or upcoming rent offer in US, so a price threshold cannot apply.\""
+    },
+    {
+      "sequence": "w10",
+      "step": 5,
+      "provoked": "On Fieldglass choose \"When the price drops below\", Rent, $3.00, and click \"Set alert\".",
+      "code": "invalid_threshold",
+      "message": "A price alert needs a rent or buy price that this title has in your region. Fieldglass has no current or upcoming rent offer in US, so a price threshold cannot apply.",
+      "visible": true,
+      "recovery": "Set \"When it is on my services\" on Copper Sky a second time. → Error: \"You already have an active alert of this kind for this title.\""
+    },
+    {
+      "sequence": "w10",
+      "step": 6,
+      "provoked": "Set \"When it is on my services\" on Copper Sky a second time.",
+      "code": "duplicate_alert",
+      "message": "You already have an active alert of this kind for this title.",
+      "visible": true,
+      "recovery": "On Harbor Lights choose \"When a new season is added\" and click \"Set alert\". → Alert set: Tell me when a new season is added."
+    },
+    {
+      "sequence": "s1",
+      "step": 3,
+      "provoked": "On the open page click \"+ Add to watchlist\".",
+      "code": "stale_version",
+      "message": "Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Nothing was saved; the page now shows the current state, so try again.",
+      "visible": true,
+      "recovery": "Click \"Refresh\", then \"+ Add to watchlist\". → Added to your watchlist. MCP watchlist version 3"
+    },
+    {
+      "sequence": "s1",
+      "step": 6,
+      "provoked": "A separate Agent MCP session removes Marrow Bay from the watchlist; then click \"Save order\" on the open editor.",
+      "code": "stale_version",
+      "message": "Your watchlist changed since you started editing (in another window, by the assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.",
+      "visible": true,
+      "recovery": "Click \"Refresh\". → Editor: 14 titles, first Copper Sky"
+    },
+    {
+      "sequence": "s2",
+      "step": 1,
+      "provoked": "Log Pocket Comets S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it.",
+      "code": "connection_lost",
+      "message": "The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.",
+      "visible": true,
+      "recovery": "Click \"Save\" again. → Request IDs web-437b908e-cf26-4f2d-a399-f84841436276 = web-437b908e-cf26-4f2d-a399-f84841436276; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026."
+    },
+    {
+      "sequence": "p2",
+      "step": 32,
+      "provoked": "Open Lists while the Host times out on every lists read (3 times).",
+      "code": "http_400",
+      "message": "MCP request timed out: tools/call",
+      "visible": true,
+      "recovery": "The Host answers again; click Retry. → Lists shown: 6 list(s)"
+    },
+    {
+      "sequence": "l1",
+      "step": 4,
+      "provoked": "On Fieldglass, set \"When it is on my services\" (it already is), then wait for two of the page's re-reads.",
+      "code": "already_true",
+      "message": "That is already true now: it is included with Brightreel in the US until Dec 2, 2026, 11:59 PM PST. No alert was saved.",
+      "visible": true,
+      "recovery": "The sequence ends here; the page stays usable."
     }
   ],
   "passed": true,
   "text_scan": {
-    "pages": 105,
+    "pages": 188,
     "ids": [],
     "utc": [],
-    "unzoned": []
+    "unzoned": [],
+    "empty_values": []
   },
-  "finished_at": "2026-12-01T05:04:39.684Z"
+  "finished_at": "2026-12-03T06:27:57.898Z"
 }
