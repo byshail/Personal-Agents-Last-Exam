@@ -1820,18 +1820,31 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
   } catch (error) {
     if (mine !== ticket) return;
     // A page someone asked for shows the failure where the page would be; a quiet re-read keeps the page and says so.
-    if (error.code === 'host_busy' && !quiet) loadError();
+    if (error.code === 'host_busy' && !quiet) loadError(r);
     fail(error);
   }
   finally { if (mine === ticket) { refreshing = false; loading(false); } }
 }
 // Every try of a read failed: the page says so in place of the page, with Retry, and counts as rendered, so nothing waits on it.
-function loadError() {
+function loadError(r) {
+  highlight(r);
   paint(el('h2', {class: 'page-title'}, 'Tidepool didn’t answer'),
     el('div', {'data-load-error': ''}, empty('This page couldn’t load', MESSAGES.host_busy)),
     el('p', {class: 'section'}, el('button', {type: 'button', class: 'pill', 'data-action': 'retry-load', onclick: () => refresh()}, 'Retry')));
   root.dataset.view = 'load-error';
   rendered(false);
+}
+// The frame as the requested page would have it, for the load-error panel, which stands in for a page that could not be
+// read: its navigation item highlighted (none for an address that names no page), the bell for Notifications, its row
+// in Your Library, and the account site's frame for its pages. renderChrome() does the same once a page is shown; this
+// needs no data, so it works when even the family could not be read, and no highlight stays on the page before.
+function highlight(r) {
+  root.classList.toggle('acct', ACCOUNT_VIEWS.has(r.view));
+  const current = own(VIEWS, r.view) ? own(SECTION_OF, r.view) || r.view : null, here = hashOf(r.view, ...r.args.slice(0, 1));
+  const mark = (x, on) => on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current');
+  for (const a of nav.querySelectorAll('a[data-nav]')) mark(a, a.dataset.nav === current);
+  for (const a of libList.querySelectorAll('a.lib-item')) mark(a, a.getAttribute('href') === here);
+  bell.setAttribute('aria-current', r.view === 'notifications' ? 'page' : 'false');
 }
 // Shared state, as in Lyra: every 3 seconds while the page is idle, and when the window gets focus, the page reads
 // Tidepool's version and clock and re-reads the page if something changed elsewhere (the assistant, another device,

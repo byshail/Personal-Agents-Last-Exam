@@ -534,7 +534,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('S2 when every try of a read fails, the page shows that Tidepool did not answer, with Retry, and is not left busy',
         queueReads === 3 && (await page.locator('[data-load-error]').isVisible()) && (await page.locator('[data-action=retry-load]').isVisible())
           && (await page.getAttribute('#app', 'aria-busy')) === 'false' && (await page.getAttribute('#status', 'data-code')) === 'host_busy');
-      return 'After three reads answered 400: "' + panel + '"';
+      // The panel stands in for Up Next, so the navigation highlights Up Next, not Home, the page before.
+      const lit = await ids(page, '.tp-nav [aria-current=page]', 'data-nav');
+      check('S2 the load-error page highlights the page asked for (Up Next), not the page before, and no Your Library row',
+        same(lit, ['upnext']) && (await page.locator('.tp-lib [aria-current=page]').count()) === 0 && (await page.getAttribute('[data-action=notifications]', 'aria-current')) !== 'page');
+      return 'After three reads answered 400: "' + panel + '"; the navigation highlights ' + (await page.locator('.tp-nav [aria-current=page]').allInnerTexts()).map(t => t.replace(/^\W+\s*/, '').trim()).join(', ');
     }, {shown: () => panel, recoversNext: true});
     await step(page, 'Once the Host answers again, click Retry.', 'Retry shows Up Next as upnext.get returns it.', async () => {
       failReads = 0;
