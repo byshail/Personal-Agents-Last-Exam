@@ -325,17 +325,25 @@ async function nameIds(texts) {
 }
 
 // ---------- Host connection ----------
-async function request(url, method = 'GET', value) {
-  let r;
-  try {
-    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
-      ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
-  } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
-  const out = await r.json().catch(() => ({}));
-  // Core answers a call that waited too long for its lock with "App is locked; retry later": nothing was written.
-  if (!r.ok && /App is locked/.test(out.error || '')) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
-  return out;
+// A busy machine: Core answers a call that waited too long for its lock with "App is locked; retry later. No write
+// was committed.", and the Host answers HTTP 400 "MCP request timed out" when the call takes over 6 s. Either way
+// nothing was written. A read (retries > 0) is sent again, twice at most, after a short wait; a write is not.
+const BUSY = /App is locked|MCP request timed out/;
+async function request(url, method = 'GET', value, retries = 0) {
+  for (let attempt = 0; ; attempt++) {
+    let r;
+    try {
+      r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+        ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+    } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok && BUSY.test(out.error || '')) {
+      if (attempt < retries) {await new Promise(done => setTimeout(done, 400 * (attempt + 1))); continue;}
+      throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
+    }
+    if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+    return out;
+  }
 }
 // Every code Turnrow, Core or the page can return, in plain words.
 const MESSAGES = {
@@ -365,10 +373,12 @@ const MESSAGES = {
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
   busy: 'Turnrow is busy for a moment, so nothing was changed. Try again.',
+  unchecked: 'Couldn\'t check for changes just now; trying again.',
   connection_lost: 'The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.',
 };
+const READS = new Set([T.account, T.search, T.show, T.venue, T.wallet, T.market, T.listing, T.mine, T.preview, T.sales, T.purchases, T.ledger, T.claims, T.alerts, T.notices]);
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
+  const r = await request('/api/call', 'POST', {name, arguments: args}, READS.has(name) ? 2 : 0);
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || 'Turnrow could not do that. Refresh and try again.'), {code: r.status, detail: r.message || ''});
   return r;
 }
@@ -1344,7 +1354,7 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
   if (location.hash !== root.dataset.rendered) {renderNav(r); main.replaceChildren(el('div', {class: 'tr-loading', 'aria-label': 'Loading'}, el('span'), el('span'), el('span')));}
   loading(true);
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    tools = new Set((await request('/api/tools', 'GET', undefined, 2)).tools.map(t => t.name));
     const acct = await call(T.account, {});
     // The earliest read of this render gives the page its version.
     setVersion(acct, r);
@@ -1373,7 +1383,13 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
     if (scroll || renders === 1) main.querySelector('.tr-focus')?.scrollIntoView({block: 'center'});
-  } catch (error) {if (mine === ticket) fail(error);}
+  } catch (error) {
+    if (mine !== ticket) return;
+    fail(error);
+    // A page whose reads failed shows the failure in place of its content, with Retry: never a blank or stuck page.
+    draw(r, el('div', {class: 'tr-empty tr-error', role: 'alert', 'data-error': error.code || 'error'}, el('h3', {}, 'This page could not load'), el('p', {}, error.message),
+      el('button', {type: 'button', class: 'tr-primary', 'data-action': 'retry', onclick: () => refresh()}, 'Retry')));
+  }
   finally {if (mine === ticket) loading(false);}
 }
 
@@ -1388,7 +1404,15 @@ async function poll() {
   if (busy || dialog.open || document.hidden || !account || pageVersion === null || root.getAttribute('aria-busy') === 'true') return;
   const before = ticket;
   let now;
-  try {now = (await call(T.account, {})).version;} catch {return;}
+  try {now = (await call(T.account, {})).version;}
+  catch {
+    // The check failed, after its retries: the page keeps what it shows, but the status line no longer claims it is up
+    // to date. An error already on the status line stays until the user acts.
+    if (before === ticket && !status.dataset.error) {status.textContent = MESSAGES.unchecked; status.dataset.code = 'unchecked';}
+    return;
+  }
+  // The check works again: the status line returns to "Up to date." (an error shown stays).
+  if (status.dataset.code === 'unchecked' && before === ticket) say('Up to date.');
   if (before !== ticket || busy || dialog.open || JSON.stringify(now) === JSON.stringify(pageVersion)) return;
   if (edited) {status.textContent = 'Turnrow changed elsewhere since this page was drawn. Refresh to see it.'; status.dataset.code = 'behind'; delete status.dataset.error; return;}
   await refresh({keepStatus: true});

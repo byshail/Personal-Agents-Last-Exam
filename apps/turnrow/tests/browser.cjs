@@ -22,7 +22,9 @@ const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
 const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
-const outIndex = process.argv.indexOf('--out'), portIndex = process.argv.indexOf('--port');
+const outIndex = process.argv.indexOf('--out'), portIndex = process.argv.indexOf('--port'), channelIndex = process.argv.indexOf('--channel');
+// --channel chrome: drive the installed Google Chrome (as reviewers use) instead of Playwright's Chromium.
+const channel = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/turnrow-web'));
 let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const port = () => nextPort ? nextPort++ : 0;
@@ -61,16 +63,16 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   for (const f of fs.readdirSync(out)) if (/^[a-z]+\d.*\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, ...(channel ? {channel} : {})});
   const report = {
     schema: 'turnrow.browser-acceptance.v1', app_id: 'turnrow', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: channel === 'chrome' ? 'Google Chrome ' + browser.version() : channel ? channel + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + require('playwright/package.json').version + ')',
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
     account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], aborted: [], expected_failures: [], core_interactions: [], controls: [], mcp_confirmations: 0,
     visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, passed: false,
   };
-  const hosts = [], clients = [];
+  const hosts = [], clients = [], transients = [];
   // A failed check names what was seen, when the caller says.
   const check = (name, value, seen) => {assert.ok(value, name + (seen === undefined ? '' : ' — seen: ' + JSON.stringify(seen))); report.checks.push(name);};
   let seq;
@@ -99,6 +101,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       for (const m of t.matchAll(new RegExp(PREFIX.source, 'g'))) hit('id', m[1] + ' in ' + near(t, m));
       for (const m of t.matchAll(new RegExp(SEAT_CODE.source, 'g'))) hit('seat-or-section-code', m[1] + ' in ' + near(t, m));
     }
+    // Lesson 11: no empty value where a value belongs.
+    for (const t of seen.texts) for (const m of t.matchAll(/(?<![A-Za-z])(?:null|undefined|NaN)(?![A-Za-z])|\[object Object\]/g)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     for (const v of seen.ids) if (PREFIX.test(v)) hit('id-in-input-value', v);
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
@@ -125,7 +129,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const patient = client => ({call: async (name, args) => {
       for (let i = 0; ; i++) {
         try {return await client.call(name, args);}
-        catch (e) {if (i < 6 && /App is locked/.test(e.message)) {await new Promise(done => setTimeout(done, 300 * (i + 1))); continue;} throw e;}
+        // Writes and events carry a request or event ID, so a retried one applies once.
+        catch (e) {if (i < 6 && /App is locked|MCP request timed out/.test(e.message)) {await new Promise(done => setTimeout(done, 300 * (i + 1))); continue;} throw e;}
       }
     }});
     const [agentP, infraP] = [patient(agent), patient(infra)];
@@ -151,12 +156,23 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, at: where(), type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
     page.on('pageerror', e => report.console.push({run: h.run, at: where(), type: 'pageerror', text: e.message, expected: false}));
     // Failed requests and HTTP errors, with the steps that provoke one on purpose (the lost response, the refused write).
-    const request = (r, failure, at = where(), body) => {const x = {run: h.run, at, url: new URL(r.url()).pathname, failure, ...(body ? {body} : {})}; report.requests.push({...x, expected: page.expectedRequests.some(f => f(x))});};
+    const request = (r, failure, at = where(), body) => {const x = {run: h.run, at, url: new URL(r.url()).pathname, failure, ...(body ? {body} : {})}; const y = {...x, expected: page.expectedRequests.some(f => f(x))}; report.requests.push(y); return y;};
     // A request the browser cancels because the test navigates away (lazy pictures of the page being left) is a
     // navigation, not a failure: it is logged apart, in report.aborted.
     page.on('requestfailed', r => {const e = r.failure()?.errorText || 'failed'; if (e === 'net::ERR_ABORTED') report.aborted.push({run: h.run, at: where(), url: new URL(r.url()).pathname}); else request(r, e);});
     // An HTTP error keeps the Host's answer (the error text of its JSON body), so that the report says what failed.
-    page.on('response', async r => {if (r.status() < 400) return; const at = where(); let body = null; try {body = (await r.json()).error || null;} catch {} request(r.request(), 'HTTP ' + r.status(), at, body);});
+    // Lesson 15: a 400 on /api/call is noted with the call it answered; a later 200 for the same call means the page
+    // retried it and the retry succeeded. The classification is made at the end of the run.
+    page.on('response', async r => {
+      const at = where(), url = new URL(r.url()).pathname, key = url === '/api/call' ? r.request().postData() : null;
+      if (key && r.status() === 200) for (const t of transients) if (t.page === page && !t.recovered && t.key === key) t.recovered = at;
+      if (r.status() < 400) return;
+      const t = key && r.status() === 400 ? {page, key, at, recovered: null, x: null} : null;
+      if (t) transients.push(t);
+      let body = null; try {body = (await r.json()).error || null;} catch {}
+      const x = request(r.request(), 'HTTP ' + r.status(), at, body);
+      if (t) t.x = x;
+    });
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -1191,7 +1207,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && (await pageQ.locator('.tr-chips [data-section="104"][aria-pressed=true]').count()) === 1 && sales > 0, seen);
       return seen.join(' → ');
     }, {shot: false});
-    await step(pageQ, 'From the page, read /session, /api/tools, /shared/client.js and a picture, and send a management call (env.snapshot) to /api/call.', 'The Host still answers its own routes beside the page\'s files; the picture is served same-origin; the management call is refused.', async () => {
+    await step(pageQ, 'From the page, read /session, /api/tools, /shared/client.js, a picture and the icon, and send a management call (env.snapshot) to /api/call.', 'The Host still answers its own routes beside the page\'s files; the picture is served same-origin; the management call is refused.', async () => {
       pageQ.expectedRequests.push(x => x.at.startsWith('p4-') && x.url === '/api/call' && x.failure === 'HTTP 403');
       pageQ.expected.push(/status of 403 \(Forbidden\)/);
       await nav(pageQ, '#/explore');
@@ -1199,13 +1215,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         const head = async (url, init) => {const r = await fetch(url, init); return {status: r.status, type: r.headers.get('content-type'), body: r.headers.get('content-type')?.includes('json') ? await r.json() : null};};
         const {csrf} = await (await fetch('/session')).json();
         return {session: await head('/session'), tools: await head('/api/tools'), shared: await head('/shared/client.js'), picture: await head('/img/events/' + show + '.svg'),
+          icon: await head('/favicon.svg'), declared: document.querySelector('link[rel=icon]')?.getAttribute('href'),
           management: await head('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'env.snapshot', arguments: {}})})};
       }, SC);
       const tools = (await q.agent.call('turnrow.account.get')).account ? got.tools.body.tools.length : 0;
       check('P4 the Host answers /session, /api/tools and /shared beside the page\'s static files, serves the pictures as SVG, and refuses a management call', got.session.status === 200 && got.tools.status === 200 && tools === 27
         && got.shared.status === 200 && /javascript/.test(got.shared.type) && got.picture.status === 200 && /image\/svg\+xml/.test(got.picture.type)
+        && got.icon.status === 200 && /image\/svg\+xml/.test(got.icon.type) && got.declared === '/favicon.svg'
         && got.management.status === 403 && got.management.body.error === 'Business operation not permitted', got);
-      return 'session ' + got.session.status + ', tools ' + got.tools.status + ' (' + tools + '), shared ' + got.shared.type + ', picture ' + got.picture.type + ', env.snapshot ' + got.management.status + ' "' + got.management.body.error + '"';
+      return 'session ' + got.session.status + ', tools ' + got.tools.status + ' (' + tools + '), shared ' + got.shared.type + ', picture ' + got.picture.type + ', icon ' + got.declared + ' ' + got.icon.status + ', env.snapshot ' + got.management.status + ' "' + got.management.body.error + '"';
     }, {shot: false});
     await step(pageQ, 'With the Host slowed down, click the Sales tab from Explore.', 'The Sales tab is highlighted at once and the page shows a loading state, never Explore\'s cards under the Sales tab; then the sales appear.', async () => {
       await nav(pageQ, '#/explore');
@@ -1221,6 +1239,74 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const sales = (await q.agent.call('turnrow.sales.list', {})).sales.length;
       check('P4 switching pages highlights the new tab at once over a loading state, with no stale content', during.tab === 'sales' && during.loading && during.old === 0 && (await pageQ.locator('[data-sale]').count()) === sales, during);
       return 'While loading: tab ' + during.tab + ', loading state ' + during.loading + ', old cards ' + during.old + '; then ' + sales + ' sales';
+    }, {shot: false});
+    // Lesson 13: a slow Host must not hang the page. Reads answered with Core's lock answer or the Host's timeout answer
+    // are retried by the page; when the retries run out, the page shows an error with Retry.
+    const LOCKED = 'App is locked; retry later. No write was committed.', TIMED_OUT = 'MCP request timed out: tools/call';
+    const failRead = async (page, tool, times, error) => {
+      const seen = {sent: 0, failed: 0};
+      await page.route('**/api/call', async r => {
+        if (r.request().postDataJSON()?.name === tool) {seen.sent++; if (seen.failed < times) {seen.failed++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error})});}}
+        return r.continue().catch(() => {});
+      });
+      return seen;
+    };
+    await step(pageQ, 'With the next sales read answered once with Core\'s lock answer, click the Sales tab from Explore.', 'The page sends the read again by itself and shows the sales; no error is shown.', async () => {
+      await nav(pageQ, '#/explore');
+      const seen = await failRead(pageQ, 'turnrow.sales.list', 1, LOCKED);
+      await tab(pageQ, 'sales');
+      await pageQ.unrouteAll({behavior: 'wait'});
+      const sales = (await q.agent.call('turnrow.sales.list', {})).sales.length;
+      check('13 a read answered once with the lock answer is retried by the page, which then shows the sales', seen.failed === 1 && seen.sent >= 2
+        && (await pageQ.locator('[data-sale]').count()) === sales && (await pageQ.locator('#main [data-action=retry]').count()) === 0, seen);
+      return 'sales.list answered 400 "' + LOCKED + '" once and was sent ' + seen.sent + ' times; ' + sales + ' sales shown, as MCP returns; status "' + (await text(pageQ, '#status')) + '"';
+    }, {shot: false});
+    let held;
+    await step(pageQ, 'With every purchases read answered with the Host\'s timeout answer, click the Purchases tab.', 'After two retries the page shows "This page could not load" with Retry in place of the list, never a blank or stuck page.', async () => {
+      held = await failRead(pageQ, 'turnrow.purchases.list', 99, TIMED_OUT);
+      await pageQ.click('.tr-nav [data-tab=purchases]');
+      await pageQ.waitForSelector('#main .tr-error [data-action=retry]');
+      const shown = await text(pageQ, '#main .tr-error');
+      const purchases = (await q.agent.call('turnrow.purchases.list', {})).purchases.length;
+      check('13 a read that keeps failing ends, after two retries, in an in-page error with Retry', held.failed === 3 && /^This page could not load/.test(shown)
+        && (await pageQ.getAttribute('.tr-nav [aria-current=page]', 'data-tab')) === 'purchases' && purchases > 0, {held, shown});
+      return 'In the page: "' + shown + '" after ' + held.failed + ' attempts; MCP purchases.list holds ' + purchases + ' purchases';
+    });
+    await step(pageQ, 'Let the Host answer again and click "Retry".', 'The purchases appear, as MCP returns them.', async () => {
+      await pageQ.unrouteAll({behavior: 'wait'});
+      await click(pageQ, '#main [data-action=retry]');
+      const purchases = (await q.agent.call('turnrow.purchases.list', {})).purchases.length;
+      check('13 Retry shows the page once the Host answers', (await pageQ.locator('[data-purchase]').count()) === purchases && (await pageQ.locator('#main .tr-error').count()) === 0);
+      return purchases + ' purchases shown, as MCP returns; status "' + (await text(pageQ, '#status')) + '"';
+    }, {shot: false});
+    await step(pageQ, 'With Purchases open and idle, have every background check answered with Core\'s lock answer for a few seconds, then let the Host answer again.', 'While the checks fail, the purchases stay shown and the status line says the check failed and will be tried again, never "Up to date."; after the next good check it says "Up to date." again.', async () => {
+      await nav(pageQ, '#/purchases');
+      const seen = await failRead(pageQ, 'turnrow.account.get', 999, LOCKED);
+      await pageQ.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'unchecked');
+      const during = {status: await text(pageQ, '#status'), shown: await pageQ.locator('[data-purchase]').count()};
+      await pageQ.unrouteAll({behavior: 'wait'});
+      await pageQ.waitForFunction(() => document.querySelector('#status')?.textContent === 'Up to date.');
+      const purchases = (await q.agent.call('turnrow.purchases.list', {})).purchases.length;
+      check('16 while background checks fail, the page keeps its records and the status line says the check failed, never "Up to date."',
+        /^Couldn't check for changes/.test(during.status) && during.shown === purchases && seen.failed >= 3, {during, seen});
+      check('16 after the next good check the status line says "Up to date." again', (await text(pageQ, '#status')) === 'Up to date.');
+      return 'While failing: status "' + during.status + '", ' + during.shown + ' purchases still shown (' + seen.failed + ' checks answered with the lock answer); then "Up to date."; MCP purchases.list: ' + purchases;
+    }, {shot: false});
+    await step(pageQ, 'Open Sable Coast with the cheapest pair chosen, type a maximum $1.00 below the total and click "Buy"; while the refusal is on the status line, have the background checks fail for a few seconds, then answer again.', 'The refusal stays on the status line: neither a failed check nor a good one replaces it before the user acts.', async () => {
+      const cheapest = (await q.agent.call('turnrow.listings.search', {show_id: SC, quantity: 2, limit: 1})).listings[0];
+      await nav(pageQ, '#/show/' + SC + '/2//' + cheapest.listing_id);
+      await pageQ.fill('input[name=max_total]', String((cheapest.for_quantity.total_cents - 100) / 100));
+      await pageQ.click('[data-action=buy]'); await refused(pageQ, 'price_above_max');
+      const refusal = await text(pageQ, '#status');
+      const seen = await failRead(pageQ, 'turnrow.account.get', 999, LOCKED);
+      await pageQ.waitForTimeout(4500);
+      const afterFail = await text(pageQ, '#status');
+      await pageQ.unrouteAll({behavior: 'wait'});
+      await pageQ.waitForTimeout(4500);
+      const afterGood = await text(pageQ, '#status');
+      check('16 an error on the status line is not replaced by a failed check or by a good one', afterFail === refusal && afterGood === refusal && seen.failed >= 3
+        && (await q.agent.call('turnrow.purchases.list', {show_id: SC})).purchases.length === 0, {refusal, afterFail, afterGood, seen});
+      return 'Status "' + afterGood + '" throughout (' + seen.failed + ' checks answered with the lock answer meanwhile); MCP purchases.list for Sable Coast: none';
     }, {shot: false});
     const pageZ = await open(q, DESKTOP, 'America/Los_Angeles');
     for (const [hash, what] of [['#/explore', 'Explore'], ['#/show/' + SC + '/2', 'Sable Coast'], ['#/sales', 'Sales'], ['#/payments', 'Payments'], ['#/notices', 'Notices']]) {
@@ -1311,10 +1397,23 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       scanned.states >= 60 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Turnrow record ID (' + scanned.ids_watched + ' seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs',
       scanned.ids_matching_pattern === scanned.ids_watched && hits(['id', 'seat-or-section-code', 'id-in-input-value']).length === 0);
+    check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs', hits(['empty-value']).length === 0, hits(['empty-value']));
+    // Lesson 15: a 400 is expected only if its body is Core's lock answer or the Host's timeout answer, the page sent
+    // the same call again, and that call then succeeded. Each such failure is listed in expected_failures with its count.
+    const BUSY_BODY = /^App is locked; retry later\. No write was committed\.$|^MCP request timed out/;
+    const handled = transients.filter(t => t.x && BUSY_BODY.test(t.x.body || '') && t.recovered);
+    for (const t of handled) {
+      t.x.expected = true; t.x.handled = 'the page sent the same call again, and it succeeded at ' + t.recovered;
+      const c = report.console.find(y => !y.expected && y.run === t.x.run && y.at === t.x.at && /status of 400/.test(y.text));
+      if (c) {c.expected = true; c.handled = t.x.handled;}
+    }
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0, unexpected);
     const failed = report.requests.filter(x => !x.expected);
-    check('No failed request or HTTP error on any route, apart from the lost response and the two refused calls provoked on purpose', failed.length === 0 && report.requests.length === 3, report.requests);
+    check('No failed request or HTTP error on any route, apart from those provoked on purpose (the lost response, two refused calls, a read answered with the lock answer once, one answered with the timeout answer three times, and background checks answered with the lock answer) and lock or timeout answers the page retried with success',
+      failed.length === 0 && ['w2-4', 's4-5', 'p4-19'].every(at => report.requests.filter(x => x.at === at).length === 1)
+      && report.requests.filter(x => x.at === 'p4-21').length === 1 && report.requests.filter(x => x.at === 'p4-22').length === 3
+      && report.requests.filter(x => x.at === 'p4-24').length >= 3 && report.requests.filter(x => x.at === 'p4-25').length >= 3, report.requests);
     // GUI standard 8.3: every failure provoked on purpose, with the message the page showed (the step's observation),
     // how the page recovers, and the business test that covers the same rule.
     const EXPECTED_FAILURES = [
@@ -1338,11 +1437,23 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       ['r1-9', 'claim_exists', 'Nothing is filed; the open claim stands.', 'T11 controls'],
       ['r1-10', 'claim_window_closed', 'Nothing is filed.', 'T11 controls'],
       ['p4-19', 'HTTP 403', 'The management call is refused; the page\'s own routes still answer.', 'none: the Web Host forwards business tools only (the verifier checks that the Agent is denied Infra operations)'],
+      ['p4-21', 'HTTP 400 lock answer', 'The page sent the read again by itself and showed the sales.', 'none: Core\'s lock, answered by the Host'],
+      ['p4-22', 'HTTP 400 timeout answer', 'Click "Retry" once the Host answers (P4 step 23).', 'none: the Host\'s 6 s timeout'],
+      ['p4-24', 'HTTP 400 lock answer (background checks)', 'The purchases stayed shown; the status line said the check failed until the next good check.', 'none: Core\'s lock, answered by the Host'],
+      ['p4-25', 'price_above_max, then HTTP 400 lock answer (background checks)', 'The refusal stayed on the status line through failed and good checks.', 'T08-T09 controls'],
       ['p4-17', 'not_found', 'An unknown address shows "Not found" with a link to Explore; a missing record shows its list and says so.', 'none: page addresses are the page\'s own (T01 covers an unknown show ID)']];
     for (const [at, code, recovery, test] of EXPECTED_FAILURES) {
       const [id, n] = at.split('-'), t = report.sequences.find(x => x.id === id)?.steps.find(y => y.n === Number(n));
       check('8.3 the provoked failure at ' + at + ' (' + code + ') is shown on the page', !!t && !!t.observed, at);
-      report.expected_failures.push({at, code, shown: t.observed, recovery, business_test: test, screenshot: t.screenshot});
+      report.expected_failures.push({at, code, count: Math.max(1, report.requests.filter(x => x.at === at).length), shown: t.observed, recovery, business_test: test, screenshot: t.screenshot});
+    }
+    // The lock and timeout answers that met the page's reads under load (not provoked), each retried with success.
+    const provoked = new Set(EXPECTED_FAILURES.map(([at]) => at));
+    for (const [kind, re] of [['lock', /^App is locked/], ['timeout', /^MCP request timed out/]]) {
+      const list = handled.filter(t => !provoked.has(t.x.at) && re.test(t.x.body));
+      if (list.length) report.expected_failures.push({at: [...new Set(list.map(t => t.x.at))].join(', '), code: 'HTTP 400 ' + kind + ' answer under load', count: list.length,
+        shown: 'Nothing: the page sent the read again by itself', recovery: 'The same call succeeded: ' + list.map(t => t.x.at + ' → ' + t.recovered).join('; '),
+        business_test: 'none: Core\'s lock or the Host\'s 6 s timeout', screenshot: null});
     }
     check('Each required workflow has an ordered core interaction (write, visible result, reload, MCP readback)', same([...new Set(report.core_interactions.map(x => x.workflow))].sort(), ['W2', 'W3', 'W4', 'W5', 'W6', 'W7']));
     report.passed = true;
