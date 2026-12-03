@@ -1,8 +1,8 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "91fb4b66f09a4d6da08f1e7f47cf4dcf4e8ec1eef9364ce54feff5bb97fb494d",
-  "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+  "package_sha256": "8cefaf6e2220d55151ae8112be58d20c8ab25d6366a788de75010f333a10ed02",
+  "package_commit": "5cd47fc7e4f35de3b874ec87baf7e3f7d97ae162",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -25,73 +25,73 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-03T04:18:27.244Z",
+  "started_at": "2026-12-03T08:49:45.200Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-1oAwp8"
+      "state_dir": "tidepool-web-bX7RjO"
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-pTRc6D"
+      "state_dir": "tidepool-web-7QeJWP"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-CIcg1S"
+      "state_dir": "tidepool-web-qIhuC0"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Ay2qjc"
+      "state_dir": "tidepool-web-LMnWyO"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-eMjAGc"
+      "state_dir": "tidepool-web-gSsAig"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-M8JA45"
+      "state_dir": "tidepool-web-S2c1To"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-dWxCqS"
+      "state_dir": "tidepool-web-DUEqD9"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-aar1l7"
+      "state_dir": "tidepool-web-4a2IoD"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-0aKvKI",
+      "state_dir": "tidepool-web-n8KiF3",
       "policy": "the dataset's scenario policy: the 16 read tools"
     },
     "browser-tidepool-routes": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-0mzntw"
+      "state_dir": "tidepool-web-RLrJVP"
     }
   },
   "checks": [
     "The access link opens a session on Home, signed in as the bound member",
-    "Home and Your Library show 45 pictures, 17 different, all loaded with alt text, and no canvas",
+    "Home and Your Library show 50 pictures, 17 different, all loaded with alt text, and no canvas",
     "W4 Your Library shows Saved tracks, every visible playlist, the saved albums and the followed shows from the Agent reads",
     "The account menu lists the family's active members from family.get, Priya first as the signed-in member",
     "W4 the playlist table lists the tracks of playlists.get in order, each with who added it",
@@ -136,12 +136,19 @@
     "S2 the page resends the same request ID before it reads again, and nothing is saved twice",
     "S2 a read the Host fails once is asked again, and the page shows Up Next",
     "S2 when every try of a read fails, the page shows that Tidepool did not answer, with Retry, and is not left busy",
+    "S2 the load-error page highlights the page asked for (Up Next), not the page before, and no Your Library row",
+    "S2 the panel and Retry stayed on screen until Retry, with no other read of the queue",
     "S2 Retry then shows Up Next as upnext.get returns it",
     "S2 when the background re-reads fail, the status line says so, never \"Up to date.\", and the page keeps what it shows",
-    "S2 once a re-read succeeds again, the status line says Tidepool is answering again",
+    "S2 once a re-read succeeds again, the status line says Tidepool is answering again, and the page still shows the same Up Next",
     "S3 an unknown episode shows a not-found message",
     "S3 an unknown playlist shows a not-found message",
     "S3 an unknown address shows the not-found state, highlights no navigation item and shows no other page",
+    "S3 from the open page, each address that names no page or no record shows not-found and leaves the page usable",
+    "S3 from the open page, those addresses raise no script error",
+    "S3 as new documents, each address that names no page or no record shows not-found and leaves the page usable",
+    "S3 as new documents, those addresses raise no script error",
+    "S3 a word in a filter or tab position shows the page with its default",
     "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
     "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
     "Example 2 the page moves to the new playlist",
@@ -225,37 +232,44 @@
     "P4 the route list covers every view the page has",
     "P4 #/home opens by its address as the home page",
     "P4 #/home reloads to the same page and state",
-    "P4 #/home: all 45 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/home: all 50 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/home shows pictures in the page itself, as its original does (27)",
     "P4 #/home: no visible control without an action",
     "P4 #/home: each of the 5 buttons clicked acts",
     "P4 #/search/harbor opens by its address as the search page",
     "P4 #/search/harbor reloads to the same page and state",
     "P4 #/search/harbor: all 36 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/search/harbor shows pictures in the page itself, as its original does (13)",
     "P4 #/search/harbor: no visible control without an action",
     "P4 #/search/harbor: each of the 6 buttons clicked acts",
     "P4 #/search/harbor/podcasts opens by its address as the search page",
     "P4 #/search/harbor/podcasts reloads to the same page and state",
     "P4 #/search/harbor/podcasts: all 74 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/search/harbor/podcasts shows pictures in the page itself, as its original does (51)",
     "P4 #/search/harbor/podcasts: no visible control without an action",
     "P4 #/search/harbor/podcasts: each of the 5 buttons clicked acts",
     "P4 #/library/playlists opens by its address as the library page",
     "P4 #/library/playlists reloads to the same page and state",
     "P4 #/library/playlists: all 32 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/library/playlists shows pictures in the page itself, as its original does (15)",
     "P4 #/library/playlists: no visible control without an action",
     "P4 #/library/playlists: each of the 5 buttons clicked acts",
     "P4 #/library/podcasts opens by its address as the library page",
     "P4 #/library/podcasts reloads to the same page and state",
     "P4 #/library/podcasts: all 10 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/library/podcasts shows pictures in the page itself, as its original does (4)",
     "P4 #/library/podcasts: no visible control without an action",
     "P4 #/library/podcasts: each of the 5 buttons clicked acts",
     "P4 #/saved opens by its address as the saved page",
     "P4 #/saved reloads to the same page and state",
     "P4 #/saved: all 38 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/saved shows pictures in the page itself, as its original does (15)",
     "P4 #/saved: no visible control without an action",
     "P4 #/saved: each of the 6 buttons clicked acts",
     "P4 #/playlist/pl-family-car opens by its address as the playlist page",
     "P4 #/playlist/pl-family-car reloads to the same page and state",
     "P4 #/playlist/pl-family-car: all 34 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/playlist/pl-family-car shows pictures in the page itself, as its original does (11)",
     "P4 #/playlist/pl-family-car: no visible control without an action",
     "P4 #/playlist/pl-family-car: each of the 6 buttons clicked acts",
     "P4 #/playlist/pl-family-car/find/harbor opens by its address as the playlist page",
@@ -276,11 +290,13 @@
     "P4 #/album/alb-marrow-2 opens by its address as the album page",
     "P4 #/album/alb-marrow-2 reloads to the same page and state",
     "P4 #/album/alb-marrow-2: all 25 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/album/alb-marrow-2 shows pictures in the page itself, as its original does (2)",
     "P4 #/album/alb-marrow-2: no visible control without an action",
     "P4 #/album/alb-marrow-2: each of the 6 buttons clicked acts",
     "P4 #/artist/art-marrow opens by its address as the artist page",
     "P4 #/artist/art-marrow reloads to the same page and state",
     "P4 #/artist/art-marrow: all 31 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/artist/art-marrow shows pictures in the page itself, as its original does (8)",
     "P4 #/artist/art-marrow: no visible control without an action",
     "P4 #/artist/art-marrow: each of the 7 buttons clicked acts",
     "P4 #/artist/art-marrow/songs opens by its address as the artist page",
@@ -291,11 +307,13 @@
     "P4 #/track/tr-saltline-01 opens by its address as the track page",
     "P4 #/track/tr-saltline-01 reloads to the same page and state",
     "P4 #/track/tr-saltline-01: all 24 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/track/tr-saltline-01 shows pictures in the page itself, as its original does (1)",
     "P4 #/track/tr-saltline-01: no visible control without an action",
     "P4 #/track/tr-saltline-01: each of the 5 buttons clicked acts",
     "P4 #/show/show-fieldnotes opens by its address as the show page",
     "P4 #/show/show-fieldnotes reloads to the same page and state",
     "P4 #/show/show-fieldnotes: all 24 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/show/show-fieldnotes shows pictures in the page itself, as its original does (1)",
     "P4 #/show/show-fieldnotes: no visible control without an action",
     "P4 #/show/show-fieldnotes: each of the 7 buttons clicked acts",
     "P4 #/show/show-fieldnotes/all opens by its address as the show page",
@@ -311,11 +329,13 @@
     "P4 #/episode/ep-fieldnotes-112 opens by its address as the episode page",
     "P4 #/episode/ep-fieldnotes-112 reloads to the same page and state",
     "P4 #/episode/ep-fieldnotes-112: all 24 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/episode/ep-fieldnotes-112 shows pictures in the page itself, as its original does (1)",
     "P4 #/episode/ep-fieldnotes-112: no visible control without an action",
     "P4 #/episode/ep-fieldnotes-112: each of the 5 buttons clicked acts",
     "P4 #/upnext opens by its address as the upnext page",
     "P4 #/upnext reloads to the same page and state",
     "P4 #/upnext: all 28 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/upnext shows pictures in the page itself, as its original does (5)",
     "P4 #/upnext: no visible control without an action",
     "P4 #/upnext: each of the 6 buttons clicked acts",
     "P4 #/downloads opens by its address as the downloads page",
@@ -330,22 +350,26 @@
     "P4 #/downloads/followed: each of the 5 buttons clicked acts",
     "P4 #/history opens by its address as the history page",
     "P4 #/history reloads to the same page and state",
-    "P4 #/history: all 23 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/history: all 73 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/history shows pictures in the page itself, as its original does (50)",
     "P4 #/history: no visible control without an action",
     "P4 #/history: each of the 6 buttons clicked acts",
     "P4 #/history/all/episode/100 opens by its address as the history page",
     "P4 #/history/all/episode/100 reloads to the same page and state",
-    "P4 #/history/all/episode/100: all 23 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/history/all/episode/100: all 123 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/history/all/episode/100 shows pictures in the page itself, as its original does (100)",
     "P4 #/history/all/episode/100: no visible control without an action",
     "P4 #/history/all/episode/100: each of the 6 buttons clicked acts",
     "P4 #/notifications opens by its address as the notifications page",
     "P4 #/notifications reloads to the same page and state",
-    "P4 #/notifications: all 29 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/notifications: all 79 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/notifications shows pictures in the page itself, as its original does (56)",
     "P4 #/notifications: no visible control without an action",
     "P4 #/notifications: each of the 6 buttons clicked acts",
     "P4 #/notifications/episodes/100 opens by its address as the notifications page",
     "P4 #/notifications/episodes/100 reloads to the same page and state",
-    "P4 #/notifications/episodes/100: all 29 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/notifications/episodes/100: all 129 pictures load, each with alt text, and nothing is drawn on a canvas",
+    "P4 #/notifications/episodes/100 shows pictures in the page itself, as its original does (106)",
     "P4 #/notifications/episodes/100: no visible control without an action",
     "P4 #/notifications/episodes/100: each of the 6 buttons clicked acts",
     "P4 #/family opens by its address as the family page",
@@ -386,6 +410,7 @@
     "Core W3 Downloads shows the episode",
     "Core W3 after a reload Downloads still shows it",
     "Core W3 downloads.list has it on the phone",
+    "Core W4 a playlist name of only spaces is refused as invalid_arguments, shown, and no playlist is made",
     "Core W4 the playlist page shows the name and one song",
     "Core W4 after a reload the playlist still has the song, and its cover is that song's album",
     "Core W4 playlists.get has the song",
@@ -457,7 +482,7 @@
           "observed": "Your Library: 12 items, the same as the MCP reads playlists.list, library.list and follows.list; account menu: Priya · signed in here — This page acts for Priya only — Sam — Signs in to their own Tidepool account — Noor — Signs in to their own Tidepool account — Kai — Signs in to their own Tidepool account",
           "screenshot": "w4-library-01.jpg",
           "url_route": "#/home",
-          "ms": 481
+          "ms": 413
         },
         {
           "n": 2,
@@ -466,7 +491,7 @@
           "observed": "Collaborative playlist \"Family car songs\": Priya — · — with Sam, Noor and Kai — · — 6 songs, 24 min 58 sec; first row added Apr 4, 2026",
           "screenshot": "w4-library-02.jpg",
           "url_route": "#/playlist/pl-family-car",
-          "ms": 2213
+          "ms": 1631
         },
         {
           "n": 3,
@@ -475,7 +500,7 @@
           "observed": "4 shows",
           "screenshot": "w4-library-03.jpg",
           "url_route": "#/library/podcasts",
-          "ms": 1022
+          "ms": 868
         }
       ]
     },
@@ -506,7 +531,7 @@
           "observed": "19 songs (5 explicit) under Songs, the first 4 under All; 19 results for “Saltline”",
           "screenshot": "w1-catalog-01.jpg",
           "url_route": "#/search/Saltline/all",
-          "ms": 6061
+          "ms": 2190
         },
         {
           "n": 2,
@@ -515,7 +540,7 @@
           "observed": "Saltline Arcade — · — 2024 — · — 8 songs, 30 min 8 sec — · — 36.2 MB — · — 3 explicit tracks",
           "screenshot": "w1-catalog-02.jpg",
           "url_route": "#/album/alb-saltline-1",
-          "ms": 1760
+          "ms": 1136
         },
         {
           "n": 3,
@@ -524,7 +549,7 @@
           "observed": "Status \"This episode has been removed from Tidepool. It can’t be queued, saved or downloaded. Nothing was changed.\"; MCP Up Next unchanged (5 episodes)",
           "screenshot": "w1-catalog-03.jpg",
           "url_route": "#/episode/ep-lanternledger-003",
-          "ms": 2384
+          "ms": 1500
         }
       ]
     },
@@ -555,7 +580,7 @@
           "observed": "Otters returning to the harbor — Field Notes — Voice match: “Sam” (a hint, not verified; recorded under Priya’s account) — Kitchen speaker — 7:43 PM – 8:25 PM PST — 0:00 → 39:00 · 1× · Autoplay, finished — Episode",
           "screenshot": "ex1-commute-01.jpg",
           "url_route": "#/history",
-          "ms": 4251
+          "ms": 2314
         },
         {
           "n": 2,
@@ -564,7 +589,7 @@
           "observed": "NOV 7, 2026 · EPISODE 112 — Starlings over the pier — Field Notes › — 11m left — · — 42 min — · — 40.3 MB — In progress — 31:10 of 42:00 · 10:50 left — From your listening, Nov 22, 2026, 8:38 AM PST. — Resume from (min:sec) — Set position",
           "screenshot": "ex1-commute-02.jpg",
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 4563
+          "ms": 3399
         },
         {
           "n": 3,
@@ -573,7 +598,7 @@
           "observed": "Status \"“The floating library” is next in Up Next.\"",
           "screenshot": "ex1-commute-03.jpg",
           "url_route": "#/show/show-harborhours",
-          "ms": 9626
+          "ms": 6668
         },
         {
           "n": 4,
@@ -582,7 +607,7 @@
           "observed": "7 episodes — · — 5 hr 27 min total time remaining at 1× — · — Clear all — ↓ Download all… — Updated Nov 24, 2026, 8:25 PM PST; Starlings over the pier — Field Notes — 10:50 left of 42 min — · done after 10:50 at 1× — Nov 7 — 10:50 left — ⋯ — ↓ — ≡ / The floating library — Harbor Hours — done after 1:02:50 at 1× — Today — 52 min — ⋯ — ↓ — ≡",
           "screenshot": "ex1-commute-04.jpg",
           "url_route": "#/upnext",
-          "ms": 5587
+          "ms": 3612
         },
         {
           "n": 5,
@@ -591,7 +616,7 @@
           "observed": "Status \"Downloading “The floating library” to Priya's phone: queued until 8:26 PM PST.\"",
           "screenshot": "ex1-commute-05.jpg",
           "url_route": "#/upnext",
-          "ms": 4583
+          "ms": 3084
         },
         {
           "n": 6,
@@ -600,7 +625,7 @@
           "observed": "10:50 left of 42 min — · done after 10:50 at 1× — ↓ Downloaded on Priya's phone / done after 1:02:50 at 1× — ↓ Downloaded on Priya's phone",
           "screenshot": "ex1-commute-06.jpg",
           "url_route": "#/upnext",
-          "ms": 2320
+          "ms": 1633
         },
         {
           "n": 7,
@@ -609,7 +634,7 @@
           "observed": "✓ Played · Nov 25, 2026, 8:00 AM PST",
           "screenshot": "ex1-commute-07.jpg",
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 2158
+          "ms": 1286
         },
         {
           "n": 8,
@@ -618,7 +643,7 @@
           "observed": "In progress — 31:10 of 42:00 · 10:50 left — Set in Tidepool Nov 25, 2026, 8:00 AM PST; it replaced played. — Resume from (min:sec) — Set position",
           "screenshot": "ex1-commute-08.jpg",
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 3562
+          "ms": 1183
         },
         {
           "n": 9,
@@ -627,7 +652,7 @@
           "observed": "Status \"That position (99:00) is past the end of this 42:00 episode. Nothing was changed.\"",
           "screenshot": "ex1-commute-09.jpg",
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 657
+          "ms": 300
         }
       ]
     },
@@ -659,7 +684,7 @@
           "observed": "Status \"Settings for Harbor Hours saved.\"; MCP follows.list Harbor Hours auto_download_count 1",
           "screenshot": "w3-follows-01.jpg",
           "url_route": "#/show/show-harborhours",
-          "ms": 10061
+          "ms": 6235
         },
         {
           "n": 2,
@@ -668,7 +693,7 @@
           "observed": "✓ Following — Latest episode — Following since Nov 25, 2026 · 11 unplayed",
           "screenshot": "w3-follows-02.jpg",
           "url_route": "#/show/show-overtimealmanac",
-          "ms": 11510
+          "ms": 6334
         },
         {
           "n": 3,
@@ -677,7 +702,7 @@
           "observed": "Dialog: \"Unfollow Overtime Almanac? — New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them. — Cancel — Unfollow\"; status \"Unfollowed Overtime Almanac. Its downloads were kept.\"; 8 Overtime Almanac downloads kept",
           "screenshot": "w3-follows-03.jpg",
           "url_route": "#/show/show-overtimealmanac",
-          "ms": 9071
+          "ms": 3398
         }
       ]
     },
@@ -704,7 +729,7 @@
           "observed": "Up Next lists 7 episodes, in the order of the MCP read upnext.get",
           "screenshot": null,
           "url_route": "#/upnext",
-          "ms": 2839
+          "ms": 1562
         },
         {
           "n": 2,
@@ -713,7 +738,7 @@
           "observed": "MCP upnext.set: committed; the page re-read by itself and shows 6 episodes",
           "screenshot": "s1-02.jpg",
           "url_route": "#/upnext",
-          "ms": 5439
+          "ms": 4098
         },
         {
           "n": 3,
@@ -722,7 +747,7 @@
           "observed": "Status \"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), so nothing was changed. The page now shows the latest; try again.\"; the page shows 7 episodes",
           "screenshot": "s1-03.jpg",
           "url_route": "#/upnext",
-          "ms": 5723
+          "ms": 1938
         },
         {
           "n": 4,
@@ -731,7 +756,7 @@
           "observed": "Status \"Moved “The town that changed its clocks” to #4.\"",
           "screenshot": "s1-04.jpg",
           "url_route": "#/upnext",
-          "ms": 5779
+          "ms": 1749
         }
       ]
     },
@@ -747,7 +772,7 @@
           "observed": "Status \"Saved “Low Ceiling Weather” to Your Library.\"; the retry carried the same request ID (2 sends, 1 ID)",
           "screenshot": "s2-01.jpg",
           "url_route": "#/album/alb-saltline-2",
-          "ms": 4062
+          "ms": 1324
         },
         {
           "n": 2,
@@ -756,7 +781,7 @@
           "observed": "Status \"The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.\"",
           "screenshot": "s2-02.jpg",
           "url_route": "#/album/alb-juno-1",
-          "ms": 8207
+          "ms": 1350
         },
         {
           "n": 3,
@@ -765,7 +790,7 @@
           "observed": "Status \"Saved “Paper Boats in March” to Your Library.\"; the replay carried the same request ID (3 sends, 1 ID); MCP library.list: one save",
           "screenshot": "s2-03.jpg",
           "url_route": "#/album/alb-juno-1",
-          "ms": 3526
+          "ms": 1966
         },
         {
           "n": 4,
@@ -774,25 +799,43 @@
           "observed": "Up Next lists 7 episodes, as the MCP read upnext.get does; the queue was read 2 times, the first answered 400; status \"Up to date.\"",
           "screenshot": "s2-04.jpg",
           "url_route": "#/upnext",
-          "ms": 3424
+          "ms": 2048
         },
         {
           "n": 5,
-          "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400; then click Retry once the Host answers again.",
-          "expected": "After three tries the page says Tidepool did not answer, with Retry, in place of a blank or stuck page. Retry shows Up Next.",
-          "observed": "After three reads answered 400: \"This page couldn’t load — Tidepool is slow to answer right now, so this couldn’t be loaded. Nothing was changed. Try again in a moment.\"; Retry showed Up Next with 7 episodes, as the MCP read upnext.get does",
+          "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400.",
+          "expected": "After three tries the page says Tidepool did not answer, with Retry, in place of a blank or stuck page.",
+          "observed": "After three reads answered 400: \"This page couldn’t load — Tidepool is slow to answer right now, so this couldn’t be loaded. Nothing was changed. Try again in a moment.\"; the navigation highlights Up Next",
           "screenshot": "s2-05.jpg",
           "url_route": "#/upnext",
-          "ms": 13233
+          "ms": 4158
         },
         {
           "n": 6,
-          "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400 for a while; nobody touches the page. Then it answers again.",
-          "expected": "While the re-reads fail, the status line says Tidepool is not answering and the page may be out of date, never \"Up to date.\"; the page keeps what it shows. Once a re-read succeeds, the status line says Tidepool is answering again.",
-          "observed": "While the re-reads failed: \"Tidepool isn’t answering right now, so this page may be out of date. It checks again every few seconds.\"; after the next good re-read: \"Tidepool is answering again. The page shows its latest.\"",
+          "action": "Once the Host answers again, click Retry.",
+          "expected": "Retry shows Up Next as upnext.get returns it.",
+          "observed": "Retry showed Up Next with 7 episodes, as the MCP read upnext.get does; status \"Up to date.\"",
           "screenshot": "s2-06.jpg",
           "url_route": "#/upnext",
-          "ms": 4924
+          "ms": 1572
+        },
+        {
+          "n": 7,
+          "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400; nobody touches the page.",
+          "expected": "While the re-reads fail, the status line says Tidepool is not answering and the page may be out of date, never \"Up to date.\"; the page keeps what it shows.",
+          "observed": "While the re-reads failed: \"Tidepool isn’t answering right now, so this page may be out of date. It checks again every few seconds.\"; Up Next still lists the same 7 episodes",
+          "screenshot": "s2-07.jpg",
+          "url_route": "#/upnext",
+          "ms": 4335
+        },
+        {
+          "n": 8,
+          "action": "The Host answers the re-reads again; nobody touches the page.",
+          "expected": "Once a re-read succeeds, the status line says Tidepool is answering again.",
+          "observed": "After the next good re-read: \"Tidepool is answering again. The page shows its latest.\"",
+          "screenshot": "s2-08.jpg",
+          "url_route": "#/upnext",
+          "ms": 1250
         }
       ]
     },
@@ -808,7 +851,7 @@
           "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
           "screenshot": "s3-01.jpg",
           "url_route": "#/episode/ep-no-such-episode",
-          "ms": 3861
+          "ms": 873
         },
         {
           "n": 2,
@@ -817,7 +860,7 @@
           "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
           "screenshot": "s3-02.jpg",
           "url_route": "#/playlist/pl-no-such-playlist",
-          "ms": 2643
+          "ms": 750
         },
         {
           "n": 3,
@@ -826,7 +869,34 @@
           "observed": "Nothing here — There is no page at this address. Check the link, or go back to Home.",
           "screenshot": "s3-03.jpg",
           "url_route": "#/nonsense",
-          "ms": 835
+          "ms": 534
+        },
+        {
+          "n": 4,
+          "action": "Type addresses that only look like pages into the open page's address bar (#/constructor, #/__proto__, #/toString, #/hasOwnProperty, #/valueOf, #/search/%, #/search/%E0%A4%A, #/playlist/pl-family-car/find/%), then links to records that do not exist (#/album/__proto__, #/episode/__proto__, #/show/constructor, #/plan/__proto__, #/member/__proto__, #/history/no-such-device).",
+          "expected": "Each address that names no page shows the not-found message with no navigation item highlighted; each missing record shows its not-found message. None leaves the page busy, raises a script error or shows a script message.",
+          "observed": "14 addresses, each a not-found page; the last: \"Nothing here — No such device on this account. Check the link, or go back to Home.\"",
+          "screenshot": "s3-04.jpg",
+          "url_route": "#/history/no-such-device",
+          "ms": 8316
+        },
+        {
+          "n": 5,
+          "action": "Open the same addresses as new documents, each typed into the address bar of a fresh tab.",
+          "expected": "Each address that names no page shows the not-found message with no navigation item highlighted; each missing record shows its not-found message. None leaves the page busy, raises a script error or shows a script message.",
+          "observed": "14 addresses, each a not-found page; the last: \"Nothing here — No such device on this account. Check the link, or go back to Home.\"",
+          "screenshot": "s3-05.jpg",
+          "url_route": "#/history/no-such-device",
+          "ms": 19220
+        },
+        {
+          "n": 6,
+          "action": "Type the same words where a page takes a filter or a tab: #/search/harbor/__proto__, #/library/constructor, #/history/all/constructor, #/notifications/constructor, #/show/show-fieldnotes/__proto__, #/artist/art-marrow/__proto__, #/downloads/__proto__.",
+          "expected": "Each page shows its default view, as for any filter it does not know; no script error.",
+          "observed": "7 addresses, each its page with the default filter or tab",
+          "screenshot": null,
+          "url_route": "#/downloads/__proto__",
+          "ms": 8855
         }
       ]
     },
@@ -860,7 +930,7 @@
           "observed": "Shared playlist; Sam shared this playlist with the family.; 6 rows",
           "screenshot": "ex2-roadtrip-01.jpg",
           "url_route": "#/playlist/pl-road-trip-ideas",
-          "ms": 2728
+          "ms": 1452
         },
         {
           "n": 2,
@@ -869,7 +939,7 @@
           "observed": "Collaborative playlist \"Road trip\": Priya — · — with Sam, Noor and Kai — · — 0 songs",
           "screenshot": "ex2-roadtrip-02.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 2642
+          "ms": 1795
         },
         {
           "n": 3,
@@ -878,7 +948,7 @@
           "observed": "Priya — · — with Sam, Noor and Kai — · — 5 songs, 19 min 24 sec",
           "screenshot": "ex2-roadtrip-03.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 21141
+          "ms": 12407
         },
         {
           "n": 4,
@@ -887,7 +957,7 @@
           "observed": "♫ — Noor added 1 track in \"Road trip\": add Rust Never Asked Permission. — Playlist edited · Nov 26, 2026, 6:20 PM PST",
           "screenshot": "ex2-roadtrip-04.jpg",
           "url_route": "#/notifications",
-          "ms": 2629
+          "ms": 1961
         },
         {
           "n": 5,
@@ -896,7 +966,7 @@
           "observed": "4 — Rust Never Asked Permission — ESaltline Arcade — Harbor Lights Out\tNoor\tJust now\t3:48\t⋯",
           "screenshot": "ex2-roadtrip-05.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 2225
+          "ms": 1825
         },
         {
           "n": 6,
@@ -905,7 +975,7 @@
           "observed": "Status \"Replaced “Rust Never Asked Permission” with its clean version at position 4.\"; row 4: 4 — Rust Never Asked Permission — Saltline Arcade — Harbor Lights Out\tPriya\tJust now\t3:48\t⋯",
           "screenshot": "ex2-roadtrip-06.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 2978
+          "ms": 2015
         },
         {
           "n": 7,
@@ -914,7 +984,7 @@
           "observed": "Status \"Removed “Grandmother's Recipe Box” from “Road trip”.\"; Priya — · — with Sam, Noor and Kai — · — 5 songs, 18 min 2 sec",
           "screenshot": "ex2-roadtrip-07.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 5657
+          "ms": 5312
         },
         {
           "n": 8,
@@ -923,7 +993,7 @@
           "observed": "Status \"Saved “Road trip”.\"",
           "screenshot": "ex2-roadtrip-08.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 5051
+          "ms": 2605
         },
         {
           "n": 9,
@@ -932,7 +1002,7 @@
           "observed": "#/playlist/pl-1: Collaborative playlist",
           "screenshot": "ex2-roadtrip-09.jpg",
           "url_route": "#/playlist/pl-1",
-          "ms": 3312
+          "ms": 2635
         }
       ]
     },
@@ -961,7 +1031,7 @@
           "observed": "4 of 6 places used, 1 open invitation · 1 place free; ✉ — Ana Raman — Invited Nov 26, 2026, 6:20 PM PST · waiting for an answer — Open",
           "screenshot": "w5-invite-01.jpg",
           "url_route": "#/family",
-          "ms": 2531
+          "ms": 2071
         },
         {
           "n": 2,
@@ -970,7 +1040,7 @@
           "observed": "Form: \"Ana Raman already has an open invitation.\"",
           "screenshot": "w5-invite-02.jpg",
           "url_route": "#/family",
-          "ms": 370
+          "ms": 362
         },
         {
           "n": 3,
@@ -979,7 +1049,7 @@
           "observed": "5 of 6 places used · 1 place free",
           "screenshot": "w5-invite-03.jpg",
           "url_route": "#/family",
-          "ms": 1510
+          "ms": 1515
         }
       ]
     },
@@ -1009,7 +1079,7 @@
           "observed": "1 filtered: 1 — Rust Never Asked Permission — ESaltline Arcade Filtered for you — Harbor Lights Out\t3:48\t⋯ / 2 — Rust Never Asked Permission — Saltline Arcade Clean version — Harbor Lights Out\t3:48\t⋯",
           "screenshot": "w1-filter-01.jpg",
           "url_route": "#/search/Rust/songs",
-          "ms": 1923
+          "ms": 2039
         },
         {
           "n": 2,
@@ -1018,7 +1088,7 @@
           "observed": "1 explicit track skipped for you — Your explicit-content filter is on, so it stays in the playlist but is skipped when you listen.; 3 — Back of the Bus, Front of the Line — EGutterglow Kids Skipped for you — Corner Store Prophets\tNoor\tJust now\t4:19\t⋯",
           "screenshot": "w1-filter-02.jpg",
           "url_route": "#/playlist/pl-family-car",
-          "ms": 4005
+          "ms": 3032
         },
         {
           "n": 3,
@@ -1027,7 +1097,7 @@
           "observed": "Kai You — Child · joined Jan 3, 2026 · 0 downloads, 0.0 MB — Explicit content: filtered (kept in shared playlists, skipped for Kai)",
           "screenshot": "w1-filter-03.jpg",
           "url_route": "#/family",
-          "ms": 1715
+          "ms": 1171
         }
       ]
     },
@@ -1056,7 +1126,7 @@
           "observed": "Status \"Only the plan manager can manage members, filters and plans.\"",
           "screenshot": "w5-forbidden-01.jpg",
           "url_route": "#/member/mem-kai",
-          "ms": 3682
+          "ms": 1170
         },
         {
           "n": 2,
@@ -1065,7 +1135,7 @@
           "observed": "Status \"Moved “Mile Marker 42” to position 2.\"; You’re a collaborator: you can add, remove and reorder tracks. Only Priya can change its details and sharing.",
           "screenshot": "w5-forbidden-02.jpg",
           "url_route": "#/playlist/pl-family-car",
-          "ms": 5484
+          "ms": 4289
         },
         {
           "n": 3,
@@ -1074,7 +1144,7 @@
           "observed": "Form: \"Only the playlist owner can change its name, visibility or collaborators.\"",
           "screenshot": "w5-forbidden-03.jpg",
           "url_route": "#/playlist/pl-family-car/settings",
-          "ms": 1257
+          "ms": 1087
         }
       ]
     },
@@ -1106,7 +1176,7 @@
           "observed": "Last online Oct 31, 2026, 8:00 PM PDT · automatic downloads on — Go online by Nov 30, 2026, 7:00 PM PST — Downloads stay playable offline for 30 days after the device was last online. — 15 episodes from Overtime Almanac and Static & Signal — 635.1 MB",
           "screenshot": "ex3-flight-01.jpg",
           "url_route": "#/downloads",
-          "ms": 1308
+          "ms": 1219
         },
         {
           "n": 2,
@@ -1115,7 +1185,7 @@
           "observed": "Status \"Downloading 5 episodes to Priya's phone: 254.2 MB reserved, 43.4 MB free.\"",
           "screenshot": "ex3-flight-02.jpg",
           "url_route": "#/upnext",
-          "ms": 5315
+          "ms": 4831
         },
         {
           "n": 3,
@@ -1124,52 +1194,61 @@
           "observed": "Status \"There isn’t room on Priya's phone: this needs 36.2 MB and 2.9 MB is free. Nothing was downloaded.\"",
           "screenshot": "ex3-flight-03.jpg",
           "url_route": "#/album/alb-marrow-2",
-          "ms": 5012
+          "ms": 3282
         },
         {
           "n": 4,
-          "action": "Open Downloads and click \"Remove 15 played episodes\"; click Cancel; then again, and Remove.",
-          "expected": "Cancel removes nothing; Remove takes the 15 episodes off the phone and frees 635.1 MB.",
-          "observed": "Dialog: \"Remove 15 played episodes? — 635.1 MB is freed on Priya's phone. Progress, Up Next and your follows are not changed. — Overtime Almanac: 8 episodes — Static & Signal: 7 episodes — Cancel — Remove\"; status \"Removed 15 played episodes: 635.1 MB freed.\"",
+          "action": "Open Downloads and click \"Remove 15 played episodes\"; click Cancel; then click it again.",
+          "expected": "Cancel removes nothing; the confirmation opens again, naming the 15 episodes and the space they free.",
+          "observed": "Dialog: \"Remove 15 played episodes? — 635.1 MB is freed on Priya's phone. Progress, Up Next and your follows are not changed. — Overtime Almanac: 8 episodes — Static & Signal: 7 episodes — Cancel — Remove\"",
           "screenshot": "ex3-flight-04.jpg",
           "url_route": "#/downloads",
-          "ms": 6005
+          "ms": 1000
         },
         {
           "n": 5,
-          "action": "Open \"The River Keeps the Score\" again and download it to the phone.",
-          "expected": "It fits now.",
-          "observed": "Status \"Downloading “The River Keeps the Score” to Priya's phone: queued until 7:01 PM PST.\"",
+          "action": "Click Remove.",
+          "expected": "Remove takes the 15 episodes off the phone and frees 635.1 MB.",
+          "observed": "Status \"Removed 15 played episodes: 635.1 MB freed.\"",
           "screenshot": "ex3-flight-05.jpg",
-          "url_route": "#/album/alb-marrow-2",
-          "ms": 3052
+          "url_route": "#/downloads",
+          "ms": 2697
         },
         {
           "n": 6,
-          "action": "Open Family plan, click \"Change plan\", then \"Choose Duo\".",
-          "expected": "The Duo preview: a downgrade at the end of the period (Dec 3) that is not possible now, because Duo allows 2 members and the family has 4; no Confirm button. The plan stays Family.",
-          "observed": "This change isn’t possible now — Duo allows 2 members. Your family has 4 members and open invitations, so 2 would have to leave first.",
+          "action": "Open \"The River Keeps the Score\" again and download it to the phone.",
+          "expected": "It fits now.",
+          "observed": "Status \"Downloading “The River Keeps the Score” to Priya's phone: queued until 7:01 PM PST.\"",
           "screenshot": "ex3-flight-06.jpg",
-          "url_route": "#/plan/duo",
-          "ms": 2830
+          "url_route": "#/album/alb-marrow-2",
+          "ms": 2170
         },
         {
           "n": 7,
-          "action": "Infra moves the clock to Nov 30, 19:30, past the phone's offline-check time (no event); click Refresh and open Downloads.",
-          "expected": "Every download on the phone reads \"Needs a check-in\" because it has been offline more than 30 days, on the page and over MCP.",
-          "observed": "Downloads need a check-in — This device has been offline since Oct 31, 2026, 8:00 PM PDT. Connect it to the internet to play its downloads again. — 22 downloads; first: Needs a check-in on Priya's phone (the device has been offline for more than 30 days)",
+          "action": "Open Family plan, click \"Change plan\", then \"Choose Duo\".",
+          "expected": "The Duo preview: a downgrade at the end of the period (Dec 3) that is not possible now, because Duo allows 2 members and the family has 4; no Confirm button. The plan stays Family.",
+          "observed": "This change isn’t possible now — Duo allows 2 members. Your family has 4 members and open invitations, so 2 would have to leave first.",
           "screenshot": "ex3-flight-07.jpg",
-          "url_route": "#/downloads",
-          "ms": 4712
+          "url_route": "#/plan/duo",
+          "ms": 2556
         },
         {
           "n": 8,
+          "action": "Infra moves the clock to Nov 30, 19:30, past the phone's offline-check time (no event); click Refresh and open Downloads.",
+          "expected": "Every download on the phone reads \"Needs a check-in\" because it has been offline more than 30 days, on the page and over MCP.",
+          "observed": "Downloads need a check-in — This device has been offline since Oct 31, 2026, 8:00 PM PDT. Connect it to the internet to play its downloads again. — 22 downloads; first: Needs a check-in on Priya's phone (the device has been offline for more than 30 days)",
+          "screenshot": "ex3-flight-08.jpg",
+          "url_route": "#/downloads",
+          "ms": 3556
+        },
+        {
+          "n": 9,
           "action": "Infra records the phone checking in at 20:00 (device.checkin); click Refresh.",
           "expected": "The downloads read Downloaded again, and the next check is due Dec 30, 8:00 PM PST.",
           "observed": "Go online by Dec 30, 2026, 8:00 PM PST — Downloads stay playable offline for 30 days after the device was last online.",
-          "screenshot": "ex3-flight-08.jpg",
+          "screenshot": "ex3-flight-09.jpg",
           "url_route": "#/downloads",
-          "ms": 1547
+          "ms": 1085
         }
       ]
     },
@@ -1198,7 +1277,7 @@
           "observed": "Status \"Explicit content for Noor: allowed.\"",
           "screenshot": "w5-plan-01.jpg",
           "url_route": "#/family",
-          "ms": 5104
+          "ms": 2594
         },
         {
           "n": 2,
@@ -1207,25 +1286,25 @@
           "observed": "4 of 6 places used · 2 places free",
           "screenshot": "w5-plan-02.jpg",
           "url_route": "#/family",
-          "ms": 3418
+          "ms": 1913
         },
         {
           "n": 3,
           "action": "Click Remove on Kai's row; the confirmation lists what ends; click Cancel. Then Remove again and confirm; then remove Noor.",
           "expected": "Cancel keeps Kai. Each removal ends what the confirmation listed (the counts family.get showed); two of six places remain used.",
-          "observed": "Dialog: \"Remove Kai from the plan? — Kai loses Tidepool Family: 0 downloads removed (0.0 MB), edit access to 1 collaborative playlist ends, 0 own shared playlists leaves the family view. Tracks they added to playlists stay. — Cancel — Remove Kai\"; 2 of 6 places used · 4 places free",
+          "observed": "Dialog: \"Remove Kai from the plan? — Kai loses Tidepool Family: 0 downloads removed (0.0 MB), edit access to 1 collaborative playlist ends. Tracks they added to playlists stay. — Cancel — Remove Kai\"; 2 of 6 places used · 4 places free",
           "screenshot": "w5-plan-03.jpg",
           "url_route": "#/family",
-          "ms": 4347
+          "ms": 2133
         },
         {
           "n": 4,
           "action": "Click \"Change plan\".",
           "expected": "The plan cards: Individual, Duo and Family, each with its price, what it includes and a button; Family is marked as your plan.",
-          "observed": "individual, duo, family",
+          "observed": "Plan cards: Individual, Duo and Family (Your plan: Family)",
           "screenshot": "w5-plan-04.jpg",
           "url_route": "#/plan",
-          "ms": 1259
+          "ms": 1193
         },
         {
           "n": 5,
@@ -1234,7 +1313,7 @@
           "observed": "Preview: From — Tidepool Family — To — Tidepool Duo · up to 2 accounts — Starts — When this billing period ends: Dec 3, 2026, 12:00 AM PST — Members — 2 members and open invitations counted — This period — You keep Family until then; no credit is given for the rest of the period — Your next bill · Dec 3, 2026 — Tidepool Duo, Dec 3, 2026 – Jan 3, 2027\t$14.99 — Total\t$14.99 — then: Your plan changes to Duo on Dec 3, 2026 — Until then you keep Family. Invitations count against the smaller plan’s 2 places. — Keep Family",
           "screenshot": "w5-plan-05.jpg",
           "url_route": "#/family",
-          "ms": 8840
+          "ms": 5457
         },
         {
           "n": 6,
@@ -1243,7 +1322,7 @@
           "observed": "Status \"The change to Duo is cancelled. You keep Family.\"; Next bill $17.99 on Dec 3, 2026",
           "screenshot": "w5-plan-06.jpg",
           "url_route": "#/family",
-          "ms": 1435
+          "ms": 898
         },
         {
           "n": 7,
@@ -1252,7 +1331,7 @@
           "observed": "Your plan — Tidepool Duo — $14.99 / month · Raman-Ellis family · managed by Priya (you) — Billing period Dec 3, 2026 – Jan 3, 2027 · current bill $14.99 (pending) — Next bill $14.99 on Jan 3, 2027 — ◇ — Change plan",
           "screenshot": "w5-plan-07.jpg",
           "url_route": "#/family",
-          "ms": 5865
+          "ms": 3219
         },
         {
           "n": 8,
@@ -1261,7 +1340,7 @@
           "observed": "From — Tidepool Duo — To — Tidepool Family · up to 6 accounts — Starts — Right away: Dec 3, 2026, 9:00 AM PST — Members — 2 members and open invitations counted — Prorated charge — $2.96 for the rest of this period, added to your next bill — Your next bill · Jan 3, 2027 — Tidepool Family, Jan 3, 2027 – Feb 3, 2027\t$17.99 — Upgrade to Family for the rest of this period\t$2.96 — Total\t$20.95",
           "screenshot": "w5-plan-08.jpg",
           "url_route": "#/plan/family",
-          "ms": 2080
+          "ms": 1639
         },
         {
           "n": 9,
@@ -1270,7 +1349,7 @@
           "observed": "Status \"You’re on Tidepool Family now. $2.96 is added to your next bill ($20.95).\"",
           "screenshot": "w5-plan-09.jpg",
           "url_route": "#/family",
-          "ms": 1639
+          "ms": 979
         },
         {
           "n": 10,
@@ -1279,7 +1358,7 @@
           "observed": "Payment due: $14.99, declined Dec 3, 2026, 9:00 AM PST — Downloads keep working until Dec 10, 2026, 9:00 AM PST. Plan upgrades are paused until the payment goes through.",
           "screenshot": "w5-plan-10.jpg",
           "url_route": "#/family",
-          "ms": 1392
+          "ms": 998
         }
       ]
     },
@@ -1313,7 +1392,7 @@
           "observed": "Status \"Removed “Big Rooms” from Saved tracks.\"",
           "screenshot": "w-more-01.jpg",
           "url_route": "#/saved",
-          "ms": 5797
+          "ms": 4631
         },
         {
           "n": 2,
@@ -1322,7 +1401,7 @@
           "observed": "Not started; Set in Tidepool Nov 24, 2026, 7:00 PM PST; it replaced played.",
           "screenshot": "w-more-02.jpg",
           "url_route": "#/episode/ep-kettletheory-053",
-          "ms": 4745
+          "ms": 3523
         },
         {
           "n": 3,
@@ -1331,7 +1410,7 @@
           "observed": "Dialog: \"Remove download? — “Bike Bell” (6.2 MB) leaves Priya's phone. Your progress, Up Next and library are not changed. — Cancel — Remove\"; status \"Removed “Bike Bell” from Priya's phone: 6.2 MB freed, 303.8 MB free now.\"",
           "screenshot": "w-more-03.jpg",
           "url_route": "#/downloads",
-          "ms": 2413
+          "ms": 1748
         },
         {
           "n": 4,
@@ -1340,7 +1419,7 @@
           "observed": "Status \"Added “Breakwater” to “Focus”.\"",
           "screenshot": "w-more-04.jpg",
           "url_route": "#/playlist/pl-priya-focus/find/Harbor",
-          "ms": 6283
+          "ms": 4517
         },
         {
           "n": 5,
@@ -1349,7 +1428,7 @@
           "observed": "Status \"Moved “The last telegram” to #2.\"",
           "screenshot": "w-more-05.jpg",
           "url_route": "#/upnext",
-          "ms": 7211
+          "ms": 5128
         },
         {
           "n": 6,
@@ -1358,7 +1437,7 @@
           "observed": "Status \"The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.\"",
           "screenshot": "w-more-06.jpg",
           "url_route": "#/upnext",
-          "ms": 1148
+          "ms": 1015
         },
         {
           "n": 7,
@@ -1367,16 +1446,25 @@
           "observed": "Status \"Downloading 3 episodes to Priya's phone: 129.6 MB reserved, 49.5 MB free.\"; the lost request was resent with its own request ID, then three new requests",
           "screenshot": "w-more-07.jpg",
           "url_route": "#/upnext",
-          "ms": 6150
+          "ms": 4301
         },
         {
           "n": 8,
-          "action": "Click \"Clear Up Next\", Cancel; again, and Clear.",
-          "expected": "Cancel keeps the queue; Clear empties it and the page says so.",
-          "observed": "Status \"Up Next cleared.\"",
+          "action": "Click \"Clear all\" above Up Next, then Cancel; then click it again.",
+          "expected": "Cancel keeps the queue; the confirmation opens again, saying how many episodes leave the queue.",
+          "observed": "Dialog: \"Clear Up Next? — All 5 episodes leave the queue. Progress and downloads stay. — Cancel — Clear\"",
           "screenshot": "w-more-08.jpg",
           "url_route": "#/upnext",
-          "ms": 1578
+          "ms": 249
+        },
+        {
+          "n": 9,
+          "action": "Click Clear.",
+          "expected": "Clear empties Up Next and the page says so.",
+          "observed": "Status \"Up Next cleared.\"",
+          "screenshot": "w-more-09.jpg",
+          "url_route": "#/upnext",
+          "ms": 1064
         }
       ]
     },
@@ -1405,7 +1493,7 @@
           "observed": "Nothing in progress / No playlists yet / Nothing played yet / No new episodes",
           "screenshot": "s4-01.jpg",
           "url_route": "#/home",
-          "ms": 352
+          "ms": 293
         },
         {
           "n": 2,
@@ -1414,7 +1502,7 @@
           "observed": "0 — ≡ — Nothing in Up Next — Queue episodes to play next with Play Next or Play Last in the ⋯ menu on an episode row.",
           "screenshot": "s4-02.jpg",
           "url_route": "#/upnext",
-          "ms": 1166
+          "ms": 861
         },
         {
           "n": 3,
@@ -1423,7 +1511,7 @@
           "observed": "No downloads yet — Download episodes, albums and songs to listen without a connection.",
           "screenshot": "s4-03.jpg",
           "url_route": "#/downloads",
-          "ms": 1132
+          "ms": 868
         },
         {
           "n": 4,
@@ -1432,7 +1520,7 @@
           "observed": "No listening yet — Episodes and songs you play on any of your devices appear here.",
           "screenshot": "s4-04.jpg",
           "url_route": "#/history",
-          "ms": 1120
+          "ms": 1197
         },
         {
           "n": 5,
@@ -1441,7 +1529,7 @@
           "observed": "You don’t follow any podcasts yet — Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow. — Search for podcasts",
           "screenshot": "s4-05.jpg",
           "url_route": "#/library/podcasts",
-          "ms": 699
+          "ms": 535
         }
       ]
     },
@@ -1457,7 +1545,7 @@
           "observed": "View only — This page can read Tidepool but can’t change your library, playlists, Up Next, downloads or family plan. (16 read tools; menu: go-album, go-track)",
           "screenshot": "s5-01.jpg",
           "url_route": "#/playlist/pl-family-car",
-          "ms": 2232
+          "ms": 1421
         },
         {
           "n": 2,
@@ -1466,7 +1554,7 @@
           "observed": "#/show/show-harborhours: 0; #/upnext: 0; #/family: 0",
           "screenshot": "s5-02.jpg",
           "url_route": "#/family",
-          "ms": 9704
+          "ms": 6638
         },
         {
           "n": 3,
@@ -1475,7 +1563,7 @@
           "observed": "HTTP 403 \"Business operation not permitted\"; MCP library.list unchanged",
           "screenshot": null,
           "url_route": "#/family",
-          "ms": 188
+          "ms": 177
         }
       ]
     },
@@ -1488,262 +1576,262 @@
           "n": 1,
           "action": "Open Home by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Home: 45 pictures (17 different), 5 buttons clicked, all acted; the reload showed the same 1504 characters of text",
+          "observed": "Home: 27 pictures in the page (14 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 1494 characters of text",
           "screenshot": null,
           "url_route": "#/home",
-          "ms": 23165
+          "ms": 20406
         },
         {
           "n": 2,
           "action": "Open Search, All by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Search, All: 36 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 758 characters of text",
+          "observed": "Search, All: 13 pictures in the page (2 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 758 characters of text",
           "screenshot": null,
           "url_route": "#/search/harbor",
-          "ms": 10220
+          "ms": 10253
         },
         {
           "n": 3,
           "action": "Open Search, Podcasts & Shows by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Search, Podcasts & Shows: 74 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 3220 characters of text",
+          "observed": "Search, Podcasts & Shows: 51 pictures in the page (2 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 3220 characters of text",
           "screenshot": null,
           "url_route": "#/search/harbor/podcasts",
-          "ms": 10666
+          "ms": 13320
         },
         {
           "n": 4,
           "action": "Open Your Library, Playlists by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Your Library, Playlists: 32 pictures (11 different), 5 buttons clicked, all acted; the reload showed the same 256 characters of text",
+          "observed": "Your Library, Playlists: 15 pictures in the page (10 different) and 17 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 256 characters of text",
           "screenshot": null,
           "url_route": "#/library/playlists",
-          "ms": 10782
+          "ms": 7444
         },
         {
           "n": 5,
           "action": "Open Your Library, Podcasts by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Your Library, Podcasts: 10 pictures (5 different), 5 buttons clicked, all acted; the reload showed the same 138 characters of text",
+          "observed": "Your Library, Podcasts: 4 pictures in the page (4 different) and 6 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 138 characters of text",
           "screenshot": null,
           "url_route": "#/library/podcasts",
-          "ms": 8254
+          "ms": 7750
         },
         {
           "n": 6,
           "action": "Open Saved tracks by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Saved tracks: 38 pictures (19 different), 6 buttons clicked, all acted; the reload showed the same 1220 characters of text",
+          "observed": "Saved tracks: 15 pictures in the page (9 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 1220 characters of text",
           "screenshot": null,
           "url_route": "#/saved",
-          "ms": 26859
+          "ms": 19437
         },
         {
           "n": 7,
           "action": "Open a collaborative playlist by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a collaborative playlist: 34 pictures (17 different), 6 buttons clicked, all acted; the reload showed the same 787 characters of text",
+          "observed": "a collaborative playlist: 11 pictures in the page (6 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 787 characters of text",
           "screenshot": null,
           "url_route": "#/playlist/pl-family-car",
-          "ms": 16342
+          "ms": 14496
         },
         {
           "n": 8,
           "action": "Open a playlist's song search by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a playlist's song search: 34 pictures (17 different), 6 buttons clicked, all acted; the reload showed the same 1568 characters of text",
+          "observed": "a playlist's song search: 11 pictures in the page (6 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 1568 characters of text",
           "screenshot": null,
           "url_route": "#/playlist/pl-family-car/find/harbor",
-          "ms": 21369
+          "ms": 14335
         },
         {
           "n": 9,
           "action": "Open a playlist's details and sharing by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a playlist's details and sharing: 23 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 384 characters of text",
+          "observed": "a playlist's details and sharing: 0 pictures in the page (0 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 384 characters of text",
           "screenshot": null,
           "url_route": "#/playlist/pl-priya-focus/settings",
-          "ms": 11218
+          "ms": 11289
         },
         {
           "n": 10,
           "action": "Open Create playlist by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Create playlist: 23 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 382 characters of text",
+          "observed": "Create playlist: 0 pictures in the page (0 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 382 characters of text",
           "screenshot": null,
           "url_route": "#/playlist-new",
-          "ms": 11492
+          "ms": 7209
         },
         {
           "n": 11,
           "action": "Open an album by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "an album: 25 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 484 characters of text",
+          "observed": "an album: 2 pictures in the page (2 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 484 characters of text",
           "screenshot": null,
           "url_route": "#/album/alb-marrow-2",
-          "ms": 18231
+          "ms": 12432
         },
         {
           "n": 12,
           "action": "Open an artist by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "an artist: 31 pictures (17 different), 7 buttons clicked, all acted; the reload showed the same 577 characters of text",
+          "observed": "an artist: 8 pictures in the page (3 different) and 23 in the sidebar, 7 buttons clicked, all acted; the reload showed the same 577 characters of text",
           "screenshot": null,
           "url_route": "#/artist/art-marrow",
-          "ms": 19363
+          "ms": 15230
         },
         {
           "n": 13,
           "action": "Open an artist's songs, all shown by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "an artist's songs, all shown: 40 pictures (17 different), 6 buttons clicked, all acted; the reload showed the same 1149 characters of text",
+          "observed": "an artist's songs, all shown: 17 pictures in the page (3 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 1149 characters of text",
           "screenshot": null,
           "url_route": "#/artist/art-marrow/songs",
-          "ms": 18483
+          "ms": 12575
         },
         {
           "n": 14,
           "action": "Open a song by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a song: 24 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 113 characters of text",
+          "observed": "a song: 1 pictures in the page (1 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 113 characters of text",
           "screenshot": null,
           "url_route": "#/track/tr-saltline-01",
-          "ms": 20024
+          "ms": 12583
         },
         {
           "n": 15,
           "action": "Open a followed show by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a followed show: 24 pictures (16 different), 7 buttons clicked, all acted; the reload showed the same 5286 characters of text",
+          "observed": "a followed show: 1 pictures in the page (1 different) and 23 in the sidebar, 7 buttons clicked, all acted; the reload showed the same 5286 characters of text",
           "screenshot": null,
           "url_route": "#/show/show-fieldnotes",
-          "ms": 60535
+          "ms": 48320
         },
         {
           "n": 16,
           "action": "Open a show's full episode list by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a show's full episode list: 24 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 10537 characters of text",
+          "observed": "a show's full episode list: 1 pictures in the page (1 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 10537 characters of text",
           "screenshot": null,
           "url_route": "#/show/show-fieldnotes/all",
-          "ms": 54025
+          "ms": 31089
         },
         {
           "n": 17,
           "action": "Open a show not followed by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a show not followed: 24 pictures (17 different), 7 buttons clicked, all acted; the reload showed the same 4859 characters of text",
+          "observed": "a show not followed: 1 pictures in the page (1 different) and 23 in the sidebar, 7 buttons clicked, all acted; the reload showed the same 4859 characters of text",
           "screenshot": null,
           "url_route": "#/show/show-overtimealmanac",
-          "ms": 59768
+          "ms": 38351
         },
         {
           "n": 18,
           "action": "Open an episode in progress by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "an episode in progress: 24 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 502 characters of text",
+          "observed": "an episode in progress: 1 pictures in the page (1 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 502 characters of text",
           "screenshot": null,
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 20625
+          "ms": 12185
         },
         {
           "n": 19,
           "action": "Open Up Next by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Up Next: 28 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 553 characters of text",
+          "observed": "Up Next: 5 pictures in the page (2 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 553 characters of text",
           "screenshot": null,
           "url_route": "#/upnext",
-          "ms": 37385
+          "ms": 14023
         },
         {
           "n": 20,
           "action": "Open Downloads by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Downloads: 23 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 4862 characters of text",
+          "observed": "Downloads: 0 pictures in the page (0 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 4862 characters of text",
           "screenshot": null,
           "url_route": "#/downloads",
-          "ms": 20187
+          "ms": 9787
         },
         {
           "n": 21,
           "action": "Open Downloads, clean-up including followed shows by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Downloads, clean-up including followed shows: 23 pictures (16 different), 5 buttons clicked, all acted; the reload showed the same 4862 characters of text",
+          "observed": "Downloads, clean-up including followed shows: 0 pictures in the page (0 different) and 23 in the sidebar, 5 buttons clicked, all acted; the reload showed the same 4862 characters of text",
           "screenshot": null,
           "url_route": "#/downloads/followed",
-          "ms": 17933
+          "ms": 9185
         },
         {
           "n": 22,
           "action": "Open History by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "History: 23 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 7001 characters of text",
+          "observed": "History: 50 pictures in the page (9 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 7001 characters of text",
           "screenshot": null,
           "url_route": "#/history",
-          "ms": 21593
+          "ms": 11564
         },
         {
           "n": 23,
           "action": "Open History, episodes, 100 shown by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "History, episodes, 100 shown: 23 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 14969 characters of text",
+          "observed": "History, episodes, 100 shown: 100 pictures in the page (6 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 14969 characters of text",
           "screenshot": null,
           "url_route": "#/history/all/episode/100",
-          "ms": 17593
+          "ms": 13864
         },
         {
           "n": 24,
           "action": "Open Notifications by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Notifications: 29 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 5766 characters of text",
+          "observed": "Notifications: 56 pictures in the page (6 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 5666 characters of text",
           "screenshot": null,
           "url_route": "#/notifications",
-          "ms": 20109
+          "ms": 19283
         },
         {
           "n": 25,
           "action": "Open Notifications, new episodes, 100 shown by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Notifications, new episodes, 100 shown: 29 pictures (16 different), 6 buttons clicked, all acted; the reload showed the same 11392 characters of text",
+          "observed": "Notifications, new episodes, 100 shown: 106 pictures in the page (6 different) and 23 in the sidebar, 6 buttons clicked, all acted; the reload showed the same 11192 characters of text",
           "screenshot": null,
           "url_route": "#/notifications/episodes/100",
-          "ms": 26856
+          "ms": 22398
         },
         {
           "n": 26,
           "action": "Open Family plan by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Family plan: 27 pictures (19 different), 2 buttons clicked, all acted; the reload showed the same 1550 characters of text",
+          "observed": "Family plan: 4 pictures in the page (4 different) and 23 in the sidebar, 2 buttons clicked, all acted; the reload showed the same 1550 characters of text",
           "screenshot": null,
           "url_route": "#/family",
-          "ms": 5474
+          "ms": 6198
         },
         {
           "n": 27,
           "action": "Open a member's settings by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a member's settings: 24 pictures (17 different), 2 buttons clicked, all acted; the reload showed the same 377 characters of text",
+          "observed": "a member's settings: 1 pictures in the page (1 different) and 23 in the sidebar, 2 buttons clicked, all acted; the reload showed the same 330 characters of text",
           "screenshot": null,
           "url_route": "#/member/mem-kai",
-          "ms": 6874
+          "ms": 3680
         },
         {
           "n": 28,
           "action": "Open Change plan by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "Change plan: 23 pictures (16 different), 2 buttons clicked, all acted; the reload showed the same 815 characters of text",
+          "observed": "Change plan: 0 pictures in the page (0 different) and 23 in the sidebar, 2 buttons clicked, all acted; the reload showed the same 815 characters of text",
           "screenshot": null,
           "url_route": "#/plan",
-          "ms": 6115
+          "ms": 4649
         },
         {
           "n": 29,
           "action": "Open a plan change preview by its address, reload it, and click each control that is not a write.",
           "expected": "The same page and state after the direct visit and the reload; every picture loads; every control acts.",
-          "observed": "a plan change preview: 23 pictures (16 different), 2 buttons clicked, all acted; the reload showed the same 530 characters of text",
+          "observed": "a plan change preview: 0 pictures in the page (0 different) and 23 in the sidebar, 2 buttons clicked, all acted; the reload showed the same 530 characters of text",
           "screenshot": null,
           "url_route": "#/plan/individual",
-          "ms": 4488
+          "ms": 3880
         },
         {
           "n": 30,
@@ -1752,7 +1840,7 @@
           "observed": "391 sessions listed of 391 (history.list total), all different",
           "screenshot": null,
           "url_route": "#/history/all/all/400",
-          "ms": 2076
+          "ms": 1943
         },
         {
           "n": 31,
@@ -1761,7 +1849,7 @@
           "observed": "28 steps back and 28 forward, each to the same page; 151 sweep clicks, Tidepool's version unchanged",
           "screenshot": null,
           "url_route": "#/plan/individual",
-          "ms": 157871
+          "ms": 137274
         },
         {
           "n": 32,
@@ -1770,7 +1858,7 @@
           "observed": "11 pages identical in Asia/Kolkata and Pacific/Auckland",
           "screenshot": null,
           "url_route": "#/plan/individual",
-          "ms": 42398
+          "ms": 44912
         }
       ]
     },
@@ -1786,7 +1874,7 @@
           "observed": "Saved; after the reload: ♥ Saved; library.list has it",
           "screenshot": "p4-core-01.jpg",
           "url_route": "#/album/alb-kestrel-1",
-          "ms": 10103
+          "ms": 8952
         },
         {
           "n": 2,
@@ -1795,16 +1883,16 @@
           "observed": "Resume from 12:34 after the reload; progress.get position_s 754",
           "screenshot": "p4-core-02.jpg",
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 20819
+          "ms": 11847
         },
         {
           "n": 3,
           "action": "W3 follows and Up Next: follow \"Overtime Almanac\", then Play Next its latest episode from the row menu; reload Up Next.",
           "expected": "Following, the show in Your Library, and the episode first in Up Next, also after the reload; follows.list and upnext.get agree.",
-          "observed": "Following; Up Next first: Season review — Overtime Almanac — done after 47:40 at 1× — Oct 25 — 48 min — ⋯ — ↓ — ≡",
+          "observed": "The show page reads Following; Up Next starts with “Season review” from Overtime Almanac (Oct 25, 48 min); follows.list and upnext.get agree",
           "screenshot": "p4-core-03.jpg",
           "url_route": "#/upnext",
-          "ms": 31858
+          "ms": 31792
         },
         {
           "n": 4,
@@ -1813,16 +1901,16 @@
           "observed": "Downloads lists \"Season review\" on Priya's phone; downloads.list agrees",
           "screenshot": "p4-core-04.jpg",
           "url_route": "#/downloads",
-          "ms": 8517
+          "ms": 9452
         },
         {
           "n": 5,
           "action": "W4 playlists: create \"Kitchen dance party\", search its songs for \"Breakwater\" and add the first; reload.",
           "expected": "The new playlist with the song in its table, also after the reload; playlists.get agrees.",
-          "observed": "1 — Breakwater — Saltline Arcade — Harbor Lights Out\tJust now\t3:07\t⋯; playlists.get agrees",
+          "observed": "“Kitchen dance party” lists 1 song: “Breakwater” by Saltline Arcade, added just now; playlists.get agrees",
           "screenshot": "p4-core-05.jpg",
           "url_route": "#/playlist/pl-19/find/Breakwater",
-          "ms": 13927
+          "ms": 13208
         },
         {
           "n": 6,
@@ -1831,7 +1919,7 @@
           "observed": "Filter on for Noor after the reload; family.get agrees",
           "screenshot": "p4-core-06.jpg",
           "url_route": "#/family",
-          "ms": 11040
+          "ms": 8358
         },
         {
           "n": 7,
@@ -1840,7 +1928,7 @@
           "observed": "Removed; after the reload: ♡ Save to Your Library",
           "screenshot": "p4-core-07.jpg",
           "url_route": "#/album/alb-kestrel-1",
-          "ms": 11819
+          "ms": 11033
         },
         {
           "n": 8,
@@ -1849,7 +1937,7 @@
           "observed": "Saved and downloaded; ♥ Saved",
           "screenshot": "p4-core-08.jpg",
           "url_route": "#/track/tr-kestrel-03",
-          "ms": 11477
+          "ms": 14295
         },
         {
           "n": 9,
@@ -1858,7 +1946,7 @@
           "observed": "Removed from Up Next; 5 episodes left",
           "screenshot": "p4-core-09.jpg",
           "url_route": "#/upnext",
-          "ms": 12099
+          "ms": 16369
         },
         {
           "n": 10,
@@ -1867,7 +1955,7 @@
           "observed": "10 relative dates; #/playlist/pl-road-trip-ideas: 3 days ago, 3 days ago, 3 days ago | #/saved: Just now, Mar 31, 2026, Mar 21, 2026 | #/show/show-fieldnotes: 3D ago, Nov 14, 2026, Nov 7, 2026 | #/upnext: Sep 4, Oct 2, Nov 6 | #/notifications/episodes: Today, 3D ago, Nov 14",
           "screenshot": "p4-core-10.jpg",
           "url_route": "#/notifications/episodes",
-          "ms": 28239
+          "ms": 46408
         },
         {
           "n": 11,
@@ -1876,7 +1964,7 @@
           "observed": "as_of 2026-11-24T19:00:00-08:00 -> 2026-11-27T19:00:00-08:00; first dates 3D ago, Nov 14, 2026, Nov 7, 2026 -> 6D ago, Nov 14, 2026, Nov 7, 2026",
           "screenshot": "p4-core-11.jpg",
           "url_route": "#/show/show-fieldnotes",
-          "ms": 17103
+          "ms": 24900
         }
       ]
     },
@@ -1892,7 +1980,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-01.jpg",
           "url_route": "#/playlist/pl-family-car",
-          "ms": 1996
+          "ms": 3258
         },
         {
           "n": 2,
@@ -1901,7 +1989,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-02.jpg",
           "url_route": "#/search/Saltline",
-          "ms": 864
+          "ms": 4943
         },
         {
           "n": 3,
@@ -1910,7 +1998,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-03.jpg",
           "url_route": "#/show/show-harborhours",
-          "ms": 4802
+          "ms": 7089
         },
         {
           "n": 4,
@@ -1919,7 +2007,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-04.jpg",
           "url_route": "#/episode/ep-fieldnotes-112",
-          "ms": 1683
+          "ms": 1980
         },
         {
           "n": 5,
@@ -1928,7 +2016,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-05.jpg",
           "url_route": "#/upnext",
-          "ms": 2123
+          "ms": 3713
         },
         {
           "n": 6,
@@ -1937,7 +2025,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-06.jpg",
           "url_route": "#/downloads",
-          "ms": 1108
+          "ms": 2404
         },
         {
           "n": 7,
@@ -1946,7 +2034,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-07.jpg",
           "url_route": "#/history",
-          "ms": 1183
+          "ms": 1313
         },
         {
           "n": 8,
@@ -1955,7 +2043,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-08.jpg",
           "url_route": "#/family",
-          "ms": 1307
+          "ms": 1284
         },
         {
           "n": 9,
@@ -1964,7 +2052,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-09.jpg",
           "url_route": "#/plan/duo",
-          "ms": 952
+          "ms": 883
         },
         {
           "n": 10,
@@ -1973,7 +2061,7 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-10.jpg",
           "url_route": "#/library",
-          "ms": 877
+          "ms": 922
         }
       ]
     }
@@ -2110,6 +2198,36 @@
       "expected": true
     },
     {
+      "run": "browser-tidepool-commute",
+      "text": "net::ERR_ABORTED POST /api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "text": "net::ERR_ABORTED POST /api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "text": "net::ERR_ABORTED POST /api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "text": "net::ERR_ABORTED POST /api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "text": "net::ERR_ABORTED POST /api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "text": "net::ERR_ABORTED POST /api/call",
+      "expected": true
+    },
+    {
       "run": "browser-tidepool-more",
       "text": "net::ERR_CONNECTION_RESET POST /api/call",
       "expected": true
@@ -2136,47 +2254,7 @@
     },
     {
       "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
       "text": "net::ERR_ABORTED GET /img/ui/saved.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED GET /img/shows/show-lanternledger.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED GET /img/shows/show-kettletheory.svg",
       "expected": true
     },
     {
@@ -2186,7 +2264,7 @@
     },
     {
       "run": "browser-tidepool-routes",
-      "text": "net::ERR_ABORTED POST /api/call",
+      "text": "net::ERR_ABORTED GET /img/shows/show-lanternledger.svg",
       "expected": true
     },
     {
@@ -2205,18 +2283,18 @@
       "after": [
         {
           "status": 200,
-          "ms": 606
+          "ms": 504
         },
         {
           "status": 400,
-          "ms": 10456
+          "ms": 3918
         },
         {
           "status": 400,
-          "ms": 10860
+          "ms": 4320
         }
       ],
-      "at_s": 125,
+      "at_s": 66.3,
       "retried": true,
       "recovered": true
     },
@@ -2237,10 +2315,10 @@
         },
         {
           "status": 200,
-          "ms": 2684
+          "ms": 2283
         }
       ],
-      "at_s": 135.4,
+      "at_s": 70.2,
       "retried": true,
       "recovered": true
     },
@@ -2257,14 +2335,14 @@
         },
         {
           "status": 200,
-          "ms": 2281
+          "ms": 1880
         },
         {
           "status": 200,
-          "ms": 14755
+          "ms": 9424
         }
       ],
-      "at_s": 135.8,
+      "at_s": 70.6,
       "retried": true,
       "recovered": true
     },
@@ -2277,86 +2355,90 @@
       "after": [
         {
           "status": 200,
-          "ms": 1078
+          "ms": 678
         },
         {
           "status": 200,
-          "ms": 13552
+          "ms": 8222
+        },
+        {
+          "status": 200,
+          "ms": 15050
         }
       ],
-      "at_s": 137,
+      "at_s": 71.8,
       "retried": true,
       "recovered": true
     },
     {
       "run": "browser-tidepool-commute",
-      "step": "s2-6",
+      "step": "s2-7",
       "tool": "tidepool.family.get",
       "status": 400,
       "answer": "{\"error\":\"MCP request timed out: tools/list\"}",
       "after": [
         {
           "status": 400,
-          "ms": 437
+          "ms": 402
         },
         {
           "status": 400,
-          "ms": 1629
+          "ms": 1605
         },
         {
           "status": 200,
-          "ms": 3197
+          "ms": 3106
         }
       ],
-      "at_s": 142.5,
+      "at_s": 75.9,
       "retried": true,
       "recovered": true
     },
     {
       "run": "browser-tidepool-commute",
-      "step": "s2-6",
+      "step": "s2-7",
       "tool": "tidepool.family.get",
       "status": 400,
       "answer": "{\"error\":\"MCP request timed out: tools/list\"}",
       "after": [
         {
           "status": 400,
-          "ms": 1192
+          "ms": 1203
         },
         {
           "status": 200,
-          "ms": 2760
+          "ms": 2704
         },
         {
           "status": 200,
-          "ms": 3124
+          "ms": 2926
         }
       ],
-      "at_s": 142.9,
+      "at_s": 76.3,
       "retried": true,
       "recovered": true
     },
     {
       "run": "browser-tidepool-commute",
-      "step": "s2-6",
+      "step": "s2-7",
       "tool": "tidepool.family.get",
       "status": 400,
       "answer": "{\"error\":\"MCP request timed out: tools/list\"}",
       "after": [
         {
           "status": 200,
-          "ms": 1568
+          "ms": 1501
         },
         {
           "status": 200,
-          "ms": 1932
+          "ms": 1723
         },
         {
           "status": 200,
-          "ms": 7101
+          "ms": 2688
         }
       ],
-      "at_s": 144.1,
+      "at_s": 77.5,
       "retried": true,
       "recovered": true
     },
@@ -2367,7 +2449,7 @@
       "status": 403,
       "answer": "{\"error\":\"Business operation not permitted\"}",
       "after": [],
-      "at_s": 388,
+      "at_s": 277.5,
       "retried": false,
       "recovered": false
     }
@@ -2394,7 +2476,7 @@
         "browser-tidepool-commute: net::ERR_CONNECTION_RESET POST /api/call"
       ],
       "shown": "The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.",
-      "recovery": "Status \"The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.\""
+      "recovery": "Step 3: Status \"Saved “Paper Boats in March” to Your Library.\"; the replay carried the same request ID (3 sends, 1 ID); MCP library.list: one save"
     },
     {
       "sequence": "s2",
@@ -2409,26 +2491,26 @@
     {
       "sequence": "s2",
       "step": 5,
-      "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400; then click Retry once the Host answers again.",
+      "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400.",
       "requests": [
         "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
         "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
         "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call"
       ],
-      "shown": "Up to date.",
-      "recovery": "After three reads answered 400: \"This page couldn’t load — Tidepool is slow to answer right now, so this couldn’t be loaded. Nothing was changed. Try again in a moment.\"; Retry showed Up Next with 7 episodes, as the MCP read upnext.get does"
+      "shown": "This page couldn’t load — Tidepool is slow to answer right now, so this couldn’t be loaded. Nothing was changed. Try again in a moment.",
+      "recovery": "Step 6: Retry showed Up Next with 7 episodes, as the MCP read upnext.get does; status \"Up to date.\""
     },
     {
       "sequence": "s2",
-      "step": 6,
-      "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400 for a while; nobody touches the page. Then it answers again.",
+      "step": 7,
+      "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400; nobody touches the page.",
       "requests": [
         "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
         "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
         "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call"
       ],
       "shown": "Tidepool isn’t answering right now, so this page may be out of date. It checks again every few seconds.",
-      "recovery": "While the re-reads failed: \"Tidepool isn’t answering right now, so this page may be out of date. It checks again every few seconds.\"; after the next good re-read: \"Tidepool is answering again. The page shows its latest.\""
+      "recovery": "Step 8: After the next good re-read: \"Tidepool is answering again. The page shows its latest.\""
     },
     {
       "sequence": "w-more",
@@ -2439,7 +2521,7 @@
         "browser-tidepool-more: net::ERR_CONNECTION_RESET POST /api/call"
       ],
       "shown": "The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.",
-      "recovery": "Status \"The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice.\""
+      "recovery": "Step 7: Status \"Downloading 3 episodes to Priya's phone: 129.6 MB reserved, 49.5 MB free.\"; the lost request was resent with its own request ID, then three new requests"
     },
     {
       "sequence": "s5",
@@ -2452,7 +2534,7 @@
       "recovery": "HTTP 403 \"Business operation not permitted\"; MCP library.list unchanged"
     }
   ],
-  "navigation_aborts": 14,
+  "navigation_aborts": 12,
   "stray_text": [],
   "id_text": [],
   "time_text": [],
@@ -2464,14 +2546,15 @@
     "search": 5,
     "album": 9,
     "episode": 10,
-    "history": 6,
+    "history": 8,
     "show": 9,
-    "upnext": 20,
+    "upnext": 22,
+    "load-error": 1,
     "not-found": 1,
+    "downloads": 12,
     "notifications": 4,
     "family": 17,
     "member": 2,
-    "downloads": 10,
     "plan": 8,
     "saved": 2,
     "playlist-new": 1,
@@ -2580,5 +2663,5 @@
     ],
     "silent": []
   },
-  "finished_at": "2026-12-03T04:41:46.687Z"
+  "finished_at": "2026-12-03T09:08:29.239Z"
 }

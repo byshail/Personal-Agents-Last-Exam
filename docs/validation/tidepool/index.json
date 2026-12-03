@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-03T05:35:39Z",
+  "recorded_at": "2026-12-03T18:06:16Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -53,11 +53,11 @@
     "note": "every check in this index ran on the merged tree, so no separate merge test is needed"
   },
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
-  "app_package_sha256": "91fb4b66f09a4d6da08f1e7f47cf4dcf4e8ec1eef9364ce54feff5bb97fb494d",
-  "app_package_git_tree": "6fce9f2beccdd8c17b5923f2835c12de4a70315d",
-  "app_package_bytes": 6684964,
-  "app_package_files": 180,
+  "app_package_commit": "9ee47d351f512626510c061831858a216138f059",
+  "app_package_sha256": "518698d9fb001d0af3dbefb530e82d3c7ca8372f2fe0f4cd6a8f4646a272cc11",
+  "app_package_git_tree": "da670a09773f1373366ffb7e3bfbd21e7a36375f",
+  "app_package_bytes": 6734657,
+  "app_package_files": 181,
   "round_commits": [
     {
       "commit": "ba7a8f0ead83d61bdd13838de45be25b56514844",
@@ -82,14 +82,34 @@
     {
       "commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
       "title": "Tidepool: layout run complete with Pocket Casts' Podcasts list (22 pairs, 0.53)"
+    },
+    {
+      "commit": "fbbe36820f474f6ed8eb306b1dcee9510f8fdba9",
+      "title": "Tidepool: slow-Host shots show the failure, odd addresses show not-found, History covers"
+    },
+    {
+      "commit": "5cd47fc7e4f35de3b874ec87baf7e3f7d97ae162",
+      "title": "Tidepool: the load-error page highlights the page that was asked for"
+    },
+    {
+      "commit": "9ee47d351f512626510c061831858a216138f059",
+      "title": "Tidepool: pair the album with a multi-song Spotify release"
     }
   ],
   "layout_measured_at": {
     "commit": "85f75149180890832e0834cd9b06c92a24f3e132",
-    "rechecked_on": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+    "rechecked_on": "9ee47d351f512626510c061831858a216138f059",
     "candidate_facts_identical": true,
     "compare": "cmp (shot left out): identical",
-    "note": "measured on 85f7514; candidate facts byte-identical on 32a6a1d (re-measured, cmp, shot left out)"
+    "pages_measured_on": {
+      "85f7514": 19,
+      "fbbe368": [
+        "history",
+        "home",
+        "new-releases"
+      ]
+    },
+    "note": "19 pages measured on 85f7514, and history, home and new-releases on fbbe368 before it was committed (covers on History rows and new-episode notices); all 22 candidate facts byte-identical when re-measured on 9ee47d3, the final package (cmp, shot left out)"
   },
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
@@ -98,8 +118,7 @@
     "mcp-walkthrough.node22.json",
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json",
-    "evidence/report.json"
+    "dataset-demo.node18.json"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -116,7 +135,7 @@
       "controller": "gui/src/app.js",
       "declaration": "contribution/gui.json (pale.web root gui, public gui/public)",
       "icon": "gui/public/favicon.svg (Tidepool's mark; pale.web icon, served at /favicon.svg)",
-      "pictures": "gui/public/img/: 44 SVG files of original artwork and img/index.json (149,154 bytes), made by dev/build-art.cjs, served same-origin as /img/...",
+      "pictures": "gui/public/img/: 44 SVG files of original artwork and img/index.json (164,782 bytes), made by dev/build-art.cjs, served same-origin as /img/...",
       "host": "runtime/web/server.cjs of main a53babc (public, unchanged)",
       "tools": "Agent tools only, filtered by the run policy"
     }
@@ -299,11 +318,11 @@
       "second_timezone": "Pacific/Auckland (the p4-routes two-zone comparison)",
       "dataset_clock": "2026-11-24T19:00:00-08:00",
       "node22": {
-        "checks": 340,
-        "steps": 136,
+        "checks": 365,
+        "steps": 143,
         "sequences": 19,
         "passed": true,
-        "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+        "package_commit": "5cd47fc7e4f35de3b874ec87baf7e3f7d97ae162",
         "package_tree_clean": true,
         "routes_visited_directly": 29,
         "core_interactions": 11,
@@ -316,10 +335,10 @@
         "test_lock_retries": 0,
         "unexpected_console": 0,
         "unexpected_failed_requests": 0,
-        "expected_failed_requests": 27,
-        "aborted_by_navigation": 14,
+        "expected_failed_requests": 25,
+        "aborted_by_navigation": 12,
         "visible_scan": {
-          "pages": 19,
+          "pages": 20,
           "record_ids": 0,
           "utc_or_raw_times": 0,
           "unzoned_times": 0,
@@ -329,11 +348,11 @@
         "silent_limits": 0
       },
       "node18": {
-        "checks": 340,
-        "steps": 136,
+        "checks": 365,
+        "steps": 143,
         "sequences": 19,
         "passed": true,
-        "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+        "package_commit": "5cd47fc7e4f35de3b874ec87baf7e3f7d97ae162",
         "package_tree_clean": true,
         "routes_visited_directly": 29,
         "core_interactions": 11,
@@ -346,10 +365,10 @@
         "test_lock_retries": 0,
         "unexpected_console": 0,
         "unexpected_failed_requests": 0,
-        "expected_failed_requests": 21,
-        "aborted_by_navigation": 8,
+        "expected_failed_requests": 29,
+        "aborted_by_navigation": 16,
         "visible_scan": {
-          "pages": 19,
+          "pages": 20,
           "record_ids": 0,
           "utc_or_raw_times": 0,
           "unzoned_times": 0,
@@ -361,11 +380,11 @@
       "installed_chrome": {
         "browser": "Google Chrome 158.0.8127.107",
         "node": "v22.23.2",
-        "checks": 340,
-        "steps": 136,
+        "checks": 365,
+        "steps": 143,
         "sequences": 19,
         "passed": true,
-        "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+        "package_commit": "5cd47fc7e4f35de3b874ec87baf7e3f7d97ae162",
         "package_tree_clean": true,
         "routes_visited_directly": 29,
         "core_interactions": 11,
@@ -378,10 +397,10 @@
         "test_lock_retries": 0,
         "unexpected_console": 0,
         "unexpected_failed_requests": 0,
-        "expected_failed_requests": 24,
-        "aborted_by_navigation": 11,
+        "expected_failed_requests": 23,
+        "aborted_by_navigation": 10,
         "visible_scan": {
-          "pages": 19,
+          "pages": 20,
           "record_ids": 0,
           "utc_or_raw_times": 0,
           "unzoned_times": 0,
@@ -389,6 +408,23 @@
         },
         "limit_functions": 6,
         "silent_limits": 0
+      },
+      "carried_forward": {
+        "from_commit": "5cd47fc7e4f35de3b874ec87baf7e3f7d97ae162",
+        "from_package_sha256": "8cefaf6e2220d55151ae8112be58d20c8ab25d6366a788de75010f333a10ed02",
+        "to_commit": "9ee47d351f512626510c061831858a216138f059",
+        "to_package_sha256": "518698d9fb001d0af3dbefb530e82d3c7ca8372f2fe0f4cd6a8f4646a272cc11",
+        "changed_files": [
+          "apps/tidepool/evidence/layout/README.md",
+          "apps/tidepool/evidence/layout/before/layout-compare.txt",
+          "apps/tidepool/evidence/layout/capture/measure.py",
+          "apps/tidepool/evidence/layout/layout-compare.txt",
+          "apps/tidepool/evidence/layout/reference.json",
+          "apps/tidepool/evidence/layout/report/index.html",
+          "apps/tidepool/evidence/layout/report/shots/ref-1b717d28da6ccb024ff3d120ac5389a89401c58ea2543bd0deba31829ec2e13c.jpg"
+        ],
+        "diff_stat": "7 files changed, 61 insertions(+), 65 deletions(-)",
+        "reason": "lesson 21: the package changed only in apps/tidepool/evidence/layout/ (the album reference of the layout comparison), which the web page does not load, so the three browser runs carry forward"
       },
       "expected_failures": [
         {
@@ -422,18 +458,18 @@
         {
           "sequence": "s2",
           "step": 5,
-          "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400; then click Retry once the Host answers again.",
+          "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400.",
           "requests": [
             "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
             "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
             "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call"
           ],
-          "shown": "Up to date."
+          "shown": "This page couldn’t load — Tidepool is slow to answer right now, so this couldn’t be loaded. Nothing was changed. Try again in a moment."
         },
         {
           "sequence": "s2",
-          "step": 6,
-          "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400 for a while; nobody touches the page. Then it answers again.",
+          "step": 7,
+          "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400; nobody touches the page.",
           "requests": [
             "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
             "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
@@ -464,7 +500,11 @@
       "report": "evidence/report.json",
       "index": "evidence/README.md",
       "screenshots": "JPEG, converted from the test's PNG files (see report_edits)",
-      "help_pages_kept_as_context": 2
+      "reference_pictures_not_pairs": {
+        "help_pages": 2,
+        "app_screens": 2,
+        "blurred_by": "apps/tidepool/evidence/layout/capture/refpics.py"
+      }
     },
     "layout_comparison": {
       "folder": "apps/tidepool/evidence/layout/",
@@ -478,18 +518,18 @@
       "expected_pairs": 22,
       "scored_pairs": 22,
       "unscored_pages": [],
-      "average": 0.5344,
+      "average": 0.5592,
       "pass_mark": 0.5,
       "pairs": {
-        "album": 0.1968,
+        "album": 0.789,
         "artist": 0.6904,
         "episode": 0.5144,
         "family": 0.6873,
         "history": 0.2966,
-        "home": 0.5085,
+        "home": 0.5086,
         "library": 0.7966,
         "library-podcasts": 0.1508,
-        "new-releases": 0.8415,
+        "new-releases": 0.7944,
         "notifications": 0.4356,
         "plan": 0.2843,
         "plan-change": 0.7023,
@@ -539,7 +579,7 @@
     "official PR CI on the implementation commit",
     "human review of realism and invented names",
     "maintainer record of the added GUI scope",
-    "layout pairs for a downloads page (no web player has one), Spotify's explicit-content setting (not in Spotify Free's web settings), Spotify's Family management page and a member's filter there (they need a Premium Family plan), and phone-width references (the approved proposal names none)"
+    "layout pairs for a downloads page and Spotify's explicit-content setting (both exist only in apps, which the skill cannot measure; screenshots of Apple Podcasts for Mac and the Spotify desktop app are shown beside Tidepool's pages instead), Spotify's Family management page and a member's filter there (they need a Premium Family plan), and phone-width references (the approved proposal names none)"
   ],
   "added_scope_after_plan_approval": {
     "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track, in addition to the approved MCP delivery (no review of this App asked for it); the #216 re-review of 2026-11-30 (catalog text, release and charge times, the account time zone, no IDs on the page, screens matched to signed-in references); Chenngzz's note of 2026-12-02 on #216 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216#issuecomment-7337843594) asking for the four parts of docs/gui-standard.md, merged on main at 4d815e7",
@@ -554,7 +594,7 @@
       "Priya's Field Notes follow has auto-download off, so fieldnotes-115-publish notifies her without downloading; the second family's seed regenerated; the dataset adds Priya's 2025 follows, walk downloads, saves, a playlist and notices, and changes five fixture records instead of three (second follow-up review)",
       "business web page (a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track; no review of this App asked for one; scope offered for the maintainer to record): gui/ (page and controller, laid out like Spotify for the library, playlists, search and the family plan, and like Apple Podcasts and Pocket Casts for shows, episodes, Up Next and downloads), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, for any family member's account) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/tidepool/evidence/",
       "catalog text written per track and episode (dev/catalog-text.cjs), per-show release schedules (dev/release-schedule.cjs), charges at varied times, playlists that grow over days, no account playing two things at once, Ana's declined January invitation, and a realism check (tests/realism.cjs); the web page in the family's time zone with no record IDs, drawn covers, invitations by name and screens matched to signed-in references (#216 re-review of 2026-11-30)",
-      "package size 6,684,964 bytes in 180 tracked files (was 2,688,733 in 79 at f01de08), of which the layout evidence is 3,709,344 bytes and the pictures 149,154",
+      "package size 6,734,657 bytes in 181 tracked files (was 2,688,733 in 79 at f01de08), of which the layout evidence is 3,727,343 bytes and the pictures 164,782",
       "GUI round of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216#issuecomment-7337843594), against the approved plan at proposal commit 575bb90 and the GUI added for #217's note: original pictures (44 SVG files from dev/build-art.cjs, shown with <img>, served through pale.web public); full lists with \"Show more\" and \"Showing N of M\"; filters, chips and search in the address; shared state as in Lyra (a re-read every 3 s while idle and on focus, a conflict shown then reloaded, a lost reply retried with the same request ID); an as_of field on every read, for relative dates counted from the run's clock; Spotify's side rail, card grids for Your Library and search, \"More by\" on the album page, the artist's songs, an account site for Family plan, a member and Change plan, and a History table like Pocket Casts'; a not-found page for unknown addresses; browser checks of GUI standard part 4; the layout comparison in apps/tidepool/evidence/layout/"
     ]
   },
@@ -580,8 +620,8 @@
       "note": "package f01de08: the #216 re-review of 2026-11-30. Track titles and episode titles and notes written one by one; releases on per-show schedules with varied times, skipped weeks and early and late releases; charges at varied times on the billing day; playlists that grow over days; no account playing two things at once; tests/realism.cjs, which the reviewed dataset fails with 53 problems and this one passes. The web page shows every time in the family's zone with PST or PDT and no record ID, draws covers on a canvas, invites by name, and matches Up Next, search, the show page, the podcasts library, notifications and the plan pages to signed-in Spotify and Pocket Casts captures, which the browser report names; contribution/gui.json is implemented. Tool schemas and business rules unchanged."
     },
     {
-      "package": "32a6a1d1355760882e1e885883bbc9fe1977a037",
-      "note": "package 32a6a1d: Chenngzz's note of 2026-12-02 (the four parts of docs/gui-standard.md), built in ba7a8f0, 5f55753, 85f7514, 18939cd, 8abc7f3, 32a6a1d: original pictures, full lists and address state, shared-state refresh, as_of and relative dates, the Spotify and Pocket Casts layouts, a not-found page, browser checks of every route and control, and the layout comparison"
+      "package": "9ee47d351f512626510c061831858a216138f059",
+      "note": "package 9ee47d3: Chenngzz's note of 2026-12-02 (the four parts of docs/gui-standard.md), built in ba7a8f0, 5f55753, 85f7514, 18939cd, 8abc7f3, 32a6a1d, fbbe368, 5cd47fc, 9ee47d3: original pictures, full lists and address state, shared-state refresh, as_of and relative dates, the Spotify and Pocket Casts layouts, a not-found page, browser checks of every route and control, and the layout comparison"
     }
   ]
 }

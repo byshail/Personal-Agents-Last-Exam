@@ -1,6 +1,6 @@
 {
   "app_id": "tidepool",
-  "package_sha256": "91fb4b66f09a4d6da08f1e7f47cf4dcf4e8ec1eef9364ce54feff5bb97fb494d",
+  "package_sha256": "518698d9fb001d0af3dbefb530e82d3c7ca8372f2fe0f4cd6a8f4646a272cc11",
   "node": "v18.20.8",
   "dataset": {
     "path": "apps/tidepool/data/evaluation/seed.json",
