@@ -1,13 +1,17 @@
-# Provenance of the two help pages kept in this folder, as context only: file, original capture name, URL, capture time, capture conditions and what the page shows.
-# Neither is a reference page or a layout pair. Each is the source of a rule that has no product screen to capture: Spotify's explicit filter (its Family
-# management page needs a Premium Family plan, and the capturing account is on Spotify Free) and Pocket Casts' automatic downloads (no web player has a
-# downloads page). They show interface text only, with no third-party picture or person's name. Captured as PNG on 2026-11-30; converted to JPEG
-# (quality 80) on 2026-12-02, with no other change.
-# The reference pages of this round are the layout pairs in apps/tidepool/evidence/layout/ (captured 2026-12-02, third-party pictures and the
-# contributor's own data blurred by its capture script); they replace the product captures of 2026-11-30 and 2026-12-01 that this folder held before.
+# Provenance of the five reference pictures kept in this folder, none of them a layout pair: two help pages, two app screens and one saved page
+# (Spotify's delete-playlist confirmation). For each: file, original capture name or source, URL where public, capture time, capture
+# conditions and what it shows.
+# The two help pages are the sources of rules: Spotify's explicit filter for a family member (its Family management page needs a Premium Family
+# plan, and the capturing account is on Spotify Free) and Pocket Casts' automatic downloads. They show interface text only, with no third-party
+# picture or person's name. Captured as PNG on 2026-11-30; converted to JPEG (quality 80) on 2026-12-02, with no other change.
+# The reference pages of this round are the layout pairs in apps/tidepool/evidence/layout/ (saved and measured on 2026-12-02, the album's reference
+# on 2026-12-03; third-party pictures and the contributor's own data blurred by its capture script); they replace the product captures of
+# 2026-11-30 and 2026-12-01 that this folder held before. The three pictures below were saved or taken on 2026-12-03.
 reference-w1-01.jpg (captured as tp-spotify-help-explicit.png) https://support.spotify.com/us/article/explicit-content/ 2026-11-30T06:01:48Z not signed in (public page); captured by script; viewport 1360x900; page title "Explicit content settings - Spotify"; Spotify Support: explicit content filter (public help page; context only, not a pair)
 reference-w3-03.jpg (captured as tp-pocketcasts-help-autodownload.png) https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/ 2026-11-30T06:01:57Z not signed in (public page); captured by script; viewport 1360x900; page title "Auto Downloading Episodes – Pocket Casts Support"; Pocket Casts Support: automatic downloads (public help page; context only, not a pair)
-# The two app screens below are reference pictures of pages that exist only in apps, not pairs. The contributor's screenshots are private;
-# apps/tidepool/evidence/layout/capture/refpics.py blurs the account in fixed rectangles (checked by eye), and they are converted to JPEG (quality 80).
+# The three pictures below are references, not pairs: Spotify's delete-playlist confirmation (a saved page) and two pages that exist only in apps.
+# The contributor's saves and screenshots are private. apps/tidepool/evidence/layout/capture/refpics.py renders them and blurs the account:
+# the saved page with capture/measure.py's cleanup and blur, the screenshots in fixed rectangles checked by eye; they are converted to JPEG (quality 80).
 reference-app-podcasts-downloaded.jpg Apple Podcasts for Mac (the macOS Podcasts app), Library, Downloaded, empty ("Download Episodes to Listen Offline": nothing was downloaded for it); a region screenshot by the contributor, 2026-12-03 06:55 UTC; the account name blurred and a strip of another window cut off by refpics.py; shown at 1360 px wide. Beside EX3-FLIGHT step 1 (Tidepool's Downloads page); not a pair, because a downloads page exists only in the apps and the skill measures web pages.
+reference-spotify-delete-confirm.jpg Spotify's web player, signed in on the contributor's Spotify Free account, with a test playlist made for the check ("My Playlist #2"): deleting it asks "Delete from Your Library? This will delete My Playlist #2 from Your Library." with Cancel and Delete. Saved by hand with the confirmation open in the contributor's Brave browser (Chromium) (Webpage, Single File), 2026-12-03 19:51 UTC; the test playlist was deleted afterwards, and its address is not given. Rendered and blurred by refpics.py with measure.py's cleanup and blur (the account name and avatar, all pictures). Beside W-MORE step 8 (Tidepool's own confirmation, pictured open) and P4-CORE step 7 (Tidepool's nearest, "Remove from Your Library?"); Tidepool has no playlist deletion.
 reference-app-spotify-explicit.jpg The Spotify desktop app for macOS, Settings, Explicit content ("Allow explicit content", on and left unchanged), signed in on the contributor's Spotify Free account; a window screenshot by the contributor, 2026-12-03 07:08 UTC; the avatar initial blurred by refpics.py; shown at 1360 px wide. Beside W5-PLAN step 1 (a member's filter); not a pair, because the setting is not in Spotify Free's web settings, which is all the skill can measure.
