@@ -5,7 +5,8 @@ layout_facts.py's JSON shape.
 
     python3 references.py OUT.json SHOTS_DIR --mhtml-dir DIR
 
-Every reference is an MHTML file the contributor saved in Chrome ("Webpage, Single File"), named as in skill.PAIRS. The
+Every reference is an MHTML file saved by hand in the contributor's Brave browser (Chromium) as "Webpage, Single File"
+(Brave's ad blocking may have removed some ad slots before saving), named as in skill.PAIRS. The
 files stay outside the repository; OUT.json names each page by its original URL, never by the file's local path. A pair
 whose file is not in DIR yet is an expected pair still waiting for its capture: it stays in OUT.json as a failed
 measurement ("pending capture"), so the comparison reports the run as incomplete until the page is added.

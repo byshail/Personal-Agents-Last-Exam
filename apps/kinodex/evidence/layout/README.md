@@ -87,7 +87,7 @@ These pairs are left out of both measurement lists. Each is also listed in the G
 - **Skill scripts:** `layout_facts.py` (its `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name`, `summary`) and `layout_compare.py`, from this repository, unmodified. `capture/skill.py` imports them from `skills/env/skills/gui-layout-compare/scripts/`. Facts version 9.
 - **Browser:** installed Google Chrome 158.0.8127.107 through Playwright 1.56.0 for Python (Python 3.13), headless, `channel="chrome"`.
 - **Viewport and settle time:** 1360×900, the GUI evidence's desktop viewport, at device scale 1. Settle time 1,200 ms, the skill's default.
-- **References** (`capture/references.py`): every original page is measured from a page the contributor saved in Chrome ("Webpage, Single File"), because IMDb, JustWatch and Letterboxd refuse scripted access. On 2026-12-02, IMDb and JustWatch answered HTTP 403 and Letterboxd showed a Cloudflare check. A saved page is laid out again at 1360×900 when it is measured. For each page, the script:
+- **References** (`capture/references.py`): every original page is measured from a page saved by hand in the contributor's Brave browser (Chromium) as "Webpage, Single File", because IMDb, JustWatch and Letterboxd refuse scripted access. Brave's ad blocking may have removed some ad slots before a page was saved; the script removes the ads that remain (below). On 2026-12-02, IMDb and JustWatch answered HTTP 403 and Letterboxd showed a Cloudflare check. A saved page is laid out again at 1360×900 when it is measured. For each page, the script:
   - loads the saved page;
   - scrolls through the first 2,400 px and back;
   - checks that the page is not a bot check or refusal, including one drawn over the page;
@@ -140,7 +140,7 @@ Page structure, the site's interface text, and film and series titles stay reada
 - `report/index.html` with `report/shots/`: the side-by-side page.
 
   `capture/finish.py` stores each picture once: the facts files' `shot` paths point at the report's copy. It then proves the run reproduces. On the committed facts files, `layout_compare.py` prints `layout-compare.txt` and `layout-compare-before.txt` byte for byte (with `--no-report`). Every `shot` resolves inside this folder, and the report loads nothing from elsewhere. No facts file, text file or report holds a local path or a saved file's name.
-- **The saved pages are not committed.** They hold the original sites' whole pages, and some hold the contributor's account. The contributor keeps them outside the repository. They were saved by the contributor in their own Chrome, as "Webpage, Single File". Their capture record, from each file's `Date` header:
+- **The saved pages are not committed.** They hold the original sites' whole pages, and some hold the contributor's account. The contributor keeps them outside the repository. They were saved by hand in the contributor's Brave browser (Chromium), as "Webpage, Single File"; Brave's ad blocking may have removed some ad slots before saving. Their capture record, from each file's `Date` header:
 
   | Saved (UTC) | Pages | Signed in |
   | --- | --- | --- |

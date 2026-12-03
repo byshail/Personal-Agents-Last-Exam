@@ -297,12 +297,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W1 the guide page shows the certification line, the account\'s region first', same(await ids(page, '[data-certifications] [data-region]', 'data-region'), ['US', 'UK', 'CA']) && (await text(page, '.cert-box')) === 'PG');
       return (await text(page, '.cert-line')) + '; ' + (await text(page, '.version-bar')) + '; ' + (await ids(page, '.guide-cat', 'data-category')).map((k, i) => k).join(', ') + ': ' + (await ids(page, '.guide-cat', 'data-severity')).join(', ') + '; ' + (await text(page, '[data-spoilers]'));
     }, {full: true});
-    await step(page, 'Open Harbor Lights (on Dana\'s watchlist, nothing logged yet) and click "Season 1" under Episodes.', 'Episodes by season; every synopsis hidden, because Dana has logged no episode.', async () => {
+    await step(page, 'Open Harbor Lights (on Dana\'s watchlist, nothing logged yet) and click "Season 1" under Episodes.', 'Season 1\'s episodes; every synopsis of the season hidden, because Dana has logged no episode.', async () => {
       await route(page, '#/title/' + HL);
       await click(page, '[data-episodes] .chip[data-season="1"]');
       const ep = await a.agent.call('kinodex.episodes.list', {title_id: HL, season_number: 1, hide_spoilers: true});
       const withheld = await ids(page, '.ep', 'data-withheld');
-      check('W1 with nothing logged every Harbor Lights synopsis is withheld', ep.spoiler_boundary.furthest_episode === null && withheld.length === 6 && withheld.every(x => x === 'true'));
+      check('W1 with nothing logged every season-1 synopsis of Harbor Lights is withheld (6 episodes)', ep.spoiler_boundary.furthest_episode === null && withheld.length === 6 && withheld.every(x => x === 'true'));
       return (await text(page, '[data-boundary]')) + '; ' + withheld.length + ' episodes, synopses hidden';
     });
 
@@ -1106,11 +1106,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return pl(first.images, 'picture') + ', none broken; "' + first.heading.trim() + '"' + (problems.length ? '; problems: ' + problems.join(' | ') : '');
       }, {shot: false});
     }
-    check('P1 the routes show ' + pictures + ' pictures, all from files in the package', pictures > 500);
+    check('P1 the routes show ' + pictures + ' pictures in all (more than 500)', pictures > 500);
     await pageG.evaluate(() => sessionStorage.removeItem('kinodex-live'));
 
     // Every visible link, button, select and checkbox either goes to a route, submits a form the page handles, or has its own handler.
-    sequence('p2', 'Every visible control on every route responds', null);
+    sequence('p2', 'Every visible control on the ' + ROUTES.length + ' addresses responds; then Show more, the notice links, addresses with no page and a slow Host', null);
     const cdp = await pageG.context().newCDPSession(pageG);
     async function controls(page) {
       await page.evaluate(() => { window.__kx = [...document.querySelectorAll('a,button,select,input[type=checkbox],input[type=radio],summary,[role=button]')].filter(x => x.getClientRects().length); });
@@ -1523,14 +1523,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // ---------- Dates come from Kinodex in the account's zone, whatever the browser's zone ----------
     sequence('z1', 'The same pages in a browser set to Los Angeles and one set to Kolkata read the same', null);
     const pageZ = await open(g, DESKTOP, {live: true, timezone: 'America/Los_Angeles'});
-    await step(pageZ, 'Open the notices, alerts, corrections, reviews, the diary, a diary entry and Lantern Hill in both browsers.', 'Every page reads the same, word for word.', async () => {
+    await step(pageZ, 'Open the notices, alerts, corrections, reviews, the diary, a diary entry and Lantern Hill in both browsers.', 'Each of these 7 pages reads the same, word for word.', async () => {
       const zones = [await pageG.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), await pageZ.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)];
-      const differ = [];
-      for (const hash of ['#/notices', '#/alerts', '#/corrections', '#/reviews', '#/diary', '#/entry/' + seedG.diary[0].entry_id, '#/title/' + LH]) {
+      const differ = [], zpages = ['#/notices', '#/alerts', '#/corrections', '#/reviews', '#/diary', '#/entry/' + seedG.diary[0].entry_id, '#/title/' + LH];
+      for (const hash of zpages) {
         await route(pageG, hash); await route(pageZ, hash);
         if ((await text(pageG, '#page')) !== (await text(pageZ, '#page'))) differ.push(hash);
       }
-      check('Z1 browsers in ' + zones.join(' and ') + ' show the same text on every page', zones[0] !== zones[1] && differ.length === 0);
+      check('Z1 browsers in ' + zones.join(' and ') + ' show the same text on the ' + zpages.length + ' pages compared', zones[0] !== zones[1] && differ.length === 0);
       return 'Browser zones ' + zones.join(', ') + '; pages that differ: ' + (differ.join(', ') || 'none');
     });
 

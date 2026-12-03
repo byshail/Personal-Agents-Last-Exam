@@ -16,8 +16,9 @@ DESKTOP = {"width": 1360, "height": 900}   # the GUI evidence's desktop viewport
 SETTLE = 1200                              # the skill's default settle time, in ms
 
 # The pairs: (name, Kinodex route, the original page's URL, the MHTML file the reference is measured from).
-# Every reference is measured from an MHTML saved in Chrome ("Webpage, Single File"): IMDb, JustWatch and Letterboxd
-# refuse scripted, signed-out access (HTTP 403 or a Cloudflare check), and a saved page measures the same each run.
+# Every reference is measured from an MHTML saved by hand in the contributor's Brave browser (Chromium) as "Webpage,
+# Single File": IMDb, JustWatch and Letterboxd refuse scripted, signed-out access (HTTP 403 or a Cloudflare check), and a
+# saved page measures the same each run.
 # <member> stands for the contributor's Letterboxd member name, which is not published.
 PAIRS = [
     ("browse", "#/titles", "https://www.imdb.com/search/title/?title_type=feature,tv_series&sort=alpha,asc", "browse.mhtml"),
