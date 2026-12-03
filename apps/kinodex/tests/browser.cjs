@@ -23,6 +23,10 @@ const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(r
 const portIndex = process.argv.indexOf('--port-base'), PORT_BASE = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 // --channel chrome runs installed Google Chrome instead of Playwright's Chromium (installed Chrome asks for an icon).
 const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
+// The report names the browser that ran: installed Chrome is "Google Chrome <version>", never "Chromium".
+const CHANNEL_NAME = {chrome: 'Google Chrome', 'chrome-beta': 'Google Chrome Beta', 'chrome-dev': 'Google Chrome Dev', msedge: 'Microsoft Edge'};
+const browserLabel = b => CHANNEL ? (CHANNEL_NAME[CHANNEL] || CHANNEL) + ' ' + b.version()
+  : 'Chromium ' + b.version() + ' (Playwright ' + require('playwright/package.json').version + ')';
 const json = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const data = file => json('data/evaluation/' + file);
 const SCENARIO = json('examples/scenario.json');
@@ -63,7 +67,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const report = {
     schema: 'kinodex.browser-acceptance.v1', app_id: 'kinodex', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: browserLabel(browser),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {dana: data('seed.json').account_id, ines: json('examples/task-data/seed.json').account_id}, started_at: new Date().toISOString(),
     runs: {}, checks: [], sequences: [], console: [], http_errors: [], expected_failures: [], passed: false
