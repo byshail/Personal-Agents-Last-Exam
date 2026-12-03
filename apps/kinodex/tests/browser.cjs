@@ -1075,11 +1075,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       '#/title/' + LH + '/edit', '#/list/new', '#/entry/' + seedG.diary[0].entry_id + '/edit', '#/alerts/al-10', '#/corrections/co-03'];
     // A tab that records console messages, page errors and every failed request or HTTP error.
     // P1 checks addresses and navigation, so its tabs, and the page behind them, do not re-read every 3 s (L1 checks that).
-    async function tab() {
+    async function tab(toReport = false) {
       const t = await pageG.context().newPage();
       await t.addInitScript(() => sessionStorage.setItem('kinodex-live', 'off'));
       t.setDefaultTimeout(60000);
-      watch(t, 'browser-kinodex-part4 (address sweep)', false);
+      watch(t, 'browser-kinodex-part4 (address sweep)', toReport);
       return t;
     }
     // Waits for the route to render; on a timeout, the error says what the tab's status line showed.
@@ -1173,23 +1173,27 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return hrefs.length + ' record links, each opened on its record';
     });
 
-    await step(pageG, 'Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/' + LH + '/nonsense.', 'The first shows the not-found page with no tab highlighted and a way back; the second shows the title page under Titles.', async () => {
+    await step(pageG, 'Open an address Kinodex has no page for, #/nonsense.', 'The not-found page with no tab highlighted and a way back to Titles.', async () => {
       await route(pageG, '#/nonsense');
       const unknown = {notFound: await pageG.locator('[data-not-found]').count(), current: await pageG.locator('.kx-nav a[aria-current=page]').count(), back: await pageG.locator('#page a[href="#/titles"]').count(), view: await pageG.getAttribute('#app', 'data-view')};
       check('P2 an unknown address shows the not-found page, with no tab highlighted and a link to Titles', unknown.notFound === 1 && unknown.current === 0 && unknown.back >= 1 && unknown.view === 'not-found');
+      return '#/nonsense: ' + (unknown.notFound ? 'the not-found page' : 'no not-found page') + ', ' + unknown.current + ' tab(s) highlighted, ' + unknown.back + ' link(s) to Titles';
+    });
+    await step(pageG, 'Open an unknown part under a real page, #/title/' + LH + '/nonsense.', 'The title page, under Titles.', async () => {
       await route(pageG, '#/title/' + LH + '/nonsense');
       check('P2 an unknown part under a title opens the title page under Titles', (await pageG.locator('[data-genres]').count()) === 1 && (await text(pageG, '.kx-nav a[aria-current=page]')) === 'Titles');
-      return '#/nonsense: ' + (unknown.notFound ? 'the not-found page' : 'no not-found page') + ', ' + unknown.current + ' tab(s) highlighted, ' + unknown.back + ' link(s) to Titles; #/title/' + LH + '/nonsense: the title page under ' + (await text(pageG, '.kx-nav a[aria-current=page]'));
+      return '#/title/' + LH + '/nonsense: the title page under ' + (await text(pageG, '.kx-nav a[aria-current=page]'));
     });
     // Odd addresses, each opened by a fresh load: names Object.prototype gives every object, a damaged escape, an ID
     // that names no record or a season that is not a number. Each shows the not-found page with no tab highlighted,
     // never another page, a script error or a "Kinodex may be busy" Retry that cannot help; a page number past the
     // last page shows the last page.
     const ODD = ['#/constructor', '#/toString', '#/__proto__', '#/hasOwnProperty', '#/valueOf', '#/title/%', '#/title/__proto__', '#/list/__proto__/edit', '#/title/' + HL + '/episodes/constructor'];
-    await step(pageG, 'Open each of ' + ODD.join(', ') + ' by a fresh load, then #/titles/~page:999.', 'Each odd address shows the not-found page with no tab highlighted and no error; the page number past the end shows the last page of titles.', async () => {
+    const tOdd = await tab();   // the first odd address stays open, so the step's picture shows its not-found page
+    await step(tOdd, 'Open each of ' + ODD.join(', ') + ' by a fresh load, then #/titles/~page:999.', 'Each odd address shows the not-found page with no tab highlighted and no error; the page number past the end shows the last page of titles.', async () => {
       const seen = [];
       for (const hash of ODD) {
-        const t = await tab();
+        const t = hash === ODD[0] ? tOdd : await tab();
         await t.goto(origin + '/' + hash);
         await t.waitForFunction(() => document.querySelector('#app')?.dataset.view === 'not-found' && document.querySelector('#app').getAttribute('aria-busy') === 'false').catch(() => {});
         const v = await t.evaluate(() => ({view: document.querySelector('#app').dataset.view, heading: (document.querySelector('#page h2') || {}).textContent, tabs: document.querySelectorAll('.kx-nav a').length,
@@ -1198,7 +1202,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check('P2 ' + hash + ' by a fresh load shows the not-found page, all tabs and none highlighted, with no error' + (problems.length ? ' (' + problems.join(' | ') + ')' : ''),
           v.view === 'not-found' && v.heading === 'Not found' && v.tabs === 10 && v.current === 0 && !v.loadError && !v.status && problems.length === 0);
         seen.push(hash + ': ' + (v.view === 'not-found' ? '"Not found"' : v.view));
-        await t.close();
+        if (t !== tOdd) await t.close();
       }
       const t = await tab();
       await t.goto(origin + '/#/titles/~page:999');
@@ -1207,8 +1211,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const total = (await g.agent.call('kinodex.titles.search', {limit: 1})).total;
       check('P2 #/titles/~page:999 shows the last page of titles, and the address says so', decodeURIComponent(last.hash) === '#/titles/~page:' + Math.ceil(total / 25) && last.count === total - Math.floor((total - 1) / 25) * 25 && classify(t).length === 0);
       await t.close();
-      return seen.join('; ') + '; #/titles/~page:999: the last page (' + decodeURIComponent(last.hash) + ', ' + pl(last.count, 'title') + ')';
-    }, {shot: false});
+      return seen.join('; ') + '; #/titles/~page:999: the last page (' + decodeURIComponent(last.hash) + ', ' + pl(last.count, 'title') + '). The picture shows ' + ODD[0] + '.';
+    });
+    await tOdd.close();
 
     // A slow Host: the Web Host answers 400 when its MCP request times out. The page asks a read again (twice at most);
     // when the reads run out it shows the error in place of the page, with Retry.
@@ -1247,7 +1252,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     // The step photographs this fresh-load tab while the load error shows: the Host still times out, so nothing has
     // recovered yet. The tab is closed after the step.
-    const tLoad = await tab();
+    const tLoad = await tab(true);   // its failed requests and console lines go into the report, so the totals count them
     await step(tLoad, 'Open Lists by a fresh load while the Host times out on every read.', 'The page shows "This page could not be loaded" with Retry under the Lists tab, all tabs present; the status line says Kinodex did not answer in time, in plain words.', async () => {
       const t = tLoad;
       let made = 0;
@@ -1257,7 +1262,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const v = await t.evaluate(() => ({tabs: document.querySelectorAll('.kx-nav a').length, current: (document.querySelector('.kx-nav a[aria-current=page]') || {}).textContent, status: document.querySelector('#status').textContent.trim(), panel: document.querySelector('[data-load-error]').innerText}));
       provoke(t, 400, 'kinodex.account.get', /timed out/i, made);   // every read this step answers with a timeout on purpose
       provoke(t, 400, 'kinodex.services.list', /timed out/i, made);
-      const problems = classify(t).filter(x => !/status of 400/.test(x));
+      await t.waitForTimeout(500);   // each failed request's console line has arrived before they are matched
+      const problems = classify(t);
       check('P3 a fresh load while the Host times out shows the error with Retry under the Lists tab, all 10 tabs, and the status line in plain words (no "MCP" or "tools/call")',
         v.tabs === 10 && v.current === 'Lists' && /could not be loaded/.test(v.panel) && /did not answer in time/.test(v.status) && !/MCP|tools\/call/.test(v.status + v.panel) && problems.length === 0);
       return 'Status: "' + v.status + '"; ' + v.tabs + ' tabs, ' + v.current + ' highlighted; ' + v.panel.replace(/\n+/g, ' | ');

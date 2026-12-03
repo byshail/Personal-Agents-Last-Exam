@@ -2,7 +2,7 @@
 """Measure Kinodex's pages for the layout comparison, with the skill's own FACTS, load, shoot and shot_name
 (capture/skill.py), in installed Google Chrome at 1360x900, and write the facts in layout_facts.py's JSON shape.
 
-    python3 kinodex.py OUT.json SHOTS_DIR --root REPO [--port 4660] [--only reference.json]
+    python3 -B kinodex.py OUT.json SHOTS_DIR --root REPO [--port 4660] [--only reference.json]
 
 It starts the Web Host as the App README says, `node apps/kinodex/examples/web.cjs`, from REPO (this checkout, or a
 checkout of an earlier package for the "before" scores): Dana Marsh's account on the evaluation dataset, at the dataset
@@ -19,6 +19,7 @@ import json
 import os
 import subprocess
 import sys
+sys.dont_write_bytecode = True   # no __pycache__/ in the package: it would change the package digest and hold a local path
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

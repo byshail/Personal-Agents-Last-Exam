@@ -118,6 +118,12 @@ These pairs are left out of both measurement lists. Each is also listed in the G
   4. `layout_compare.py reference.json candidate.json --title "Kinodex and IMDb, JustWatch and Letterboxd" > layout-compare.txt`, which also writes `report/`;
   5. `capture/finish.py`.
 
+  `run.sh` sets `PYTHONDONTWRITEBYTECODE`, and each capture script turns off Python's byte-code cache itself, so no `__pycache__/` lands in the package (it would change the package digest and hold a local path). To measure Kinodex's side alone, as the GUI evidence does on each package commit, run from `apps/kinodex/evidence/layout/`:
+
+  ```sh
+  python3 -B capture/kinodex.py <out.json> <shots folder> --root <repository root> --only reference.json
+  ```
+
 ## The pictures: one blur treatment
 
 After the facts are taken, and only for the picture, every reference page gets the same treatment (`capture/references.py`, `BLUR`):

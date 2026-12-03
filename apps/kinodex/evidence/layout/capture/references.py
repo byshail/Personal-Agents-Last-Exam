@@ -3,7 +3,7 @@
 load, shoot and shot_name (capture/skill.py), in installed Google Chrome at 1360x900, and write the facts in
 layout_facts.py's JSON shape.
 
-    python3 references.py OUT.json SHOTS_DIR --mhtml-dir DIR
+    python3 -B references.py OUT.json SHOTS_DIR --mhtml-dir DIR
 
 Every reference is an MHTML file saved by hand in the contributor's Brave browser (Chromium) as "Webpage, Single File"
 (Brave's ad blocking may have removed some ad slots before saving), named as in skill.PAIRS. The
@@ -32,6 +32,7 @@ import json
 import os
 import re
 import sys
+sys.dont_write_bytecode = True   # no __pycache__/ in the package: it would change the package digest and hold a local path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skill import FACTS, CHALLENGE, load, shoot, shot_name, summary, DESKTOP, SETTLE, PAIRS, PICTURES  # noqa: E402

@@ -9,6 +9,8 @@
 # BEFORE_ROOT: a checkout of the pushed head 1307769 (package 7808750), for the "before" scores; optional.
 # Ports 4690-4692 (after) and 4695-4697 (before): one Host per clock.
 set -eu
+# No __pycache__/ in the package: it would change the package digest and hold a local path.
+export PYTHONDONTWRITEBYTECODE=1
 PY=${PY:-python3}
 : "${MHTML_DIR:?set MHTML_DIR to the folder with the saved reference pages}"
 ROOT=$(cd "$(dirname "$0")/../../../../.." && pwd)

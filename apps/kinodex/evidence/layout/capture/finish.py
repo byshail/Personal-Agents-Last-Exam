@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Store each picture once, then prove the layout run is consistent.
 
-    python3 finish.py DIR          # DIR holds reference.json, candidate.json, candidate-before.json, the
+    python3 -B finish.py DIR          # DIR holds reference.json, candidate.json, candidate-before.json, the
                                    # layout-compare*.txt files, report/ and shots/
 
 1. Dedupe. layout_compare.py writes the report page with its own copy of every picture (report/shots/<side>-<hash>.jpg).
@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+sys.dont_write_bytecode = True   # no __pycache__/ in the package: it would change the package digest and hold a local path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
