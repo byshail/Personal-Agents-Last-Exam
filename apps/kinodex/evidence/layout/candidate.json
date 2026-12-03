@@ -1,0 +1,579 @@
+{
+ "browse": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/titles",
+  "viewport": 1360,
+  "scroll_h": 3177,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 194
+  },
+  "content": {
+   "x": 151,
+   "w": 194
+  },
+  "cards": null,
+  "rows": {
+   "w": 1230,
+   "h": 109,
+   "cells": 4
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-395b34ec1b36fa0450a26365bd856ba8793b9e8c92507b27023245376f14dadf.jpg"
+ },
+ "search": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/titles/Lantern",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 605
+  },
+  "content": {
+   "x": 64,
+   "w": 605
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-451c3c979e16066de795e6bcf501cedd39a255a91801e88355e03fd87dc85362.jpg"
+ },
+ "title": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-lantern-hill",
+  "viewport": 1360,
+  "scroll_h": 2843,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 2,
+   "w": 820
+  },
+  "content": {
+   "x": 75,
+   "w": 1116
+  },
+  "cards": null,
+  "rows": {
+   "w": 820,
+   "h": 240,
+   "cells": 5
+  },
+  "pictures": 0.096,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-ca4cb6835a308362869a4c8689e86662e54abb0a854556580eca92602d3734ae.jpg"
+ },
+ "title-offers": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-lantern-hill",
+  "viewport": 1360,
+  "scroll_h": 2843,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 2,
+   "w": 820
+  },
+  "content": {
+   "x": 75,
+   "w": 1116
+  },
+  "cards": null,
+  "rows": {
+   "w": 820,
+   "h": 240,
+   "cells": 5
+  },
+  "pictures": 0.096,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-a8f787b8308f093b830e9fb8cba8fff4939d78d8c4430f80f70f31d744830b32.jpg"
+ },
+ "credits": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-lantern-hill/credits",
+  "viewport": 1360,
+  "scroll_h": 1389,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1031
+  },
+  "content": {
+   "x": 64,
+   "w": 1031
+  },
+  "cards": null,
+  "rows": {
+   "w": 1231,
+   "h": 61,
+   "cells": 3
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-325d3793900287c4a963b702f230054d426b31aa46361cf550227136d41d8769.jpg"
+ },
+ "person": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/person/pp-0019",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 666
+  },
+  "content": {
+   "x": 78,
+   "w": 666
+  },
+  "cards": {
+   "cols": 3,
+   "w": 237,
+   "h": 106
+  },
+  "rows": {
+   "w": 1194,
+   "h": 60,
+   "cells": 2
+  },
+  "pictures": 0.026,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-d59d47d9ddd5bcf06dfce9ea98e4d96c3679da40a253cd62fd00e1f89a517092.jpg"
+ },
+ "guide": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-lantern-hill/guide",
+  "viewport": 1360,
+  "scroll_h": 1454,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 406
+  },
+  "content": {
+   "x": 64,
+   "w": 406
+  },
+  "cards": null,
+  "rows": {
+   "w": 1232,
+   "h": 131,
+   "cells": 1
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-5b0f58a5c3f6a54679e0823ce57842ec655c506f9a087562415af3c5fc7f5da3.jpg"
+ },
+ "episodes": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-harbor-lights/episodes/1",
+  "viewport": 1360,
+  "scroll_h": 1277,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1196
+  },
+  "content": {
+   "x": 64,
+   "w": 1196
+  },
+  "cards": null,
+  "rows": {
+   "w": 1194,
+   "h": 119,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-86830f4196b6c08d2ef62cd59813617d1bcaae25b942ea9b7df7a14c9a3c3a8f.jpg"
+ },
+ "watch": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/watch",
+  "viewport": 1360,
+  "scroll_h": 4675,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 498
+  },
+  "content": {
+   "x": 78,
+   "w": 498
+  },
+  "cards": null,
+  "rows": {
+   "w": 1230,
+   "h": 271,
+   "cells": 5
+  },
+  "pictures": 0.045,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-20ae9dcec67006d8a61f48f893fdbb5e426980e34ef6f1558d4b1e026434dcb0.jpg"
+ },
+ "watchlist": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/watchlist",
+  "viewport": 1360,
+  "scroll_h": 1080,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 2,
+   "w": 654
+  },
+  "content": {
+   "x": 205,
+   "w": 852
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0.253,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-77676de035bca9bf12273f70cb89c122e453c8c619b906bd2689334b16d52ac9.jpg"
+ },
+ "log": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/log/tt-lantern-hill",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 871
+  },
+  "content": {
+   "x": 205,
+   "w": 871
+  },
+  "cards": null,
+  "rows": {
+   "w": 624,
+   "h": 65,
+   "cells": 2
+  },
+  "pictures": 0.035,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-b88896cac5cf60526b4bc470a0cd7709056d208fc86f8b9c4aed18f624a3978d.jpg"
+ },
+ "reviews": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/reviews",
+  "viewport": 1360,
+  "scroll_h": 7195,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 548
+  },
+  "content": {
+   "x": 294,
+   "w": 548
+  },
+  "cards": null,
+  "rows": {
+   "w": 912,
+   "h": 130,
+   "cells": 4
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-b3970b961a6a4b96a5d2bd4baf40613c29dc94b2b2ccfd35a8a2a9cc31198462.jpg"
+ },
+ "lists": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/lists",
+  "viewport": 1360,
+  "scroll_h": 1044,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 426
+  },
+  "content": {
+   "x": 205,
+   "w": 426
+  },
+  "cards": null,
+  "rows": {
+   "w": 950,
+   "h": 114,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-0b9dcf8f16672dbe348df73a168f057981586e9278fd450f2620d4d37188f013.jpg"
+ },
+ "list": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/list/ls-02",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 2,
+   "w": 654
+  },
+  "content": {
+   "x": 205,
+   "w": 853
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0.131,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-0b617fca6549d0086d2887413c3315285c9f66ef50a4bdddf84f7bda3204cfac.jpg"
+ },
+ "edit": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-lantern-hill/edit",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 935
+  },
+  "content": {
+   "x": 200,
+   "w": 935
+  },
+  "cards": null,
+  "rows": {
+   "w": 960,
+   "h": 55,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-742c0405e0d259a3ff93f2d9110a9c03702df6250d15d3aafbb588dbf70be78b.jpg"
+ },
+ "notices": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/notices",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 0
+  },
+  "content": null,
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-1e6e654635abcd0581769719be3ebf8b581fbf820cca22c70fa32c247ad8bcda.jpg"
+ }
+}
