@@ -1,7 +1,7 @@
 {
   "schema": "turnrow.dataset-demo.v1",
   "app_id": "turnrow",
-  "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "package_sha256": "2fa87c008f65ba3e4a1401b61d2fedd420eb6d0cbbaa31c9342901f71b063331",
   "runtime_version": "1.6.0",
   "node": "v22.23.2",
   "passed": true,
@@ -27,411 +27,411 @@
   "seed": {
     "records": 1924,
     "bytes": 1750342,
-    "load_seed_request_bytes": 1159472,
+    "load_seed_request_bytes": 1160192,
     "line_limit_bytes": 2097152,
     "line_limit_source": "runtime/core/mcp.cjs:90",
     "share_of_limit": 0.553
   },
   "timings_ms": {
     "validate_seed": [
-      35.3,
-      23.7,
-      17.7
+      40,
+      24.9,
+      18.4
     ],
     "load_seed": [
-      151.9,
-      120.7,
-      127.7,
-      102
+      155.4,
+      223.8,
+      133.8,
+      129.1
     ],
     "mcp_calls": 72,
     "slowest_mcp_call": {
       "run": "dataset",
-      "tool": "turnrow.listings.get",
-      "ms": 1812.4
+      "tool": "turnrow.listings.search",
+      "ms": 441.2
     },
-    "median_mcp_call": 153,
-    "calls_over_500_ms": 1,
+    "median_mcp_call": 181.3,
+    "calls_over_500_ms": 0,
     "every_call": [
       {
         "run": "dataset",
         "tool": "env.load_seed",
-        "ms": 151.9
+        "ms": 155.4
       },
       {
         "run": "dataset",
         "tool": "turnrow.shows.search",
-        "ms": 327.7
+        "ms": 207.1
       },
       {
         "run": "dataset",
         "tool": "turnrow.wallet.list",
-        "ms": 170.3
+        "ms": 209.7
       },
       {
         "run": "dataset",
         "tool": "turnrow.my_listings.list",
-        "ms": 168.3
+        "ms": 225.2
       },
       {
         "run": "dataset",
         "tool": "turnrow.sales.list",
-        "ms": 204
+        "ms": 194.1
       },
       {
         "run": "dataset",
         "tool": "turnrow.purchases.list",
-        "ms": 151.9
+        "ms": 173.8
       },
       {
         "run": "dataset",
         "tool": "turnrow.alerts.list",
-        "ms": 161.2
+        "ms": 158
       },
       {
         "run": "dataset",
         "tool": "turnrow.notices.list",
-        "ms": 161.8
+        "ms": 169.4
       },
       {
         "run": "dataset",
         "tool": "turnrow.shows.get",
-        "ms": 106.6
+        "ms": 202.4
       },
       {
         "run": "dataset",
         "tool": "env.advance_time",
-        "ms": 155.7
-      },
-      {
-        "run": "dataset",
-        "tool": "turnrow.sales.list",
-        "ms": 158.2
-      },
-      {
-        "run": "dataset",
-        "tool": "turnrow.purchases.list",
-        "ms": 165.9
-      },
-      {
-        "run": "dataset",
-        "tool": "turnrow.sales.list",
-        "ms": 173
-      },
-      {
-        "run": "dataset",
-        "tool": "turnrow.purchases.list",
-        "ms": 175.1
-      },
-      {
-        "run": "dataset",
-        "tool": "turnrow.claims.list",
         "ms": 164.7
       },
       {
         "run": "dataset",
+        "tool": "turnrow.sales.list",
+        "ms": 314.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.purchases.list",
+        "ms": 203.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.sales.list",
+        "ms": 160.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.purchases.list",
+        "ms": 174
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.claims.list",
+        "ms": 165.8
+      },
+      {
+        "run": "dataset",
         "tool": "turnrow.alerts.list",
-        "ms": 204.2
+        "ms": 170.1
       },
       {
         "run": "dataset",
         "tool": "turnrow.ledger.list",
-        "ms": 246.2
+        "ms": 191.1
       },
       {
         "run": "dataset",
         "tool": "turnrow.notices.list",
-        "ms": 287.1
+        "ms": 149.3
       },
       {
         "run": "dataset",
         "tool": "turnrow.shows.search",
-        "ms": 241.7
+        "ms": 217.8
       },
       {
         "run": "dataset",
         "tool": "env.advance_time",
-        "ms": 147.6
+        "ms": 136.4
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.get",
-        "ms": 174.1
+        "ms": 218.1
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.get",
-        "ms": 178.1
+        "ms": 179.6
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.get",
-        "ms": 177.1
+        "ms": 182.9
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.get",
-        "ms": 1812.4
+        "ms": 217
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.get",
-        "ms": 386.1
+        "ms": 153
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.get",
-        "ms": 208.4
+        "ms": 253.3
       },
       {
         "run": "dataset",
         "tool": "turnrow.listings.search",
-        "ms": 251.9
+        "ms": 441.2
       },
       {
         "run": "dataset",
         "tool": "turnrow.shows.get",
-        "ms": 182.4
+        "ms": 297.4
       },
       {
         "run": "dataset",
         "tool": "env.advance_time",
-        "ms": 136.2
+        "ms": 129.4
       },
       {
         "run": "dataset",
         "tool": "turnrow.sales.list",
-        "ms": 140.3
+        "ms": 245.2
       },
       {
         "run": "dataset",
         "tool": "turnrow.ledger.list",
-        "ms": 139.1
+        "ms": 194.8
       },
       {
         "run": "dataset",
         "tool": "turnrow.shows.search",
-        "ms": 167.9
+        "ms": 188.2
       },
       {
         "run": "later-a",
         "tool": "env.load_seed",
-        "ms": 120.7
+        "ms": 223.8
       },
       {
         "run": "later-a",
         "tool": "turnrow.wallet.list",
-        "ms": 174.9
+        "ms": 294.5
       },
       {
         "run": "later-a",
         "tool": "turnrow.my_listings.list",
-        "ms": 178
+        "ms": 181.1
       },
       {
         "run": "later-a",
         "tool": "turnrow.sales.list",
-        "ms": 173.9
+        "ms": 182.8
       },
       {
         "run": "later-a",
         "tool": "turnrow.ledger.list",
-        "ms": 160
+        "ms": 222.1
       },
       {
         "run": "later-a",
         "tool": "turnrow.notices.list",
-        "ms": 134
+        "ms": 164
       },
       {
         "run": "later-a",
         "tool": "turnrow.listings.search",
-        "ms": 143
+        "ms": 172
       },
       {
         "run": "later-a",
         "tool": "turnrow.listings.create",
-        "ms": 154.9
+        "ms": 171.8
       },
       {
         "run": "later-a",
         "tool": "turnrow.wallet.list",
-        "ms": 148.9
+        "ms": 247.4
       },
       {
         "run": "later-a",
         "tool": "turnrow.my_listings.list",
-        "ms": 171.3
+        "ms": 240.6
       },
       {
         "run": "later-a",
         "tool": "turnrow.sales.list",
-        "ms": 149.7
+        "ms": 182.9
       },
       {
         "run": "later-a",
         "tool": "turnrow.ledger.list",
-        "ms": 140
+        "ms": 179
       },
       {
         "run": "later-a",
         "tool": "turnrow.notices.list",
-        "ms": 143
+        "ms": 233.3
       },
       {
         "run": "later-a",
         "tool": "turnrow.listings.search",
-        "ms": 148
+        "ms": 247.5
       },
       {
         "run": "later-a",
         "tool": "env.advance_time",
-        "ms": 113
+        "ms": 132.4
       },
       {
         "run": "later-a",
         "tool": "turnrow.wallet.list",
-        "ms": 153
+        "ms": 171
       },
       {
         "run": "later-a",
         "tool": "turnrow.my_listings.list",
-        "ms": 140.6
+        "ms": 153.4
       },
       {
         "run": "later-a",
         "tool": "turnrow.sales.list",
-        "ms": 167.5
+        "ms": 201.6
       },
       {
         "run": "later-a",
         "tool": "turnrow.ledger.list",
-        "ms": 142.9
+        "ms": 201.3
       },
       {
         "run": "later-a",
         "tool": "turnrow.notices.list",
-        "ms": 147.1
-      },
-      {
-        "run": "later-a",
-        "tool": "turnrow.listings.search",
-        "ms": 141.2
-      },
-      {
-        "run": "later-b",
-        "tool": "env.load_seed",
-        "ms": 127.7
-      },
-      {
-        "run": "later-b",
-        "tool": "turnrow.wallet.list",
         "ms": 167.7
       },
       {
+        "run": "later-a",
+        "tool": "turnrow.listings.search",
+        "ms": 144.9
+      },
+      {
+        "run": "later-b",
+        "tool": "env.load_seed",
+        "ms": 133.8
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.wallet.list",
+        "ms": 182.9
+      },
+      {
         "run": "later-b",
         "tool": "turnrow.my_listings.list",
-        "ms": 146.3
+        "ms": 163.2
       },
       {
         "run": "later-b",
         "tool": "turnrow.sales.list",
-        "ms": 139.4
+        "ms": 156.9
       },
       {
         "run": "later-b",
         "tool": "turnrow.ledger.list",
-        "ms": 174.5
+        "ms": 157.1
       },
       {
         "run": "later-b",
         "tool": "turnrow.notices.list",
-        "ms": 145
+        "ms": 165.9
       },
       {
         "run": "later-b",
         "tool": "turnrow.listings.search",
-        "ms": 139.1
+        "ms": 150
       },
       {
         "run": "later-b",
         "tool": "turnrow.listings.create",
-        "ms": 150.1
+        "ms": 178.4
       },
       {
         "run": "later-b",
         "tool": "turnrow.wallet.list",
-        "ms": 141.1
+        "ms": 156.2
       },
       {
         "run": "later-b",
         "tool": "turnrow.my_listings.list",
-        "ms": 147.9
+        "ms": 188
       },
       {
         "run": "later-b",
         "tool": "turnrow.sales.list",
-        "ms": 136.1
+        "ms": 184.9
       },
       {
         "run": "later-b",
         "tool": "turnrow.ledger.list",
-        "ms": 143
+        "ms": 232.4
       },
       {
         "run": "later-b",
         "tool": "turnrow.notices.list",
-        "ms": 170
+        "ms": 226.7
       },
       {
         "run": "later-b",
         "tool": "turnrow.listings.search",
-        "ms": 138
+        "ms": 181.3
       },
       {
         "run": "later-b",
         "tool": "env.advance_time",
-        "ms": 110.3
+        "ms": 197.9
       },
       {
         "run": "later-b",
         "tool": "turnrow.wallet.list",
-        "ms": 133.5
+        "ms": 162
       },
       {
         "run": "later-b",
         "tool": "turnrow.my_listings.list",
-        "ms": 144.7
+        "ms": 157.7
       },
       {
         "run": "later-b",
         "tool": "turnrow.sales.list",
-        "ms": 137.7
+        "ms": 190.1
       },
       {
         "run": "later-b",
         "tool": "turnrow.ledger.list",
-        "ms": 143
+        "ms": 157.1
       },
       {
         "run": "later-b",
         "tool": "turnrow.notices.list",
-        "ms": 134.1
+        "ms": 173
       },
       {
         "run": "later-b",
         "tool": "turnrow.listings.search",
-        "ms": 134.4
+        "ms": 162.6
       },
       {
         "run": "from-2026",
         "tool": "env.load_seed",
-        "ms": 102
+        "ms": 129.1
       },
       {
         "run": "from-2026",
         "tool": "turnrow.shows.search",
-        "ms": 138.9
+        "ms": 177.2
       }
     ],
     "client_timeout": 6000
@@ -565,7 +565,7 @@
     "from": "2026-01-01",
     "records": 1349,
     "shows": 32,
-    "load_seed_request_bytes": 826259,
+    "load_seed_request_bytes": 826979,
     "compact_json_bytes": 821054
   }
 }

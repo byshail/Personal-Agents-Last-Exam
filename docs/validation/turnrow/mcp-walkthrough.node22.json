@@ -1,7 +1,7 @@
 {
   "schema": "turnrow.walkthrough.v1",
   "app_id": "turnrow",
-  "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "package_sha256": "2fa87c008f65ba3e4a1401b61d2fedd420eb6d0cbbaa31c9342901f71b063331",
   "runtime_version": "1.6.0",
   "node": "v22.23.2",
   "passed": true,

@@ -1,6 +1,6 @@
 {
   "schema": "turnrow.v1-evidence-index",
-  "recorded_at": "2026-12-01T05:30:11Z",
+  "recorded_at": "2026-12-03T01:19:13Z",
   "app_id": "turnrow",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -26,11 +26,48 @@
     },
     "gui": "part of the approved plan (proposal lines 47, 103, 109-121, 141): a business web page on the public Web Host that uses only the Agent tools, each workflow laid out like the StubHub or SeatGeek page it follows"
   },
-  "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
-  "app_package_commit": "851a60d050918c5469423d6ff698bc8c8ebd03ff",
-  "app_package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
-  "app_package_git_tree": "963a91590c8297d14c20e5bcbaa431d95ef2f2a9",
-  "app_package_bytes": 3067849,
+  "policy_revision": {
+    "commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "files": [
+      "docs/gui-standard.md",
+      "docs/submission-evidence.md",
+      "docs/review/app-implementation-checklist.md"
+    ],
+    "note": "main 4d815e7 merged #348 (docs/gui-standard.md); it changes only files under docs/ since a53babc"
+  },
+  "implementation_review": {
+    "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7337592121",
+    "reviewer": "Chenngzz",
+    "posted_at": "2026-12-02T06:56:55Z",
+    "reviewed_commit": "c13d793246666a62b61f8744199df13e549bf253",
+    "recommendation": "changes requested",
+    "must_fix": 4,
+    "should_fix": 7
+  },
+  "previous_submission": {
+    "head": "c13d793246666a62b61f8744199df13e549bf253",
+    "app_package_commit": "851a60d050918c5469423d6ff698bc8c8ebd03ff",
+    "app_package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+    "app_package_git_tree": "963a91590c8297d14c20e5bcbaa431d95ef2f2a9",
+    "app_package_bytes": 3067849
+  },
+  "pr_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+  "main_merge": {
+    "merged": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+    "merge_commit": "17ad2139f1f15d4f1269a49dded43e373a666b6e",
+    "reason": "the Web Host on main serves a page's same-origin files (pale.web root and public), which the pictures need",
+    "later_main": {
+      "commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "files_changed_outside_docs": 0
+    },
+    "note": "every check in this index ran on the merged tree; no separate merge test is needed"
+  },
+  "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+  "app_package_commit": "f69c715dfd031d7d0d2e7f4e7f29351e321769d8",
+  "app_package_sha256": "2fa87c008f65ba3e4a1401b61d2fedd420eb6d0cbbaa31c9342901f71b063331",
+  "app_package_git_tree": "4a1ae59c72efdd89b10b9dbcf0abdede486ecbbd",
+  "app_package_bytes": 9910158,
+  "app_package_files": 340,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -54,35 +91,36 @@
     "web_page": {
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
-      "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged)",
+      "declaration": "contribution/gui.json (pale.web root gui, public gui/public)",
+      "pictures": "gui/public/img/: 216 SVG files of original artwork, made by dev/build-art.cjs, served same-origin as /img/...",
+      "host": "runtime/web/server.cjs of main a53babc (public, unchanged)",
       "tools": "Agent tools only, filtered by the run policy"
     }
   },
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 48,
-        "pass": 48,
+        "tests": 49,
+        "pass": 49,
         "fail": 0,
         "skipped": 0
       },
       "node18": {
-        "tests": 48,
-        "pass": 48,
+        "tests": 49,
+        "pass": 49,
         "fail": 0,
         "skipped": 0
       }
     },
     "standalone_event_example": "examples/run.cjs passed from a copy of apps/turnrow alone, with only PATH and LANG set, on both Node versions",
-    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every file byte-identical on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs, dev/build-dataset.cjs and dev/build-art.cjs, run in that order in a copy, left every file byte-identical on both Node versions",
     "public_app_verifier": {
       "node22": 49,
       "node18": 49,
       "passed": true
     },
     "ci_submission_verifier": {
-      "command": "node runtime/ci/verify-submissions.cjs . <out> 7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
       "selection": {
         "full": false,
         "ids": [
@@ -90,7 +128,8 @@
         ]
       },
       "node22": "turnrow: PASS",
-      "node18": "turnrow: PASS"
+      "node18": "turnrow: PASS",
+      "note": "the base is main a53babc, which the branch has merged; against the PR base 7a05aa9 the merge makes the job select every App"
     },
     "mcp_walkthrough": {
       "node22": {
@@ -137,6 +176,7 @@
       "checks": 49,
       "passed": true,
       "node": "v22.23.2",
+      "base": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
       "selection": {
         "full": false,
         "ids": [
@@ -206,38 +246,38 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 16,
-          "load_request_bytes": 1159472,
+          "load_request_bytes": 1160192,
           "mcp_line_limit_bytes": 2097152,
           "mcp_calls": 72,
-          "median_call_ms": 153,
-          "slowest_call_ms": 1812.4,
-          "calls_over_500_ms": 1,
+          "median_call_ms": 181.3,
+          "slowest_call_ms": 441.2,
+          "calls_over_500_ms": 0,
           "validate_seed_ms": [
-            35.3,
-            23.7,
-            17.7
+            40,
+            24.9,
+            18.4
           ]
         },
         "node18": {
           "checks": 16,
-          "load_request_bytes": 1159472,
+          "load_request_bytes": 1160192,
           "mcp_line_limit_bytes": 2097152,
           "mcp_calls": 72,
-          "median_call_ms": 183.5,
-          "slowest_call_ms": 1547.4,
-          "calls_over_500_ms": 1,
+          "median_call_ms": 263.3,
+          "slowest_call_ms": 875.5,
+          "calls_over_500_ms": 2,
           "validate_seed_ms": [
-            34.7,
-            22.3,
-            19.2
+            71.3,
+            32.5,
+            35.6
           ]
         }
       },
-      "timing_note": "The demo times every MCP call against the runtime client's 6 s request timeout. The machine was shared with other builds (load average about 6 to 14 during these runs), so single calls vary; README \"Performance\" gives p50, p95 and max pooled over four Node 18 runs."
+      "timing_note": "The demo times every MCP call against the runtime client's 6 s request timeout. The machine was shared with other builds (load average 6.01 before the collection and 13.12 after it), so single calls vary."
     },
     "browser_acceptance": {
       "command": "node apps/turnrow/tests/browser.cjs --out docs/validation/turnrow/evidence",
-      "browser": "Chromium 141.0.7390.37",
+      "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
       "playwright": "1.56.1",
       "viewports": {
         "desktop": {
@@ -252,55 +292,221 @@
       "browser_timezone": "Asia/Kolkata",
       "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 120,
-        "steps": 86,
-        "sequences": 13,
+        "checks": 225,
+        "steps": 146,
+        "sequences": 16,
         "passed": true,
-        "mcp_confirmations": 98,
+        "mcp_confirmations": 202,
+        "core_interactions": 6,
+        "controls": {
+          "pages": 14,
+          "controls": 385,
+          "used": 385,
+          "responded": 385,
+          "dead": 0
+        },
         "unexpected_console": 0,
+        "unexpected_failed_requests": 0,
+        "expected_failed_requests": 15,
+        "aborted_by_navigation": 2,
         "visible_scan": {
-          "states": 86,
-          "times": 351,
+          "states": 146,
+          "times": 611,
           "ids_watched": 1931,
           "hits": 0
         }
       },
       "node18": {
-        "checks": 120,
-        "steps": 86,
-        "sequences": 13,
+        "checks": 225,
+        "steps": 146,
+        "sequences": 16,
         "passed": true,
-        "mcp_confirmations": 98,
+        "mcp_confirmations": 202,
+        "core_interactions": 6,
+        "controls": {
+          "pages": 14,
+          "controls": 385,
+          "used": 385,
+          "responded": 385,
+          "dead": 0
+        },
         "unexpected_console": 0,
+        "unexpected_failed_requests": 0,
+        "expected_failed_requests": 15,
+        "aborted_by_navigation": 3,
         "visible_scan": {
-          "states": 86,
-          "times": 351,
+          "states": 146,
+          "times": 611,
           "ids_watched": 1931,
           "hits": 0
         }
       },
+      "installed_chrome": {
+        "browser": "Google Chrome 158.0.8127.107",
+        "node": "v22.23.2",
+        "command": "node apps/turnrow/tests/browser.cjs --channel chrome",
+        "checks": 225,
+        "steps": 146,
+        "sequences": 16,
+        "passed": true,
+        "mcp_confirmations": 202,
+        "core_interactions": 6,
+        "controls": {
+          "pages": 14,
+          "controls": 385,
+          "used": 385,
+          "responded": 385,
+          "dead": 0
+        },
+        "unexpected_console": 0,
+        "unexpected_failed_requests": 0,
+        "expected_failed_requests": 14,
+        "aborted_by_navigation": 0,
+        "visible_scan": {
+          "states": 146,
+          "times": 611,
+          "ids_watched": 1931,
+          "hits": 0
+        }
+      },
+      "expected_failures": [
+        {
+          "at": "w2-4",
+          "run": "browser-turnrow-ines",
+          "url": "/api/call",
+          "failure": "net::ERR_CONNECTION_RESET"
+        },
+        {
+          "at": "s4-5",
+          "run": "browser-turnrow-read-only",
+          "url": "/api/call",
+          "failure": "HTTP 403"
+        },
+        {
+          "at": "p4-19",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 403"
+        },
+        {
+          "at": "p4-21",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-22",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-22",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-22",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-24",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-24",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-24",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-25",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-25",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-25",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-25",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        },
+        {
+          "at": "p4-25",
+          "run": "browser-turnrow-part4",
+          "url": "/api/call",
+          "failure": "HTTP 400"
+        }
+      ],
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "references": 12
+      "screenshots": "JPEG, converted from the test's PNG files (see report_edits)",
+      "help_pages_kept_as_context": 8
     },
-    "local_merge_with_main": {
-      "main": "b4c340d (upstream/main, \"Merge pull request #291: experimental LifePack format example\")",
-      "merged_into": "851a60d (the same package content), merged with --no-commit in a scratch worktree before the package commit was made",
-      "node": "v22.23.2",
-      "business_tests": "48/48",
-      "walkthrough_checks": 83,
-      "dataset_demo_checks": 16,
-      "verifier_checks": 49,
-      "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
-      "ci_submission_verifier": "turnrow: PASS",
-      "ci_selection": {
-        "full": false,
-        "ids": [
-          "turnrow"
-        ]
+    "layout_comparison": {
+      "folder": "apps/turnrow/evidence/layout/",
+      "report": "apps/turnrow/evidence/layout/report/index.html",
+      "skill": "skills/env/skills/gui-layout-compare/ on main a53babc, unmodified",
+      "status": "pass",
+      "complete": true,
+      "expected_pairs": 13,
+      "scored_pages": 13,
+      "average": 0.6691,
+      "pass_mark": 0.5,
+      "pairs": {
+        "checkout-summary": 0.7752,
+        "event-listings": 0.6654,
+        "event-quantity": 0.6119,
+        "event-section": 0.7206,
+        "explore-category": 0.4601,
+        "explore-home": 0.8101,
+        "notices": 0.3701,
+        "price-alert-set": 0.8555,
+        "price-breakdown": 0.7752,
+        "search-results": 0.5543,
+        "sell-event-search": 0.7225,
+        "sell-events": 0.6525,
+        "sell-start": 0.7246
       },
-      "reference_suite": "22/22",
-      "conflicts": 0
+      "before": {
+        "package": "851a60d",
+        "average": 0.6006,
+        "complete": true,
+        "text": "apps/turnrow/evidence/layout/before/layout-compare.txt"
+      },
+      "viewport": "1360x900 on both sides",
+      "run_complete": true,
+      "candidate_measured_on": "0fa1c62ee59c6b615df2b86cbaffde59371e8c36",
+      "candidate_facts_on_package_commit": {
+        "commit": "f69c715dfd031d7d0d2e7f4e7f29351e321769d8",
+        "check": "Turnrow's side measured again on this commit; candidate facts byte-identical to candidate.json (cmp, shot paths aside)",
+        "identical": true
+      },
+      "reference_pictures": "third-party pictures and the contributor's own data blurred by capture/measure.py after measuring",
+      "note": "the scores support layout review; they are not App acceptance"
     }
   },
   "reports": [
@@ -318,7 +524,7 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In evidence/report.json, each screenshot name was changed from .png to .jpg: the browser test writes PNG files, which were converted to JPEG (quality 70, then optimised losslessly with jpegtran) to keep the evidence small. No other report was edited.",
   "not_claimed": [
     "agent or model trials",
     "reviewer console",
@@ -326,17 +532,40 @@
     "maintainer acceptance",
     "official PR CI on the implementation commit",
     "human review of realism and invented names",
-    "reference screens for W6 price alerts (not captured) and the signed-in seller pages (help pages instead, as accepted)"
+    "layout pairs for StubHub's and SeatGeek's signed-in pages (N/A: no selling account; the captures were signed out), the phone layout (N/A: StubHub refuses scripted browsers) and a postponed event (N/A: none found)"
   ],
   "additions_to_proposal_wording": [
     "the clock rule for every write and event, and its strict rules (README \"State and time\")",
     "tests/consistency.cjs and tests/realism.cjs (28 rules) run by the business tests on the delivered dataset and on a bad copy",
     "web page details beyond the plan: a maximum-price filter, \"Seats together\", a soonest-delivery sort, and change banners on each listing, sale and purchase card"
   ],
+  "added_after_approval": {
+    "asked_in": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7337592121",
+    "against": "the approved plan at proposal commit 13b35ce (approval of 2026-11-30)",
+    "items": [
+      "original pictures: 216 SVG files (66 shows, 147 seat views, 3 venues) from dev/build-art.cjs, shown with <img> on Explore, search, the event page, the order summary, the Sell page and the record cards",
+      "the event in one row at the top of the event page; Explore category, city and month filters; search with \"In these results\" cards",
+      "a Sell page (#/sell) with \"Find your event\" (#/sell/find)",
+      "order cards for listings, sales, purchases, claims and alerts instead of label-and-value rows; notice links that open the record",
+      "\"Showing N of M\" with \"Show more\" on lists, and a notice when a show has more listings than one read returns",
+      "shared state as in Lyra: a re-read every 3 s while idle and on focus, a conflict shown and then reloaded, a loading state on page switches",
+      "browser checks of GUI standard part 4: every route by direct visit, reload, back and forward; every visible control used; no unexpected errors or failed requests; fixed limits",
+      "the layout comparison with StubHub and SeatGeek in apps/turnrow/evidence/layout/ (13 pairs, third-party pictures blurred)",
+      "unknown addresses show Not found; a link to a missing record says so",
+      "a busy Host: reads sent again on Core's lock answer or the Host's timeout, then an in-page error with Retry; a failed background check reported on the status line",
+      "a tab icon (original artwork), and the browser suite run in installed Google Chrome as well",
+      "browser sequence R1: the refused and empty cases the page can reach, each with its message"
+    ]
+  },
   "revisions": [
     {
       "package": "851a60d",
+      "head": "c13d793",
       "note": "first v1 submission: package, evaluation dataset and business web page"
+    },
+    {
+      "package": "f69c715",
+      "note": "implementation review of 2026-12-02: original pictures, Explore filters, order cards, the Sell page, shared-state refresh, full control checks, refused cases, busy-Host handling, a tab icon and the complete layout comparison"
     }
   ]
 }
