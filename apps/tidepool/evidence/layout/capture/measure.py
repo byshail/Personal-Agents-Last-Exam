@@ -13,7 +13,8 @@ picture relative to OUT.json.
 ref: the original pages. The public ones (Spotify signed out, Apple Podcasts) are loaded live; the signed-in ones
 (Spotify, Pocket Casts) are the MHTML files saved by hand in the contributor's Brave browser (Chromium), in MHTML_DIR,
 outside the repository. Before measuring, the script removes what is not the page, and prints what it removed:
-  - the overlay a browser extension of the contributor's Brave browser adds to every page it saved from Pocket Casts: a
+  - an overlay the contributor's Brave browser added to every page it saved from Pocket Casts (an extension or Brave
+    itself; the saved files do not say which): a
     body-level <div> with no attributes and no child elements, drawn through a shadow root (a pill at the bottom and a
     coloured edge);
   - Pocket Casts' cookie banner (form.a8c-cookie-banner), still open in the saved pages;
@@ -88,8 +89,9 @@ PAIRS = [
 # Removes what is not the page; returns what it removed.
 CLEAN = r"""() => {
   const removed = [];
-  // A browser extension's overlay: a body-level <div> with no attributes and no child elements (it draws through a shadow root).
-  for (const d of [...document.body.children]) if (d.tagName === 'DIV' && !d.attributes.length && !d.childElementCount) {d.remove(); removed.push('extension overlay');}
+  // The overlay the contributor's Brave browser added to the saved pages (an extension or Brave itself; the files do not say
+  // which): a body-level <div> with no attributes and no child elements (it draws through a shadow root).
+  for (const d of [...document.body.children]) if (d.tagName === 'DIV' && !d.attributes.length && !d.childElementCount) {d.remove(); removed.push('browser overlay');}
   for (const sel of ['form.a8c-cookie-banner', '#onetrust-consent-sdk', '#onetrust-banner-sdk']) for (const e of document.querySelectorAll(sel)) {e.remove(); removed.push('cookie banner');}
   // spotify.com's location suggestion: a full-width bar at the very top whose link reads "<country> (<language>)".
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

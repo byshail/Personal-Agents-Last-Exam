@@ -136,7 +136,7 @@ These explain the pairs below 0.50, from the structure tables in [layout-compare
     - `album` (then the single) and `episode` came out byte-identical. The album's reference was later replaced by the EP, measured and pictured together on 2026-12-03 at 17:53 UTC.
   - **The Apple Podcasts show page (`show`):** its facts had changed, so it keeps the picture taken with its facts on 2026-12-02.
 - **Removed before measuring** ([capture/measure.py](capture/measure.py), printed per pair as it runs):
-  - a browser extension's overlay on the saved pages (an empty body-level `<div>` drawing through a shadow root: a pill at the bottom and a coloured edge);
+  - an overlay the contributor's Brave browser added to the saved pages, from an extension or from Brave itself (the saved files do not say which): an empty body-level `<div>` drawing through a shadow root, a pill at the bottom and a coloured edge;
   - Pocket Casts' cookie banner, still open in the saved pages;
   - the OneTrust cookie layer of Spotify's live pages;
   - spotify.com's bar suggesting a country and language for the visitor's location.
