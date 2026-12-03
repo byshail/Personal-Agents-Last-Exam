@@ -21,7 +21,7 @@ SETTLE = 1200                              # the skill's default settle time, in
 # <member> stands for the contributor's Letterboxd member name, which is not published.
 PAIRS = [
     ("browse", "#/titles", "https://www.imdb.com/search/title/?title_type=feature,tv_series&sort=alpha,asc", "browse.mhtml"),
-    ("search", "#/titles/Lantern", "https://www.imdb.com/find/?q=lantern&s=tt", "search.mhtml"),
+    ("search", "#/titles/night", "https://www.imdb.com/find/?q=night&s=tt", "search-night.mhtml"),
     ("title", "#/title/tt-lantern-hill", "https://www.imdb.com/title/tt0111161/", "title.mhtml"),
     ("title-offers", "#/title/tt-lantern-hill", "https://www.justwatch.com/us/movie/the-shawshank-redemption", "title-offers.mhtml"),
     ("credits", "#/title/tt-lantern-hill/credits", "https://www.imdb.com/title/tt0111161/fullcredits/", "credits.mhtml"),
@@ -35,6 +35,10 @@ PAIRS = [
     ("lists", "#/lists", "https://letterboxd.com/official/lists/", "lists.mhtml"),
     ("list", "#/list/ls-02", "https://letterboxd.com/official/list/letterboxds-top-500-films/", "list.mhtml"),
     ("edit", "#/title/tt-lantern-hill/edit", "https://contribute.imdb.com/updates/edit?edit=legacy/title/tt0111161/", "edit.mhtml"),
+    ("edit-runtime", "#/title/tt-lantern-hill/edit/runtime", "https://contribute.imdb.com/updates/edit (the Running Times form, reached with “Correct / Delete” and “Continue »”)", "edit-runtime.mhtml"),
+    # Letterboxd's New list form, saved once and empty, is the original of both Kinodex list forms
+    ("list-new", "#/list/new", "https://letterboxd.com/list/new/", "list-new.mhtml"),
+    ("list-edit", "#/list/ls-02/edit", "https://letterboxd.com/list/new/", "list-new.mhtml"),
     ("notices", "#/notices", "https://letterboxd.com/activity/incoming/", "notices.mhtml"),
 ]
 # Both sides are empty on this pair: the contributor's new Letterboxd account has no incoming activity, so Kinodex is

@@ -6,20 +6,20 @@ Open `report/index.html` from a checkout to see each pair side by side with its 
 
 ## Result
 
-**Complete: all 16 expected pairs are measured and scored** (`complete: true`). Six more Kinodex pages have no original page to compare against. They are N/A, each with its reason below, and are left out of both measurement lists.
+**Complete: all 19 expected pairs are measured and scored** (`complete: true`). Seven more Kinodex pages have no original page to compare against. They are N/A, each with its reason below, and are left out of both measurement lists.
 
-| | Average over the 16 pairs | Average over the 15 Kinodex pages (the title page counted once) | Status (`layout_compare.py --json`) |
-| --- | ---: | ---: | --- |
-| Before: the pushed package `7808750` | 0.428 | 0.409 | `fail`, `complete: true`, 16 of 16 pairs scored |
-| After: this package | **0.514** | 0.499 | `pass`, `complete: true`, 16 of 16 pairs scored |
+| | Average over the 19 pairs | Average over the 18 Kinodex pages (the title page counted once) | Average over the 18 original pages (Letterboxd's New list page counted once) | Status (`layout_compare.py --json`) |
+| --- | ---: | ---: | ---: | --- |
+| Before: the pushed package `7808750` | 0.426 | 0.410 | 0.427 | `fail`, `complete: true`, 19 of 19 pairs scored |
+| After: this package | **0.503** | 0.490 | 0.511 | `pass`, `complete: true`, 19 of 19 pairs scored |
 
 Pass mark 0.50, ceiling 0.97, the skill's defaults. The skill computes its status over the pairs.
 
 **Coverage:**
-- **Original pages:** 16 distinct pages: 8 IMDb, 2 JustWatch and 6 Letterboxd. Each pair has its own original page, so the average per original page is the per-pair average, 0.514.
-- **Kinodex routes:** 15. The `title` and `title-offers` pairs both measure Kinodex's title page, `#/title/tt-lantern-hill`, against IMDb's and JustWatch's title pages. Counting that page once, at the mean of its two scores (0.557 and 0.903), the average over the 15 Kinodex pages is **0.499, under the 0.50 pass mark**.
+- **Original pages:** 18 distinct pages: 9 IMDb, 2 JustWatch and 7 Letterboxd. The `list-new` and `list-edit` pairs both measure Kinodex's list forms against Letterboxd's New list form, saved once. Counting that page once, at the mean of its two scores (0.245 and 0.460), the average over the 18 original pages is 0.511.
+- **Kinodex routes:** 18. The `title` and `title-offers` pairs both measure Kinodex's title page, `#/title/tt-lantern-hill`, against IMDb's and JustWatch's title pages. Counting that page once, at the mean of its two scores (0.557 and 0.903), the average over the 18 Kinodex pages is **0.490, under the 0.50 pass mark**.
 
-Seven pairs score below 0.50. The note beside each in the table says why, from the facts that differ most in its structure table.
+Ten pairs score below 0.50. The note beside each in the table says why, from the facts that differ most in its structure table.
 
 ## Pairs
 
@@ -28,7 +28,7 @@ Original pages are named by their URL. Kinodex pages are named by their route on
 | Pair | Kinodex route and state | Original page and state | Before | After | Note |
 | --- | --- | --- | ---: | ---: | --- |
 | `browse` | `#/titles`: all 184 titles, A to Z, the first 25, no filter | IMDb advanced title search, movies and TV series, A to Z, `https://www.imdb.com/search/title/?title_type=feature,tv_series&sort=alpha,asc`, signed in | 0.44 | 0.44 | **Below 0.50.** IMDb sets its results beside a "Search filters" column (2 columns), and each result carries a plot summary across the row. IMDb's text therefore starts at 57 px and runs 1,113 px wide. Kinodex puts its filters above one list, and each row holds the title, year, rating and genres beside the poster. Its text starts after the poster (151 px) and runs 194 px wide. The rows agree: 4 cells each, and 64–69 % on size. |
-| `search` | `#/titles/Lantern`: the 2 titles that match "Lantern" | IMDb search for "lantern" in titles, `https://www.imdb.com/find/?q=lantern&s=tt`, signed in | 0.19 | 0.21 | **Below 0.50.** The evaluation dataset has 2 titles that match "Lantern", and the skill measures a list only from 3 rows, so Kinodex's side has no list facts. IMDb shows a long list of matches beside a "More results" column. Both sides search for the same word. |
+| `search` | `#/titles/night`: the 16 titles that match "night" (4 by name, 12 by synopsis) | IMDb search for "night" in titles, `https://www.imdb.com/find/?q=night&s=tt`, signed in | 0.49 | 0.49 | **Below 0.50.** IMDb sets its results beside a "More results" column (2 columns, 856 px), and its text runs 1,002 px wide, across both. Kinodex has one column, and each row holds the title, year, rating and genres beside the poster, so its text runs 189 px wide. The text starts at the same place (96 %), and the rows agree on height (86 %). Both sides search for the same word. |
 | `title` | `#/title/tt-lantern-hill`: Lantern Hill (2025) | IMDb title page, `https://www.imdb.com/title/tt0111161/`, signed in | 0.54 | 0.56 | Two columns on both sides, with the same column and content widths (96–97 %). IMDb opens with a photo and video band, and its pictures cover 36 % of the page against Kinodex's 10 %. |
 | `title-offers` | the same page as `title` | JustWatch title page, US, `https://www.justwatch.com/us/movie/the-shawshank-redemption`, signed out | 0.88 | 0.90 | Offers in a main column beside an "about" column on both sides, with 5 cells to an offer row. |
 | `credits` | `#/title/tt-lantern-hill/credits`: the full cast and crew | IMDb full credits, `https://www.imdb.com/title/tt0111161/fullcredits/`, signed in | 0.36 | 0.36 | **Below 0.50.** IMDb's title sub-pages (credits, parents guide, episodes) share one frame. A 270 px band holds the Back link, the poster, the title and the page's name. The page then sits in an 856 px main column beside IMDb's "More to explore" column. That column's 412 px sections are the card facts, and its two pictures are most of the picture share (7 % of the page). Kinodex's sub-pages sit under its 101 px top bar with a breadcrumb, in one column across the page. The credit rows agree: 84 % on height, and 96 % on content width. |
@@ -42,34 +42,28 @@ Original pages are named by their URL. Kinodex pages are named by their route on
 | `lists` | `#/lists`: Dana's 6 lists | Letterboxd lists of one member (Letterboxd's own account), `https://letterboxd.com/official/lists/`, signed out | 0.43 | 0.49 | **Below 0.50.** Letterboxd sets its lists in a 670 px column beside a "List tags" column (2 columns). It leads each list row with a strip of five posters about 250 px wide, so most of its text starts at 471 px, after the strip; a row has 4 cells. Kinodex has no side column: its list rows run the whole 950 px column, with a stack of posters about 150 px wide and the text beside it, 2 cells to a row. |
 | `list` | `#/list/ls-02`: "Family night with Mira", 6 titles | Letterboxd list page, `https://letterboxd.com/official/list/letterboxds-top-500-films/`, signed out | 0.23 | 0.56 | Kinodex's list page now has Letterboxd's frame: a main column beside a side column, with the same content start and width (98–100 %). Letterboxd opens the list under a backdrop across the page and shows its films as a poster grid (55 % pictures); Kinodex's 6 posters cover 13 %. |
 | `edit` | `#/title/tt-lantern-hill/edit`: what to correct, nothing chosen | IMDb "Updating Information" for the film, `https://contribute.imdb.com/updates/edit?edit=legacy/title/tt0111161/`, signed in: nothing selected | 0.16 | 0.73 | Kinodex lays this page out as IMDb does: a centred form, one row per part of the title, each with its own control. |
+| `edit-runtime` | `#/title/tt-lantern-hill/edit/runtime`: "Runtime of a version" chosen, its form open below the list of parts (Theatrical · 104 min), nothing typed | IMDb's Running Times form for the film, `https://contribute.imdb.com/updates/edit` (reached from the `edit` page with Running Times set to "Correct / Delete" and "Continue »"), signed in: "Keep: 142 minutes", nothing typed | 0.15 | 0.34 | **Below 0.50.** The form sits where IMDb's does: its text starts at the same place (100 %) and runs as wide (98 %). Kinodex keeps the list of the title's parts above the open form, and its 5 rows are the row facts. IMDb's form page shows the Running Times section alone, with no list. The skill finds no top bar on IMDb's contributor pages (as on `edit`), so Kinodex's top bar counts as a difference. |
+| `list-new` | `#/list/new`: the new-list form, empty | Letterboxd's New list form, `https://letterboxd.com/list/new/`, signed in: empty | 0.49 | 0.24 | **Below 0.50, and lower than before.** Both forms are empty. The skill places a content column only when the main area has at least 12 pieces of text. Letterboxd's form has more labels and help text, while Kinodex's empty form has fewer than 12, so only the top bar is compared, as on `notices`. The pushed package's form ran across the whole page and had enough text for a content column (starting at 64 px against Letterboxd's 205 px). |
+| `list-edit` | `#/list/ls-02/edit`: "Edit list" for "Family night with Mira" (Friends, its description, 6 titles), nothing changed | The same Letterboxd page as `list-new`, empty | 0.30 | 0.46 | **Below 0.50.** The states differ: Letterboxd's form is empty, while Kinodex's edit form holds the list's 6 titles, and those 6 rows (5 cells each) have nothing to match on Letterboxd's side. The two forms line up: the text starts at the same place (100 %) and runs as wide (96 %). |
 | `notices` | `#/notices`: empty (a run of the same dataset at Jan 1, 2025, before any notice) | Letterboxd Activity → Incoming, `https://letterboxd.com/activity/incoming/`, signed in: empty (a new account) | 0.24 | 0.24 | **Below 0.50.** Both pages are empty. The skill places a content column only when the main area has at least 12 pieces of text. Letterboxd's profile bar under the top bar gives it that; Kinodex's empty page has 8, so only the top bar is compared. Kinodex's populated notices page is not compared, because the account's incoming activity is empty. |
 
 ### The "more alike" lines
 
-`layout_compare.py` adds "more alike the reference page X: check that this pair shows the same page" when Kinodex's page scores higher against another pair's original. Twelve pairs carry the line. Each pair was checked: it shows the same kind of page as its original, in the states the table above gives. The lines come from originals that share a frame or a shape:
+`layout_compare.py` adds "more alike the reference page X: check that this pair shows the same page" when Kinodex's page scores higher against another pair's original. Fourteen pairs carry the line. Each pair was checked: it shows the same kind of page as its original, in the states the table above gives. The lines come from originals that share a frame or a shape:
 
 | Pair | More alike | Why the pair stands |
 | --- | --- | --- |
 | `title` | `title-offers` (0.90) | The same Kinodex page is measured in both pairs, and it is laid out closer to JustWatch's title page. |
 | `person` | `title` (0.56) | IMDb's name and title pages share a frame: the photo and video band and the side column. |
-| `browse`, `credits`, `log`, `reviews` | `watch` (0.60, 0.57, 0.70, 0.68) | JustWatch's search is a plain list of wide rows under a top bar, the shape most Kinodex pages have. |
+| `browse`, `credits`, `log`, `reviews`, `search`, `list-edit` | `watch` (0.60, 0.57, 0.70, 0.68, 0.56, 0.64) | JustWatch's search is a plain list of wide rows under a top bar, the shape most Kinodex pages have. |
 | `episodes` | `browse` (0.56) | IMDb's title search is a list of rows with a picture at the left, as Kinodex's episode rows are. |
 | `guide`, `lists` | `edit` (0.51, 0.58) | IMDb's edit form is one centred column of single-cell rows. |
 | `watchlist`, `list` | `log` (0.62, 0.57) | Letterboxd's pages share one frame: the 72 px top bar and a 670 px main column beside a side column. |
-| `search` | `notices` (0.63) | With 2 results, Kinodex's search page has no list, like the empty notices page. |
-
-### Kinodex forms without a pair
-
-These Kinodex pages are forms opened from paired pages. No original page was saved for them, so they are in neither measurement list:
-- `#/title/<id>/edit/<part>`: the form for one part of a title, opened by "Suggest a change" on the `edit` page. IMDb's "Updating Information" was saved with nothing selected, and the `edit` pair measures that page.
-- `#/watchlist/edit`: reordering the watchlist.
-- `#/list/new` and `#/list/<id>/edit`: the list form.
-
-Every other Kinodex address shows a paired or N/A page in another state: a filter, a page of results, a season or the viewer whose synopses stay hidden, a log for one episode, or an earlier version of a parents guide.
+| `edit-runtime` | `edit` (0.73) | Kinodex's runtime form keeps the list of parts that its `edit` page shows; IMDb's form page shows the one section alone. |
 
 ### N/A, with reasons and a proposed alternative
 
-These pairs are left out of both measurement lists. Each is also listed in the GUI evidence index with its reason.
+These pairs are left out of both measurement lists. Each is also listed in the GUI evidence index with its reason. Every other Kinodex address shows a paired or N/A page in another state: a filter, a page of results, a season or the viewer whose synopses stay hidden, a log for one episode, a correction form for another part of a title, or an earlier version of a parents guide.
 
 | Kinodex page | Original page | Why there is no original screenshot | Proposed alternative, for the reviewer to agree |
 | --- | --- | --- | --- |
@@ -79,6 +73,7 @@ These pairs are left out of both measurement lists. Each is also listed in the G
 | Alerts `#/alerts` | JustWatch's list of titles it will notify about (signed in) | The contributor has no JustWatch account and is not signed in to JustWatch. | Create a JustWatch account for the capture, if the reviewer asks for this pair. JustWatch's "Notify me" control is in the `watch` reference. |
 | Account `#/account` | JustWatch streaming-services settings (signed in) | Same reason as alerts. | As for alerts, with the same new account. |
 | Corrections `#/corrections` | IMDb contribution history (signed in) | The contributor's IMDb account has no contributions. Making one would submit an edit to IMDb's real data. | Measure IMDb's contribution history in its empty state against Kinodex's corrections page in its empty state, as the `notices` pair does. |
+| Watchlist order `#/watchlist/edit` | None: Letterboxd has no page that reorders a watchlist | Letterboxd's watchlist has no manual order. The saved watchlist page's sort menu has only sorts: Film Name, Film Popularity, Shuffle, Newest or Earliest First, Highest or Lowest First, Longest or Shortest First, and films related to ones you liked. Its side panel offers Make this list private, Import, Export and Clear watchlist. Kinodex's page moves titles up or down and saves the order once. | None on Letterboxd, whose watchlist has only sorts. The order is covered by the `watchlist` pair and by the browser test's W3 screenshots in the GUI evidence: `w3-01` (the poster grid in watchlist order), `w3-02` ("Edit order", then "Top" on two titles, nothing saved yet) and `w3-03` ("Save order": one save, watchlist version 2). |
 
 ## How it was measured
 
@@ -140,18 +135,21 @@ Page structure, the site's interface text, and film and series titles stay reada
   `capture/finish.py` stores each picture once: the facts files' `shot` paths point at the report's copy. It then proves the run reproduces. On the committed facts files, `layout_compare.py` prints `layout-compare.txt` and `layout-compare-before.txt` byte for byte (with `--no-report`). Every `shot` resolves inside this folder, and the report loads nothing from elsewhere. No facts file, text file or report holds a local path or a saved file's name.
 - **The saved pages are not committed.** They hold the original sites' whole pages, and some hold the contributor's account. The contributor keeps them outside the repository. They were saved by the contributor in their own Chrome, as "Webpage, Single File". Their capture record, from each file's `Date` header:
 
-  | Saved (UTC, 2026-12-02) | Pages | Signed in |
+  | Saved (UTC) | Pages | Signed in |
   | --- | --- | --- |
-  | 08:48–09:05 | `edit` (IMDb); `watchlist`, `log`, `notices` (Letterboxd) | yes, to IMDb and to Letterboxd |
-  | 19:26–19:27 | `browse`, `search`, `title`, `credits`, `person`, `guide`, `episodes` (IMDb) | yes, to IMDb |
-  | 19:26–19:27 | `title-offers`, `watch` (JustWatch); `reviews` (Letterboxd) | no |
-  | 19:47 | `lists`, `list` (Letterboxd) | no |
+  | 2026-12-02 08:48–09:05 | `edit` (IMDb); `watchlist`, `log`, `notices` (Letterboxd) | yes, to IMDb and to Letterboxd |
+  | 2026-12-02 19:26–19:27 | `browse`, `title`, `credits`, `person`, `guide`, `episodes` (IMDb) | yes, to IMDb |
+  | 2026-12-02 19:26–19:27 | `title-offers`, `watch` (JustWatch); `reviews` (Letterboxd) | no |
+  | 2026-12-02 19:47 | `lists`, `list` (Letterboxd) | no |
+  | 2026-12-03 00:41–00:47 | `search` (IMDb, "night"), `edit-runtime` (IMDb); `list-new` and `list-edit` (one Letterboxd save) | yes, to IMDb and to Letterboxd |
 
   States:
   - `watchlist`: 8 films added for the capture and removed afterwards;
   - `log`: the "I watched…" dialog open, nothing typed or saved. The saved file's address ends in `/review/`; the page's own `og:url` is the film page given above;
   - `notices`: Activity → Incoming, empty (a new account);
   - `edit`: IMDb's "Updating Information" from "Edit page", nothing selected or submitted;
+  - `edit-runtime`: from the same page, "Running Times" set to "Correct / Delete" and "Continue »" pressed. The Running Times form opened ("Keep: 142 minutes"), and nothing was typed or pressed on it. Its address is `https://contribute.imdb.com/updates/edit`, reached by a form post;
+  - `list-new` and `list-edit`: Letterboxd's New list form, empty, closed without saving;
   - every other page: as it opens at its URL.
 
   The URLs above name the contributor's member page as `<member>`.

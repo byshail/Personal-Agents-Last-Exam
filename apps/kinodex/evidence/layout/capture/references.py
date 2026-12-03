@@ -103,8 +103,9 @@ BLUR = r"""original => {
     if (r.top < 120 && /(user|account|profile|avatar|signed-?in|my-?jw)/i.test(id)
         && !/^(sign in|log in|create account|sign up|join)$/i.test((e.innerText || '').trim())) mark(e, 'account', '20');
   }
-  // people: IMDb names and users, JustWatch people, Letterboxd members (a link to a single-segment member page)
-  const RESERVED = /^\/(films?|lists?|members|journal|activity|settings|search|about|pro|apps|help|contact|gifts|api|year-in-review|video-store|reviews|legal|welcome|sign-in|create-account|news|tags?|actor|director|studio|crew|genre|services|countries|languages|decade|user|imdb|showcase|hq)\/?$/i;
+  // people: IMDb names and users, JustWatch people, Letterboxd members (a link to a single-segment member page, not one
+  // of Letterboxd's own single-segment pages such as /link/, whose "Film" would otherwise be swept as a name)
+  const RESERVED = /^\/(films?|lists?|members|journal|activity|settings|search|about|pro|apps|help|contact|gifts|api|year-in-review|video-store|reviews|legal|welcome|sign-in|create-account|news|tags?|actor|director|studio|crew|genre|services|countries|languages|decade|user|imdb|showcase|hq|link|patron|upgrade|import|export|privacy|terms|sign-out|logout)\/?$/i;
   let self = ''; try { self = new URL(original).pathname; } catch (e) { /* not a URL: no link is the page itself */ }
   for (const a of document.querySelectorAll('a[href]')) {
     let u; try { u = new URL(a.getAttribute('href'), original); } catch (e) { continue; }

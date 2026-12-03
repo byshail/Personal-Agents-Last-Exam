@@ -38,9 +38,9 @@
  },
  "search": {
   "facts_version": 9,
-  "url": "http://127.0.0.1/#/titles/Lantern",
+  "url": "http://127.0.0.1/#/titles/night",
   "viewport": 1360,
-  "scroll_h": 900,
+  "scroll_h": 2143,
   "top": {
    "h": 101,
    "bg": "rgb(36, 34, 106)"
@@ -50,14 +50,18 @@
   },
   "columns": {
    "n": 1,
-   "w": 605
+   "w": 189
   },
   "content": {
-   "x": 64,
-   "w": 605
+   "x": 151,
+   "w": 189
   },
   "cards": null,
-  "rows": null,
+  "rows": {
+   "w": 1230,
+   "h": 109,
+   "cells": 3
+  },
   "pictures": 0,
   "type": {
    "body_px": 14,
@@ -545,6 +549,110 @@
    "text": "rgb(27, 30, 44)"
   },
   "shot": "report/shots/app-742c0405e0d259a3ff93f2d9110a9c03702df6250d15d3aafbb588dbf70be78b.jpg"
+ },
+ "edit-runtime": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/title/tt-lantern-hill/edit/runtime",
+  "viewport": 1360,
+  "scroll_h": 1036,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 935
+  },
+  "content": {
+   "x": 200,
+   "w": 935
+  },
+  "cards": null,
+  "rows": {
+   "w": 960,
+   "h": 55,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-5140c542363df2e77ddad2911459484fa357ffe8293e64a108e8912f220f9c1f.jpg"
+ },
+ "list-new": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/list/new",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 0
+  },
+  "content": null,
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-fbd864509888f58c1c368e784e122e6471a7c7b4668e4ce4d043e8f6a95f7f55.jpg"
+ },
+ "list-edit": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/list/ls-02/edit",
+  "viewport": 1360,
+  "scroll_h": 1075,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 907
+  },
+  "content": {
+   "x": 205,
+   "w": 907
+  },
+  "cards": null,
+  "rows": {
+   "w": 912,
+   "h": 68,
+   "cells": 5
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-6243d4cf5e7d788ebf514cd7e636766cdfb36d6fda022dceeb2336662fa40662.jpg"
  },
  "notices": {
   "facts_version": 9,
