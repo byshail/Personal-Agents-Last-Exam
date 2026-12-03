@@ -1,6 +1,6 @@
 {
   "schema": "kinodex.v1-evidence-index",
-  "recorded_at": "2026-12-03T06:52:40Z",
+  "recorded_at": "2026-12-03T21:48:57Z",
   "app_id": "kinodex",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -48,11 +48,11 @@
     "note": "every check in this index ran on the merged tree; no separate merge test is needed"
   },
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "d39047cd952f1f63d107225a1130d95d34e77d69",
-  "app_package_sha256": "05a67a56082d3c1b666b324d3295dca91d169cf6b7b300842abb7e53242426b3",
-  "app_package_git_tree": "0a22656642ba48c491e1e0701855f390b90d9a9a",
-  "app_package_bytes": 15681328,
-  "app_package_files": 1782,
+  "app_package_commit": "319b29dc9289caa6fea238633f185076bae9f2a4",
+  "app_package_sha256": "fafad6af91c5b76b2a0d31230d62a1dcb6447fa590d8091f59f6a802acf12cd5",
+  "app_package_git_tree": "dd5c798a7d219d035328321454323d6dee5ef75c",
+  "app_package_bytes": 16096273,
+  "app_package_files": 1788,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -299,11 +299,11 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 325,
-        "steps": 188,
-        "sequences": 29,
+        "checks": 379,
+        "steps": 216,
+        "sequences": 30,
         "passed": true,
-        "pages_scanned": 188,
+        "pages_scanned": 216,
         "scan_hits": {
           "ids": 0,
           "utc": 0,
@@ -315,9 +315,58 @@
         "failed_requests_by_class": {
           "provoked by the test": 12
         },
-        "provoked_failures_recorded": 11,
-        "routes_swept": 27,
-        "control_pages": 33,
+        "provoked_failures_recorded": 16,
+        "provoked_failures": {
+          "total": 16,
+          "by_kind": {
+            "refusal": 10,
+            "dropped reply": 1,
+            "denied write": 1,
+            "Host timeout": 4
+          },
+          "message_shown": 14,
+          "message_shown_measured": 13,
+          "message_shown_recorded_by_step": [
+            {
+              "sequence": "p2",
+              "step": 40,
+              "code": "host_timeout (HTTP 400, every read)"
+            }
+          ],
+          "no_message": 2,
+          "no_message_why": [
+            {
+              "sequence": "s4",
+              "step": 4,
+              "code": "permission_denied (HTTP 403)",
+              "why": "None: the request was sent outside the page, whose read-only run shows no write control"
+            },
+            {
+              "sequence": "p2",
+              "step": 37,
+              "code": "host_timeout (HTTP 400)",
+              "why": "None: the page asked the lists read again after 0.5 s"
+            }
+          ]
+        },
+        "console_lines": {
+          "total": 13,
+          "dropped_reply": 1,
+          "failed_requests": 12,
+          "other": 0
+        },
+        "routes_swept": 32,
+        "control_pages": 32,
+        "p2_other_steps": [
+          "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
+          "On Notices, click each \"The alert\" and \"The correction\" link.",
+          "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
+          "Open Lists while the Host times out once on the lists read.",
+          "Open Lists while the Host times out on every lists read (3 times).",
+          "The Host answers again; click Retry.",
+          "Open Lists by a fresh load while the Host times out on every read."
+        ],
         "live_updates": {
           "browser-kinodex-a": "paused",
           "browser-kinodex-early": "paused",
@@ -329,11 +378,11 @@
       },
       "node18": {
         "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
-        "checks": 325,
-        "steps": 188,
-        "sequences": 29,
+        "checks": 379,
+        "steps": 216,
+        "sequences": 30,
         "passed": true,
-        "pages_scanned": 188,
+        "pages_scanned": 216,
         "scan_hits": {
           "ids": 0,
           "utc": 0,
@@ -345,9 +394,58 @@
         "failed_requests_by_class": {
           "provoked by the test": 12
         },
-        "provoked_failures_recorded": 11,
-        "routes_swept": 27,
-        "control_pages": 33,
+        "provoked_failures_recorded": 16,
+        "provoked_failures": {
+          "total": 16,
+          "by_kind": {
+            "refusal": 10,
+            "dropped reply": 1,
+            "denied write": 1,
+            "Host timeout": 4
+          },
+          "message_shown": 14,
+          "message_shown_measured": 13,
+          "message_shown_recorded_by_step": [
+            {
+              "sequence": "p2",
+              "step": 40,
+              "code": "host_timeout (HTTP 400, every read)"
+            }
+          ],
+          "no_message": 2,
+          "no_message_why": [
+            {
+              "sequence": "s4",
+              "step": 4,
+              "code": "permission_denied (HTTP 403)",
+              "why": "None: the request was sent outside the page, whose read-only run shows no write control"
+            },
+            {
+              "sequence": "p2",
+              "step": 37,
+              "code": "host_timeout (HTTP 400)",
+              "why": "None: the page asked the lists read again after 0.5 s"
+            }
+          ]
+        },
+        "console_lines": {
+          "total": 13,
+          "dropped_reply": 1,
+          "failed_requests": 12,
+          "other": 0
+        },
+        "routes_swept": 32,
+        "control_pages": 32,
+        "p2_other_steps": [
+          "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
+          "On Notices, click each \"The alert\" and \"The correction\" link.",
+          "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
+          "Open Lists while the Host times out once on the lists read.",
+          "Open Lists while the Host times out on every lists read (3 times).",
+          "The Host answers again; click Retry.",
+          "Open Lists by a fresh load while the Host times out on every read."
+        ],
         "live_updates": {
           "browser-kinodex-a": "paused",
           "browser-kinodex-early": "paused",
@@ -361,11 +459,11 @@
         "browser": "Google Chrome 158.0.8127.107",
         "node": "v22.23.2",
         "command": "node apps/kinodex/tests/browser.cjs --channel chrome",
-        "checks": 325,
-        "steps": 188,
-        "sequences": 29,
+        "checks": 379,
+        "steps": 216,
+        "sequences": 30,
         "passed": true,
-        "pages_scanned": 188,
+        "pages_scanned": 216,
         "scan_hits": {
           "ids": 0,
           "utc": 0,
@@ -377,9 +475,58 @@
         "failed_requests_by_class": {
           "provoked by the test": 12
         },
-        "provoked_failures_recorded": 11,
-        "routes_swept": 27,
-        "control_pages": 33,
+        "provoked_failures_recorded": 16,
+        "provoked_failures": {
+          "total": 16,
+          "by_kind": {
+            "refusal": 10,
+            "dropped reply": 1,
+            "denied write": 1,
+            "Host timeout": 4
+          },
+          "message_shown": 14,
+          "message_shown_measured": 13,
+          "message_shown_recorded_by_step": [
+            {
+              "sequence": "p2",
+              "step": 40,
+              "code": "host_timeout (HTTP 400, every read)"
+            }
+          ],
+          "no_message": 2,
+          "no_message_why": [
+            {
+              "sequence": "s4",
+              "step": 4,
+              "code": "permission_denied (HTTP 403)",
+              "why": "None: the request was sent outside the page, whose read-only run shows no write control"
+            },
+            {
+              "sequence": "p2",
+              "step": 37,
+              "code": "host_timeout (HTTP 400)",
+              "why": "None: the page asked the lists read again after 0.5 s"
+            }
+          ]
+        },
+        "console_lines": {
+          "total": 13,
+          "dropped_reply": 1,
+          "failed_requests": 12,
+          "other": 0
+        },
+        "routes_swept": 32,
+        "control_pages": 32,
+        "p2_other_steps": [
+          "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
+          "On Notices, click each \"The alert\" and \"The correction\" link.",
+          "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
+          "Open Lists while the Host times out once on the lists read.",
+          "Open Lists while the Host times out on every lists read (3 times).",
+          "The Host answers again; click Retry.",
+          "Open Lists by a fresh load while the Host times out on every read."
+        ],
         "live_updates": {
           "browser-kinodex-a": "paused",
           "browser-kinodex-early": "paused",
@@ -389,118 +536,138 @@
           "browser-kinodex-part4": "on, except in the P1 address sweep"
         },
         "route_sweep": {
-          "routes": 27,
+          "routes": 32,
           "checks_per_route": 4,
-          "checks_passed": 109,
+          "checks_passed": 129,
           "note": "each route opened by its address, reloaded, left and returned with Back and Forward: the same page each time, no console message, page error or failed request (the tab icon request included), every picture loaded, no empty value shown",
           "by_route": [
             {
               "route": "#/titles",
-              "observed": "26 pictures, none broken; Browse titles / Type"
+              "observed": "26 pictures, none broken; \"Browse titles\""
             },
             {
               "route": "#/titles/~genre:Drama,page:2",
-              "observed": "26 pictures, none broken; Browse titles / Type"
+              "observed": "26 pictures, none broken; \"Browse titles\""
             },
             {
               "route": "#/titles/Harbour",
-              "observed": "4 pictures, none broken; Results for “Harbour” / Type"
+              "observed": "4 pictures, none broken; \"Results for “Harbour”\""
             },
             {
               "route": "#/title/tt-lantern-hill",
-              "observed": "19 pictures, none broken; Titles / /"
+              "observed": "19 pictures, none broken; \"Lantern Hill\""
             },
             {
               "route": "#/title/tt-lantern-hill/credits",
-              "observed": "10 pictures, none broken; Titles / /"
+              "observed": "11 pictures, none broken; \"Full cast & crew\""
             },
             {
               "route": "#/person/pp-0019",
-              "observed": "5 pictures, none broken; Titles / /"
+              "observed": "5 pictures, none broken; \"Eun-ji Blackwood\""
             },
             {
               "route": "#/title/tt-lantern-hill/guide",
-              "observed": "2 pictures, none broken; Titles / /"
+              "observed": "2 pictures, none broken; \"Parents guide\""
             },
             {
               "route": "#/title/tt-harbor-lights/episodes/1",
-              "observed": "7 pictures, none broken; Titles / /"
+              "observed": "8 pictures, none broken; \"Episodes\""
             },
             {
               "route": "#/title/tt-salt-year/edit/runtime",
-              "observed": "1 pictures, none broken; Titles / /"
+              "observed": "1 picture, none broken; \"Suggest an edit for Salt Year (2025)\""
             },
             {
               "route": "#/watch",
-              "observed": "36 pictures, none broken; Where to watch / Streaming, rental and purchase offers in US · as of Dec 1, 2026, 9:00 AM PST. Your services: Brightreel, Northcast."
+              "observed": "36 pictures, none broken; \"Where to watch\""
             },
             {
               "route": "#/watch/~wl:0,leaving:1",
-              "observed": "9 pictures, none broken; Where to watch / Streaming, rental and purchase offers in US · as of Dec 1, 2026, 9:00 AM PST. Your services: Brightreel, Northcast."
+              "observed": "9 pictures, none broken; \"Where to watch\""
             },
             {
               "route": "#/watchlist",
-              "observed": "15 pictures, none broken; Watchlist / YOU WANT TO SEE 14 TITLES"
+              "observed": "15 pictures, none broken; \"Watchlist\""
             },
             {
               "route": "#/watchlist/~sort:name",
-              "observed": "15 pictures, none broken; Watchlist / YOU WANT TO SEE 14 TITLES"
+              "observed": "15 pictures, none broken; \"Watchlist\""
             },
             {
               "route": "#/watchlist/edit",
-              "observed": "15 pictures, none broken; Watchlist / /"
+              "observed": "15 pictures, none broken; \"Edit watchlist order\""
             },
             {
               "route": "#/diary",
-              "observed": "123 pictures, none broken; Diary / Everything you have logged, most recently watched first."
+              "observed": "123 pictures, none broken; \"Diary\""
             },
             {
               "route": "#/diary/2025",
-              "observed": "129 pictures, none broken; Diary / Everything you have logged, most recently watched first."
+              "observed": "129 pictures, none broken; \"Diary\""
             },
             {
               "route": "#/entry/de-0001",
-              "observed": "3 pictures, none broken; Diary / /"
+              "observed": "3 pictures, none broken; \"Seven Against Four Hundred 2016\""
             },
             {
               "route": "#/log/tt-lantern-hill",
-              "observed": "2 pictures, none broken; Lantern Hill / /"
+              "observed": "2 pictures, none broken; \"I watched…\""
             },
             {
               "route": "#/reviews",
-              "observed": "101 pictures, none broken; Reviews / All"
+              "observed": "101 pictures, none broken; \"Reviews\""
             },
             {
               "route": "#/reviews/public/~n:100",
-              "observed": "201 pictures, none broken; Reviews / All"
+              "observed": "201 pictures, none broken; \"Reviews\""
             },
             {
               "route": "#/lists",
-              "observed": "31 pictures, none broken; Lists / 6 lists"
+              "observed": "31 pictures, none broken; \"Lists\""
             },
             {
               "route": "#/list/ls-02",
-              "observed": "7 pictures, none broken; Lists / /"
+              "observed": "7 pictures, none broken; \"Family night with Mira\""
             },
             {
               "route": "#/list/ls-02/edit",
-              "observed": "7 pictures, none broken; Lists / /"
+              "observed": "7 pictures, none broken; \"Edit list\""
             },
             {
               "route": "#/alerts",
-              "observed": "19 pictures, none broken; Alerts / Kinodex tells you when a title comes to your services, a price drops or a new season is added. Set alerts from a title page."
+              "observed": "19 pictures, none broken; \"Alerts\""
             },
             {
               "route": "#/corrections",
-              "observed": "10 pictures, none broken; Your corrections / Edits you suggested, with Kinodex’s decision and note. Suggest an edit from any title page."
+              "observed": "10 pictures, none broken; \"Your corrections\""
             },
             {
               "route": "#/notices",
-              "observed": "19 pictures, none broken; Notices / Alerts that fired, decisions on your corrections and parents guide updates for titles on your watchlist, newest first."
+              "observed": "19 pictures, none broken; \"Notices\""
             },
             {
               "route": "#/account",
-              "observed": "7 pictures, none broken; Account / Dana Marsh · settings version 3, updated Feb 8, 2026, 11:00 AM PST"
+              "observed": "7 pictures, none broken; \"Account\""
+            },
+            {
+              "route": "#/title/tt-lantern-hill/edit",
+              "observed": "1 picture, none broken; \"Suggest an edit for Lantern Hill (2025)\""
+            },
+            {
+              "route": "#/list/new",
+              "observed": "1 picture, none broken; \"New list\""
+            },
+            {
+              "route": "#/entry/de-0001/edit",
+              "observed": "2 pictures, none broken; \"Edit diary entry\""
+            },
+            {
+              "route": "#/alerts/al-10",
+              "observed": "19 pictures, none broken; \"Alerts\""
+            },
+            {
+              "route": "#/corrections/co-03",
+              "observed": "10 pictures, none broken; \"Your corrections\""
             }
           ]
         }
@@ -511,6 +678,14 @@
           "step": 1,
           "code": "invalid_date",
           "message": "A watch date cannot be in the future: Wed, Dec 2, 2026 is after today, Tue, Dec 1, 2026 (America/Los_Angeles).",
+          "recovery": "Log Pellmoor Junction again dated the day before its first release and click Save. → Form error: \"Pellmoor Junction was released on Fri, May 15, 2026; choose that date or later.\"",
+          "visible": true
+        },
+        {
+          "sequence": "w5",
+          "step": 2,
+          "code": "invalid_date",
+          "message": "Pellmoor Junction was released on Fri, May 15, 2026; choose that date or later.",
           "recovery": "Open the Pellmoor Junction entry and click \"Edit\". → Edit diary entry: watched on 2026-11-26, rating 3",
           "visible": true
         },
@@ -519,7 +694,7 @@
           "step": 1,
           "code": "no_change",
           "message": "Nothing would change: that is already the current value.",
-          "recovery": "Pick \"Theatrical · 118 min\" instead and Submit. → Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it. Salt Year — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 m",
+          "recovery": "Pick \"Theatrical · 118 min\" instead and Submit. → Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it. Salt Year — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Withdraw",
           "visible": true
         },
         {
@@ -575,20 +750,52 @@
           "step": 1,
           "code": "connection_lost",
           "message": "The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.",
-          "recovery": "Click \"Save\" again. → Request IDs web-437b908e-cf26-4f2d-a399-f84841436276 = web-437b908e-cf26-4f2d-a399-f84841436276; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
+          "recovery": "Click \"Save\" again. → Request IDs web-e7c295c8-2cd6-45e8-9e67-a57881563124 = web-e7c295c8-2cd6-45e8-9e67-a57881563124; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
           "visible": true
         },
         {
+          "sequence": "s4",
+          "step": 4,
+          "code": "permission_denied (HTTP 403)",
+          "message": "None: the request was sent outside the page, whose read-only run shows no write control",
+          "recovery": "Nothing to recover: the Host refused it and the MCP diary is unchanged",
+          "visible": null
+        },
+        {
           "sequence": "p2",
-          "step": 32,
+          "step": 37,
+          "code": "host_timeout (HTTP 400)",
+          "message": "None: the page asked the lists read again after 0.5 s",
+          "recovery": "The lists show; the second read succeeded",
+          "visible": null
+        },
+        {
+          "sequence": "p2",
+          "step": 38,
           "code": "http_400",
-          "message": "MCP request timed out: tools/call",
+          "message": "Kinodex did not answer in time. Kinodex may be busy.",
           "recovery": "The Host answers again; click Retry. → Lists shown: 6 list(s)",
           "visible": true
         },
         {
+          "sequence": "p2",
+          "step": 40,
+          "code": "host_timeout (HTTP 400, every read)",
+          "message": "This page could not be loaded. Kinodex did not answer in time. Kinodex may be busy. Nothing was changed. (status line: Kinodex did not answer in time. Kinodex may be busy.)",
+          "recovery": "Retry loads the page once the Host answers (the step before shows Retry recovering in the open page)",
+          "visible": true
+        },
+        {
           "sequence": "l1",
-          "step": 4,
+          "step": 3,
+          "code": "reread_failed",
+          "message": "Kinodex did not answer just now. This page shows what was last read; it will try again.",
+          "recovery": "Let the Host answer again, and wait for the next re-read. → The message is cleared; 15 titles on the watchlist (7 account reads had timed out)",
+          "visible": true
+        },
+        {
+          "sequence": "l1",
+          "step": 5,
           "code": "already_true",
           "message": "That is already true now: it is included with Brightreel in the US until Dec 2, 2026, 11:59 PM PST. No alert was saved.",
           "recovery": "The sequence ends here; the page stays usable.",
@@ -671,7 +878,7 @@
       ],
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "screenshots": 105
+      "screenshots": 142
     },
     "realism": {
       "command": "node apps/kinodex/tests/realism.cjs [seed.json]",
@@ -686,23 +893,25 @@
       "browser": "Google Chrome 158.0.8127.107 (installed) through Playwright 1.56.0 for Python, channel chrome, 1360x900",
       "status": "pass",
       "complete": true,
-      "expected_pairs": 19,
-      "scored_pages": 19,
+      "expected_pairs": 21,
+      "scored_pages": 21,
       "pass_mark": 0.5,
       "ceiling": 0.97,
       "averages": {
-        "per_pair": 0.5026,
-        "per_kinodex_page": 0.49,
-        "per_original_page": 0.511,
+        "per_pair": 0.5386,
+        "per_kinodex_page": 0.529,
+        "per_original_page": 0.548,
         "note": "title and title-offers measure one Kinodex page (counted once at their mean); list-new and list-edit measure against one original page (counted once at their mean)"
       },
       "pairs": {
-        "browse": 0.4432,
-        "credits": 0.3638,
+        "alerts": 0.5913,
+        "browse": 0.7755,
+        "corrections": 0,
+        "credits": 0.6104,
         "edit": 0.7297,
         "edit-runtime": 0.3397,
-        "episodes": 0.2667,
-        "guide": 0.3586,
+        "episodes": 0.5158,
+        "guide": 0.661,
         "list": 0.5629,
         "list-edit": 0.4601,
         "list-new": 0.2449,
@@ -711,32 +920,30 @@
         "notices": 0.2449,
         "person": 0.5379,
         "reviews": 0.593,
-        "search": 0.4919,
+        "search": 0.7487,
         "title": 0.5573,
         "title-offers": 0.9027,
-        "watch": 0.8093,
+        "watch": 0.5928,
         "watchlist": 0.5611
       },
       "below_pass_mark": [
-        "browse",
-        "credits",
+        "corrections",
         "edit-runtime",
-        "episodes",
-        "guide",
         "list-edit",
         "list-new",
         "lists",
-        "notices",
-        "search"
+        "notices"
       ],
       "before": {
         "package": "7808750",
         "status": "fail",
-        "average": 0.4257,
-        "per_kinodex_page": 0.41,
-        "per_original_page": 0.427,
+        "average": 0.4008,
+        "per_kinodex_page": 0.386,
+        "per_original_page": 0.401,
         "pairs": {
+          "alerts": 0.5665,
           "browse": 0.4432,
+          "corrections": 0,
           "credits": 0.3627,
           "edit": 0.1574,
           "edit-runtime": 0.1454,
@@ -753,15 +960,22 @@
           "search": 0.4919,
           "title": 0.5356,
           "title-offers": 0.8753,
-          "watch": 0.807,
+          "watch": 0.569,
           "watchlist": 0.4056
         },
         "text": "apps/kinodex/evidence/layout/layout-compare-before.txt"
       },
       "distinct_pages": {
-        "original": 18,
-        "kinodex_routes": 18
+        "original": 20,
+        "kinodex_routes": 20
       },
+      "shown_not_scored": [
+        {
+          "kinodex_page": "Account `#/account` (the region and the services Dana pays for)",
+          "original": "JustWatch's account settings, `https://www.justwatch.com/us/lists/my-lists` with the settings panel open, signed in (a new free account)",
+          "why": "JustWatch's settings are a panel over My Lists, not a page of their own, so the layout skill would measure My Lists underneath. The two pages are shown side by side instead; the panel's greeting, e-mail and current settings are blurred."
+        }
+      ],
       "not_applicable": [
         {
           "kinodex_page": "Diary `#/diary`",
@@ -782,38 +996,21 @@
           "alternative": "The `log` pair stands for both."
         },
         {
-          "kinodex_page": "Alerts `#/alerts`",
-          "original": "JustWatch's list of titles it will notify about (signed in)",
-          "reason": "The contributor has no JustWatch account and is not signed in to JustWatch.",
-          "alternative": "Create a JustWatch account for the capture, if the reviewer asks for this pair. JustWatch's \"Notify me\" control is in the `watch` reference."
-        },
-        {
-          "kinodex_page": "Account `#/account`",
-          "original": "JustWatch streaming-services settings (signed in)",
-          "reason": "Same reason as alerts.",
-          "alternative": "As for alerts, with the same new account."
-        },
-        {
-          "kinodex_page": "Corrections `#/corrections`",
-          "original": "IMDb contribution history (signed in)",
-          "reason": "The contributor's IMDb account has no contributions. Making one would submit an edit to IMDb's real data.",
-          "alternative": "Measure IMDb's contribution history in its empty state against Kinodex's corrections page in its empty state, as the `notices` pair does."
-        },
-        {
           "kinodex_page": "Watchlist order `#/watchlist/edit`",
           "original": "None: Letterboxd has no page that reorders a watchlist",
           "reason": "Letterboxd's watchlist has no manual order. The saved watchlist page's sort menu has only sorts: Film Name, Film Popularity, Shuffle, Newest or Earliest First, Highest or Lowest First, Longest or Shortest First, and films related to ones you liked. Its side panel offers Make this list private, Import, Export and Clear watchlist. Kinodex's page moves titles up or down and saves the order once.",
           "alternative": "None on Letterboxd, whose watchlist has only sorts. The order is covered by the `watchlist` pair and by the browser test's W3 screenshots in the GUI evidence: `w3-01` (the poster grid in watchlist order), `w3-02` (\"Edit order\", then \"Top\" on two titles, nothing saved yet) and `w3-03` (\"Save order\": one save, watchlist version 2)."
         }
       ],
-      "measured_on": "ae034cb2ea3923eef61a2bebd9f6510fd241916f",
-      "layout_commit": "8c8e143ba3557f83ce54ce67f1a55c29d7b0ce78",
+      "measured_on": "6370a62a2a52406f9c4ca967fbd867d913d6e99c",
+      "layout_commit": "6370a62a2a52406f9c4ca967fbd867d913d6e99c",
+      "measured_note": "layout run 16 measured every pair on the tree committed as 6370a62; since then the package changed the browser test, the READMEs, two comments in the capture scripts and the wording of refusals in gui/src/app.js, none of which a measured page shows; Kinodex's side measured again on 319b29d is identical",
       "on_package_commit": {
-        "commit": "d39047cd952f1f63d107225a1130d95d34e77d69",
-        "check": "Kinodex's side measured again on d39047c: the facts of all 19 pages are identical to candidate.json (shot paths aside)",
+        "commit": "319b29dc9289caa6fea238633f185076bae9f2a4",
+        "check": "Kinodex's side measured again on 319b29d: the facts of all 21 pages are identical to candidate.json (shot paths aside)",
         "identical": true
       },
-      "reference_pictures": "saved pages (Chrome, Webpage Single File); ads removed before measuring; third-party pictures, people's names and the account blurred after measuring (capture/references.py)",
+      "reference_pictures": "pages saved by hand in the contributor's Brave browser (Chromium), as Webpage Single File; Brave's ad blocking may have removed some ad slots before saving; the remaining ads removed before measuring; third-party pictures, people's names and the account blurred after measuring (capture/references.py)",
       "note": "the scores support layout review; they are not App acceptance"
     }
   },
@@ -832,6 +1029,56 @@
     "reference-suite.node22.json"
   ],
   "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In evidence/report.json, each screenshot name was changed from .png to .jpg: the browser test writes PNG files, which were converted to JPEG (quality 70, then optimised losslessly with jpegtran). No other report was edited.",
+  "browser_test_changes_this_round": {
+    "against": "d39047cd952f1f63d107225a1130d95d34e77d69",
+    "against_note": "the evidence of package d39047c, committed as f83fc54 and never submitted",
+    "reviewed_submission": "1307769aa30390be06af20a0892ba5c96fb1a080",
+    "reviewed_test": "the test of the reviewed submission had none of these checks except W1's label, so nothing the reviewer saw was loosened",
+    "changes": [
+      {
+        "kind": "stricter",
+        "check": "A provoked failure's message counts as visible",
+        "before": "at least 12 px tall and 40 px wide",
+        "now": "wholly inside the window, so a message cut by the window's edge or scrolled out of view does not count (S1 step 6 scrolls its refusal into view)"
+      },
+      {
+        "kind": "stricter",
+        "check": "A failed request counts as provoked",
+        "before": "matched to the test's provocations by HTTP status count",
+        "now": "matched by status, tool and response body to a provocation the step made on purpose"
+      },
+      {
+        "kind": "changed",
+        "check": "The summary check of provoked failures",
+        "before": "every provoked failure shows a visible message in plain words with no internal ID",
+        "now": "every provoked failure the page reports still must; the two this round adds, which the page shows nothing for by design (a write sent from outside the page, and one timed-out read the page asks again), must instead say why and how it recovered"
+      },
+      {
+        "kind": "new check",
+        "check": "Odd addresses by a fresh load (P2)",
+        "before": "no check",
+        "now": "each shows the not-found page with no tab highlighted and no failed request at all: no HTTP error is allowed, because none of the 9 odd addresses the step opens gets one (nor did 33 more tried in a contributor's probe outside the evidence)"
+      },
+      {
+        "kind": "new check",
+        "check": "A page number past the end (P2)",
+        "before": "no check",
+        "now": "shows the last page, and the address names it; the address is compared decoded, because the page writes every view setting percent-encoded (\"~page%3A8\"), as its filters always have (W2 shows \"#/watch/~leaving%3A1\")"
+      },
+      {
+        "kind": "new check",
+        "check": "A watch date before the title's first release (W5)",
+        "before": "no check (the page showed a generic sentence and Kinodex's raw detail, naming a field and an ISO date)",
+        "now": "refused in a plain sentence that names the title and its release date as the page shows dates, with no field name or ISO date; nothing logged"
+      },
+      {
+        "kind": "wording only",
+        "check": "Titles and labels of P1, P2, W1 and Z1",
+        "before": "\"every route\" (P1 and P2), \"every Harbor Lights synopsis\" (W1), \"pictures, all from files in the package\" (P1) and \"the same text on every page\" (Z1)",
+        "now": "each says exactly what its check covers: the 32 addresses, every page and sub-page (P1 and P2), season 1's 6 synopses (W1), the picture count (P1) and the 7 pages compared (Z1); no check's logic changed"
+      }
+    ]
+  },
   "not_claimed": [
     "model-agent runs (deferred for v1)",
     "reviewer console",
@@ -839,7 +1086,7 @@
     "official PR CI on the implementation commit (awaits maintainer approval of the fork workflow run)",
     "human review of realism and invented names",
     "maintainer record of the added GUI scope",
-    "layout pairs for the 7 Kinodex pages with no original page (diary, diary entry, diary entry edit, JustWatch alerts and account, IMDb corrections, watchlist order), each with its reason and proposed alternative",
+    "layout pairs for the 4 Kinodex pages with no original page (diary, diary entry, diary entry edit, watchlist order), each with its reason and proposed alternative; the Account page is shown beside JustWatch's account settings panel, not scored",
     "layout scores as acceptance: they support layout review"
   ],
   "added_scope_after_plan_approval": {
@@ -866,15 +1113,15 @@
       "From the re-review of 2026-11-30 (package `7808750`): every time in the account's time zone (`kinodex.account.get` returns `time_zone`, an additive output field), no internal IDs on the page, and the watchlist, list page and log form laid out after signed-in Letterboxd captures.",
       "Original pictures (this round): 1,654 SVG files (184 posters, 184 title stills, 311 episode stills, 905 headshots, 64 review-author avatars, 6 service marks) and `img/index.json`, written by `dev/build-art.cjs` with a fixed seed (`--check` reports any difference), served same-origin through `pale.web` `root: gui/public` and shown as `<img>` with alt text from the record. The canvas poster painter is removed.",
       "The view in the address (this round): filters, sort, the page of results and how many rows are shown live in a `~key:value` route segment, so a reload, Back and Forward, or a link open the same view.",
-      "No list cut silently (this round): \"Showing N of M\" with Show more on Reviews, Notices and Where to watch; the diary reads every entry.",
+      "No list cut silently (this round): Reviews pages through every review with Show more; Where to watch says \"Showing N of M\" with Show more; Notices reads up to 500 notices and shows 50 at a time with Show more; the diary reads every entry.",
       "An optional `offset` input and a `total` output on `kinodex.reviews.list` (this round, additive), so the Reviews page reaches every review.",
       "Shared state as in Lyra (this round): a re-read every 3 s while idle and on focus; a conflict outside an editor shown and the current state reloaded; a loading bar; at most 3 requests in flight.",
       "A busy Host (this round): a read the Host gave up on, or that Core answered with its lock, is asked again after 0.5 s and 1.5 s; when those run out, the page shows an in-page error with Retry. A failed background re-read is said on the status line.",
-      "A not-found page for unknown addresses (this round).",
-      "Layouts closer to the originals (this round): Letterboxd's pages in a centred column about 950 px wide, the watchlist with 5 posters to a row, and Suggest an edit laid out as IMDb's \"Updating Information\".",
+      "A not-found page for addresses with no page (this round), with no tab highlighted: an unknown address, a word every object has (`#/constructor`), a damaged escape (`#/title/%`), or a record or season that does not exist. A page number past the end shows the last page.",
+      "Layouts closer to the originals (this round): Letterboxd's pages in a centred column about 950 px wide, the watchlist with 5 posters to a row, and Suggest an edit laid out as IMDb's \"Updating Information\". Browse and search set their filters in IMDb's \"Search filters\" column beside the results. The full cast, parents guide and episode pages have IMDb's sub-page frame: a dark band under the header with Back to the title and its other pages, and a side column about the title.",
       "A tab icon, `gui/favicon.svg` (this round).",
-      "Browser checks of the GUI standard's part 4 (this round): every route by its address with a reload, Back and Forward; every visible control; an ordered core interaction per workflow; live updates; two browser time zones; the slow Host; classified failed requests; empty values. The suite also runs in installed Google Chrome.",
-      "The layout comparison with IMDb, JustWatch and Letterboxd in `apps/kinodex/evidence/layout/` (this round): 19 pairs measured from saved pages with the unmodified skill, and 7 Kinodex pages N/A with reasons and alternatives. Third-party pictures, people's names and the account are blurred."
+      "Browser checks of the GUI standard's part 4 (this round): every page and sub-page by its address (32 addresses) with a reload, Back and Forward; every visible control on 32 pages, then Show more, the notice links, odd addresses and a slow Host; an ordered core interaction per workflow; live updates; two browser time zones; classified failed requests; empty values; and, at 1360×900 and 390×844, disclosures and dialogs opened from the window's bottom edge, every fixed or sticky element, and the IMDb layouts inside the window. The suite also runs in installed Google Chrome.",
+      "The layout comparison with IMDb, JustWatch and Letterboxd in `apps/kinodex/evidence/layout/` (this round): 21 pairs measured from saved pages with the unmodified skill; 4 Kinodex pages N/A with reasons and alternatives; the Account page shown beside JustWatch's account settings panel, not scored. Third-party pictures, people's names and the account are blurred."
     ]
   },
   "revisions": [
@@ -899,8 +1146,8 @@
       "note": "package 7808750: re-review of 2026-11-30. Data written by hand (titles, synopses, genres, characters, names, episode names, review sentences) and redrawn (offer days, times and price tiers; listings, guide updates and decisions in office hours with seconds; review ratings around each title's standing from 72 authors; Dana's viewing in sittings with finished seasons, a weekend lean and 26 rewatches); tests/realism.cjs passes on this dataset and fails 33 limits on the previous one. kinodex.account.get returns time_zone (additive output field); decision notices name the target in words. Web page: every time in the account time zone, no internal IDs on any page, canvas posters, watchlist, list page and log form after signed-in Letterboxd captures; browser test sequence T1, an edit-form step in W5 and a scan of every page. contribution/gui.json top level: implemented, kinodex-web, reviewer audience, #example (runtime/core/contribution.cjs:50)"
     },
     {
-      "package": "d39047cd952f1f63d107225a1130d95d34e77d69",
-      "note": "GUI standard note of 2026-12-02 (docs/gui-standard.md, merged on main 4d815e7; packages 1f56e7d, 8099a0a, 41a986f, 1191063, ae034cb, 8c8e143, 3e6e170 and d39047c): original pictures as 1,654 SVG files from dev/build-art.cjs; the view in the address; no list cut silently, with kinodex.reviews.list offset and total (additive); shared state as in Lyra; a busy Host handled with retries and an in-page error with Retry; a not-found page; Letterboxd and IMDb layouts; a tab icon; browser checks of part 4 in Chromium and installed Google Chrome; the layout comparison with IMDb, JustWatch and Letterboxd (19 pairs, 7 N/A) in apps/kinodex/evidence/layout/; the 16 earlier reference captures, which showed unblurred posters and photos, removed from the evidence"
+      "package": "319b29dc9289caa6fea238633f185076bae9f2a4",
+      "note": "GUI standard note of 2026-12-02 (docs/gui-standard.md, merged on main 4d815e7; packages 1f56e7d, 8099a0a, 41a986f, 1191063, ae034cb, 8c8e143, 3e6e170, d39047c, 6370a62, 89d74ac and 319b29d): original pictures as 1,654 SVG files from dev/build-art.cjs; the view in the address; no list cut silently, with kinodex.reviews.list offset and total (additive); shared state as in Lyra; a busy Host handled with retries and an in-page error with Retry; a not-found page for every address with no page; Letterboxd and IMDb layouts, including IMDb's filters column on Browse and its sub-page frame on the full cast, parents guide and episodes; a tab icon; browser checks of part 4 in Chromium and installed Google Chrome, with popups, fixed elements and layouts checked inside the window at two sizes; the layout comparison with IMDb, JustWatch and Letterboxd (21 pairs, 4 N/A, the Account page shown and not scored) in apps/kinodex/evidence/layout/; the 16 earlier reference captures, which showed unblurred posters and photos, removed from the evidence"
     }
   ]
 }

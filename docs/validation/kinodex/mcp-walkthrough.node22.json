@@ -1,6 +1,6 @@
 {
   "app": "kinodex",
-  "package_sha256": "05a67a56082d3c1b666b324d3295dca91d169cf6b7b300842abb7e53242426b3",
+  "package_sha256": "fafad6af91c5b76b2a0d31230d62a1dcb6447fa590d8091f59f6a802acf12cd5",
   "runtime": "1.6.0",
   "node": "v22.23.2",
   "passed": true,
