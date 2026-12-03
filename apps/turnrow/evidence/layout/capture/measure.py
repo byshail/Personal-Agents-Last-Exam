@@ -45,7 +45,7 @@ SETTLE = 1500
 SC, SJ = "show-sable-coast-1212", "show-saltjacks-1219"
 
 # Pair name -> (MHTML file, App route, App clicks[, route in 851a60d when it differs]). The names are the GUI
-# evidence's. notices (StubHub's signed-out Notifications panel) is pending its capture and not measured yet.
+# evidence's. notices is StubHub's signed-out Notifications panel, opened from the bell over the home page.
 PAIRS = [
     ("explore-home", "explore-home.mhtml", "#/explore", []),
     ("explore-category", "explore-category.mhtml", "#/explore//concert", []),
@@ -59,6 +59,7 @@ PAIRS = [
     ("sell-event-search", "sell-event-search.mhtml", "#/sell/find/saltjacks", [], "#/wallet"),
     ("sell-events", "sell-events.mhtml", "#/sell/find", [], "#/wallet"),
     ("price-alert-set", "price-alert-set.mhtml", "#/show/" + SJ, ["[data-action=set-alert]"]),
+    ("notices", "notices.mhtml", "#/notices", []),
 ]
 
 # Removes the elements that are not the page; returns what it removed.
@@ -113,10 +114,13 @@ BLUR = r"""([name, px, min]) => {
   for (let t; (t = w.nextNode());) texts.push(t);
   // "Viewed" badges: the listings the contributor opened.
   for (const t of texts.filter(t => /^\s*Viewed\s*$/.test(t.nodeValue))) {t.parentElement.style.filter = blur; out.own.push('viewed badge');}
-  if (name === 'explore-home') {
-    // "Recently viewed": the heading with its row of cards (the smallest ancestor that also holds a picture).
-    const rv = texts.find(t => /^\s*Recently viewed\s*$/i.test(t.nodeValue));
-    if (rv) {let n = rv.parentElement; while (n.parentElement && !n.querySelector('img')) n = n.parentElement; n.style.filter = blur; out.own.push('recently viewed');}
+  // The home page (explore-home, and notices, whose panel opens over it) shows the contributor's browsing and area.
+  if (name === 'explore-home' || name === 'notices') {
+    // "Recently viewed" and "Recommended for you": a heading with its row of cards (the smallest ancestor that also holds a picture).
+    for (const heading of [/^\s*Recently viewed\s*$/i, /^\s*Recommended for you\s*$/i]) {
+      const rv = texts.find(t => heading.test(t.nodeValue));
+      if (rv) {let n = rv.parentElement; while (n.parentElement && !n.querySelector('img')) n = n.parentElement; n.style.filter = blur; out.own.push(rv.nodeValue.trim().toLowerCase());}
+    }
     // The contributor's area: the location button of the filter bar under "Popular events". The bar is found by its
     // "All dates" control, so this file never names the place; the whole bar is blurred.
     for (const t of texts.filter(t => /^\s*All dates\s*$/.test(t.nodeValue))) {

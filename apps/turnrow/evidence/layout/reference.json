@@ -16,7 +16,7 @@
    "w": 1061
   },
   "content": {
-   "x": 80,
+   "x": 73,
    "w": 1061
   },
   "cards": {
@@ -29,7 +29,7 @@
    "h": 354,
    "cells": 3
   },
-  "pictures": 0.168,
+  "pictures": 0.17,
   "type": {
    "body_px": 16,
    "heading_px": 14
@@ -57,7 +57,7 @@
    "w": 1123
   },
   "content": {
-   "x": 80,
+   "x": 73,
    "w": 1123
   },
   "cards": {
@@ -66,7 +66,7 @@
    "h": 318
   },
   "rows": null,
-  "pictures": 0.36,
+  "pictures": 0.366,
   "type": {
    "body_px": 16,
    "heading_px": 24
@@ -94,7 +94,7 @@
    "w": 1137
   },
   "content": {
-   "x": 113,
+   "x": 106,
    "w": 1137
   },
   "cards": {
@@ -135,7 +135,7 @@
    "w": 544
   },
   "content": {
-   "x": 573,
+   "x": 570,
    "w": 496
   },
   "cards": null,
@@ -169,11 +169,11 @@
   },
   "columns": {
    "n": 2,
-   "w": 816
+   "w": 808
   },
   "content": {
    "x": 152,
-   "w": 1192
+   "w": 1184
   },
   "cards": null,
   "rows": {
@@ -181,7 +181,7 @@
    "h": 141,
    "cells": 4
   },
-  "pictures": 0.538,
+  "pictures": 0.527,
   "type": {
    "body_px": 16,
    "heading_px": null
@@ -206,11 +206,11 @@
   },
   "columns": {
    "n": 2,
-   "w": 816
+   "w": 808
   },
   "content": {
    "x": 116,
-   "w": 1228
+   "w": 1220
   },
   "cards": null,
   "rows": {
@@ -462,5 +462,46 @@
    "text": "rgb(0, 0, 0)"
   },
   "shot": "report/shots/ref-81109478a8bfd5788ac0032a23b697a0df1cbc3f79affe5964fb9ac30d8b5bda.jpg"
+ },
+ "notices": {
+  "facts_version": 9,
+  "url": "notices.mhtml",
+  "viewport": 1360,
+  "scroll_h": 5037,
+  "top": {
+   "h": 168,
+   "bg": "rgb(0, 0, 0)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1082
+  },
+  "content": {
+   "x": 73,
+   "w": 1082
+  },
+  "cards": {
+   "cols": 5,
+   "w": 242,
+   "h": 310
+  },
+  "rows": {
+   "w": 1200,
+   "h": 354,
+   "cells": 0
+  },
+  "pictures": 0.247,
+  "type": {
+   "body_px": 16,
+   "heading_px": 14
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-45292a71b0078b01c0778f2db823af13b80f1cec282a12e8ec05a7068a2c6269.jpg"
  }
 }

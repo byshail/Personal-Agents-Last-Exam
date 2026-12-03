@@ -462,5 +462,42 @@
    "text": "rgb(20, 35, 43)"
   },
   "shot": "report/shots/app-a04223e1ba732ca31d3c50ccbcba973b909c802689d41c87e5957e7f6c34abc3.jpg"
+ },
+ "notices": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4556/#/notices",
+  "viewport": 1360,
+  "scroll_h": 6751,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1037
+  },
+  "content": {
+   "x": 110,
+   "w": 1037
+  },
+  "cards": null,
+  "rows": {
+   "w": 1182,
+   "h": 110,
+   "cells": 3
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-15505f07ce44ddd3e4e27ca286c16bce8d3a7577a71359da97b8d1c47e0d5540.jpg"
  }
 }
