@@ -1,14 +1,14 @@
 
-m-event-listings   0.27  (similarity 0.258, ceiling 0.97)
-   more alike the reference page m-listing-detail (0.79): check that this pair shows the same page
+m-event-listings   0.30  (similarity 0.293, ceiling 0.97)
+   more alike the reference page m-listing-detail (0.84): check that this pair shows the same page
    fact                 candidate  reference  agree
    top bar height              53         80    66%  #############
    content starts at           29        128    23%  #####
    content width              334        250    75%  ###############
    cards across                 1          -     0%  
    card width                 366          -     0%  
-   card height                139          -     0%  
-   picture share              10%        58%    17%  ###
+   card height                157          -     0%  
+   picture share              24%        58%    41%  ########
    on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row
    style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 18 / 14
 
@@ -25,17 +25,16 @@ m-explore-home   0.68  (similarity 0.657, ceiling 0.97)
    on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row
    style, not scored: top bar colour #0d5c63 / #000000; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 24
 
-m-listing-detail   0.40  (similarity 0.392, ceiling 0.97)
-   more alike the reference page m-event-listings (0.50): check that this pair shows the same page
+m-listing-detail   0.85  (similarity 0.821, ceiling 0.97)
    fact                 candidate  reference  agree
    top bar height              53         80    66%  #############
    content starts at           29         16    87%  #################
-   content width              331        362    91%  ##################
-   cards across                 -          1     0%  
-   card width                   -        358     0%  
-   card height                  -        179     0%  
-   picture share              18%        59%    30%  ######
+   content width              334        362    92%  ##################
+   cards across                 1          1   100%  ####################
+   card width                 366        358    98%  ####################
+   card height                157        179    88%  ##################
+   picture share              26%        59%    44%  #########
    on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row
    style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 18 / 14
 
-average 0.45 over 3 page(s), pass mark 0.50  ->  fail
+average 0.61 over 3 page(s), pass mark 0.50  ->  pass

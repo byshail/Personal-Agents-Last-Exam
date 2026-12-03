@@ -1534,6 +1534,36 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return ['Top bar ' + bar.height + ' px, one row', 'menu: ' + labels.length + ' items, y ' + Math.round(panels[0].box.top) + '–' + Math.round(panels[0].box.bottom),
         'account: ' + panels[1].box.lines + ' lines, y ' + Math.round(panels[1].box.top) + '–' + Math.round(panels[1].box.bottom)];
     }
+    // The event page's section chips and listing pictures. At 390 px the chips are one strip that scrolls sideways
+    // inside the window, the chosen chip is marked and in view, and each chip reached with the keyboard comes fully
+    // into view; each listing shows its seat view at 100×100. At 1360 px the chips wrap and the seat views are 96×64.
+    async function eventStrip(pg, {width, height}) {
+      const STRIP = '.tr-chips[aria-label="Sections with tickets"]';
+      const look = () => pg.evaluate(sel => {const s = document.querySelector(sel), r = s.getBoundingClientRect(), on = s.querySelector('[aria-pressed=true]'), q = on.getBoundingClientRect();
+        const views = [...document.querySelectorAll('.tr-ticket .tr-seatview')].map(v => {const b = v.getBoundingClientRect(); return Math.round(b.width) + '×' + Math.round(b.height);});
+        return {rows: new Set([...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))).size, chips: s.querySelectorAll('button').length, overflows: s.scrollWidth > s.clientWidth,
+          position: getComputedStyle(s).position, left: r.left, right: r.right, current: on.dataset.section, marked: on.getAttribute('aria-pressed') === 'true', currentInView: q.left >= r.left - 1 && q.right <= r.right + 1,
+          views: [...new Set(views)], pageWidth: document.documentElement.scrollWidth};}, STRIP);
+      await nav(pg, '#/show/' + SC + '/2/104');
+      const chosen = await look();
+      if (width > 600) {
+        check('P4 at ' + width + '×' + height + ', the section chips wrap (no sideways scroll) and the listing seat views stay 96×64', chosen.rows > 1 && !chosen.overflows && same(chosen.views, ['96×64']) && chosen.current === '104' && chosen.marked, chosen);
+        return ['section chips in ' + chosen.rows + ' rows; seat views ' + chosen.views.join(', ')];
+      }
+      check('P4 at ' + width + '×' + height + ', each listing shows its seat view at 100×100', same(chosen.views, ['100×100']), chosen.views);
+      await nav(pg, '#/show/' + SC + '/2');
+      await pg.focus(STRIP + ' button');
+      const reached = [];
+      for (let i = 0; i < chosen.chips; i++) {
+        reached.push(await pg.evaluate(sel => {const s = document.querySelector(sel), a = document.activeElement, r = s.getBoundingClientRect(), q = a.getBoundingClientRect();
+          return s.contains(a) && q.left >= r.left - 1 && q.right <= r.right + 1;}, STRIP));
+        await pg.keyboard.press('Tab');
+      }
+      check('L23 at ' + width + '×' + height + ', the section chips are one strip that scrolls sideways inside the window; the chosen chip is marked and in view; each chip reached with the keyboard comes fully into view',
+        chosen.rows === 1 && chosen.overflows && chosen.position === 'static' && chosen.left >= 0 && chosen.right <= width && chosen.pageWidth <= width && chosen.current === '104' && chosen.marked && chosen.currentInView
+        && reached.length === chosen.chips && reached.every(Boolean), {chosen, reached});
+      return ['section strip: ' + chosen.chips + ' chips in 1 row, section 104 marked and in view, ' + reached.filter(Boolean).length + ' reached by keyboard', 'seat views 100×100'];
+    }
     const TABS_SHOWN = ['Explore', 'My tickets', 'My listings', 'Sales', 'Payments', 'Purchases', 'Claims', 'Price alerts', 'Notices'];
     let before22;
     await step(pageQ, 'Setup: the separate Agent session lists two Sable Coast pairs, and a buyer takes one (Infra sale.create). Then, at 1360×900, open each in-place disclosure on its page, and each dialog from the last control of its kind on its page, scrolled to the bottom of the window, and cancel it; leave "Find your event" open.', 'Each disclosure opens in the page and can be scrolled fully into view; each dialog appears entirely inside the window and its content fits its width; no page has another fixed panel; cancelling changes nothing, as MCP shows.', async () => {
@@ -1543,15 +1573,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await q.world.apply({event_id: 'browser-l22-sale', at: '2026-12-03T10:00:00-08:00', operation: 'sale.create',
         payload: {sale_id: 'sale-browser-l22', listing_ref: {seller_account_id: me.account_id, show_id: SC, seats}, quantity: 2, buyer: {label: 'Market buyer 9120', transfer_to: 'buyer9120@market.turnrow.example'}}});
       before22 = await records();
-      const bar = await topBar(pageQ, DESKTOP), opened = await disclosuresFit(pageQ, DESKTOP), seen = await popupsAtBottom(pageQ, DESKTOP);
+      const bar = await topBar(pageQ, DESKTOP), strip = await eventStrip(pageQ, DESKTOP), opened = await disclosuresFit(pageQ, DESKTOP), seen = await popupsAtBottom(pageQ, DESKTOP);
       check('L22 at 1360×900, cancelling each dialog changes nothing, as MCP shows', await records() === before22);
-      return bar.concat(opened, seen).join('; ');
+      return bar.concat(strip, opened, seen).join('; ');
     });
     const phoneQ = await open(q, PHONE);
-    await step(phoneQ, 'At 390×844, open the top bar\'s menu and account panels, then each disclosure and each dialog the same way, and cancel it; leave "Find your event" open.', 'The top bar is one row; its menu and account panels open inside the window; each disclosure opens in the page and can be scrolled fully into view; each dialog appears entirely inside the window and its content fits its width; no page has another fixed panel; cancelling changes nothing, as MCP shows.', async () => {
-      const bar = await topBar(phoneQ, PHONE), opened = await disclosuresFit(phoneQ, PHONE), seen = await popupsAtBottom(phoneQ, PHONE);
+    await step(phoneQ, 'At 390×844, open the top bar\'s menu and account panels; check the event page\'s section strip (also by keyboard) and listing pictures; then open each disclosure and each dialog the same way, and cancel it; leave "Find your event" open.', 'The top bar is one row; its menu and account panels open inside the window; each disclosure opens in the page and can be scrolled fully into view; each dialog appears entirely inside the window and its content fits its width; no page has another fixed panel; cancelling changes nothing, as MCP shows.', async () => {
+      const bar = await topBar(phoneQ, PHONE), strip = await eventStrip(phoneQ, PHONE), opened = await disclosuresFit(phoneQ, PHONE), seen = await popupsAtBottom(phoneQ, PHONE);
       check('L22 at 390×844, cancelling each dialog changes nothing, as MCP shows', await records() === before22);
-      return bar.concat(opened, seen).join('; ');
+      return bar.concat(strip, opened, seen).join('; ');
     });
     await phoneQ.context().close();
     // Lesson 24: a fresh load with every read failing (the Host's timeout answer for every /api/call and /api/tools)

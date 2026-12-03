@@ -224,7 +224,8 @@ dialog .tr-field{margin-bottom:12px}
 .tr-event{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:10px}.tr-event .tr-thumb{width:84px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}
 .tr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.tr-headlinks{margin-left:0;gap:14px}.tr-hero{padding:20px}.tr-hero h2{font-size:24px}.tr-showcard strong{font-size:13px}.tr-showcard small{font-size:12px}
 .tr-showrow{grid-template-columns:48px minmax(0,1fr);gap:10px}.tr-showrow .tr-thumb,.tr-showrow .tr-see{display:none}
-.tr-ticket{grid-template-columns:64px minmax(0,1fr) auto;gap:8px}.tr-seatview{width:64px;height:44px}
+.tr-ticket{grid-template-columns:100px minmax(0,1fr) auto;gap:10px}.tr-seatview{width:100px;height:100px;object-position:0 50%}
+.tr-chips[aria-label="Sections with tickets"]{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;scroll-padding-inline:8px;scrollbar-width:thin}.tr-chips[aria-label="Sections with tickets"] button{flex:none;white-space:nowrap}
 .tr-order{grid-template-columns:72px minmax(0,1fr);gap:4px 12px;padding:12px}.tr-order>.tr-thumb{width:72px;grid-row:auto}.tr-amount{grid-column:2;text-align:left;align-items:flex-start;min-width:0}
 .tr-venue{grid-template-columns:minmax(0,1fr)}.tr-group-head{grid-template-columns:64px minmax(0,1fr)}.tr-group-head .tr-thumb{width:64px}.tr-group-head>:last-child{grid-column:1 / -1}
 .tr-rules dl{grid-template-columns:minmax(0,1fr)}.tr-rules dt{margin-top:6px}.tr-seating ul{columns:1}
@@ -844,6 +845,13 @@ async function showEvent(r) {
           el('span', {class: 'tr-dot', 'aria-hidden': 'true'}), sectionName(sid) + ' · from ' + money(st.min));
         return chip;
       })));
+  // At phone width the chips are one strip that scrolls sideways: keep the chosen one in view (the strip's own scroll
+  // position only; where the chips do not overflow this does nothing).
+  const strip = mapCard.querySelector('.tr-chips');
+  // A chip reached with the keyboard comes fully into view (the browser only scrolls to one that is wholly hidden).
+  strip.addEventListener('focusin', e => {if (strip.scrollWidth > strip.clientWidth) e.target.scrollIntoView({block: 'nearest', inline: 'nearest'});});
+  requestAnimationFrame(() => {const on = strip.querySelector('[aria-pressed=true]');
+    if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - 8);});
   const mins = [...stats.values()].map(x => x.min), lo = Math.min(...mins), hi = Math.max(...mins);
   for (const chip of mapCard.querySelectorAll('[data-section]')) {
     const st = stats.get(chip.dataset.section);
