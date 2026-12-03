@@ -34,8 +34,8 @@ const EVENT = id => json('examples/events/' + id + '.json');
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const LH = 'tt-lantern-hill', HL = 'tt-harbor-lights', SALT = 'tt-salt-year', WREN = 'tt-wrenfield-clock', PELL = 'tt-pellmoor-junction';
 const COPPER = 'tt-copper-sky', QUIET = 'tt-quiet-harbour', FIELD = 'tt-fieldglass', JULES = 'person-jules', MIRA = 'person-mira';
-// The reference page each sequence follows and the capture of it. The captures are kept with the validation
-// evidence, not in the package.
+// The reference page each sequence follows and the capture it was designed from. The captures stay with the
+// contributor, outside the repository; the measured pairs are in evidence/layout/.
 const IMDB = 'https://www.imdb.com/title/tt0111161/', LBX = 'https://letterboxd.com/film/the-shawshank-redemption/', JW = 'https://www.justwatch.com/us/';
 const REF = {
   title: {product: 'IMDb', page: 'Title page: name, then year, certification and runtime; genres; Director, Writers and Stars; streaming services and "Set your preferred services"; Add to Watchlist; the Parents guide',

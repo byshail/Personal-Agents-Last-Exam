@@ -96,7 +96,7 @@ These pairs are left out of both measurement lists. Each is also listed in the G
 
   The `notices` pair is measured in a second run of the same dataset at Jan 1, 2025, 09:00 −08:00, before any notice exists, because the original is empty. Kinodex's pictures are its own artwork and are not blurred.
 - **Before:** the same script measured the pushed package `7808750` (commit `1307769`) from a checkout of that commit, against the same references (`candidate-before.json`, `layout-compare-before.txt`).
-- **After:** this package. The GUI evidence index and the validation report name the commit whose App files were measured, and confirm that the App's files (everything in `apps/kinodex/` outside `evidence/`) are unchanged in the submitted commit.
+- **After:** this package. The GUI evidence index and the validation report name the commit whose App files were measured. For the submitted commit, they confirm either that the App's files (everything in `apps/kinodex/` outside `evidence/`) are unchanged, or that Kinodex's side, measured again on that commit, gives byte-identical facts.
 - **One run** (`capture/run.sh`), from the repository root:
 
   ```sh
