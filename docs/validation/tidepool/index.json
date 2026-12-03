@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-01T05:20:20Z",
+  "recorded_at": "2026-12-03T05:35:39Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -9,10 +9,88 @@
   "proposal_commit": "575bb90fec3e44be6a7f46ce66fe6a7577a1029f",
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
-  "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
-  "app_package_sha256": "daf1467c53abb3065ce0b607da0e6be951fe84fd90d4830ea57ab2cd34d123e9",
-  "app_package_git_tree": "2730176a63ade41806ced70939b0037a900b104d",
+  "policy_revision": {
+    "commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "files": [
+      "docs/gui-standard.md",
+      "docs/submission-evidence.md",
+      "docs/review/app-implementation-checklist.md"
+    ],
+    "note": "main 4d815e7 merged #348 (docs/gui-standard.md); it changes only files under docs/ since a53babc, which the branch has merged"
+  },
+  "gui_review_request": {
+    "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216#issuecomment-7337843594",
+    "reviewer": "Chenngzz",
+    "posted_at": "2026-12-02T07:09:26Z",
+    "asks": "revise the GUI against the four parts of docs/gui-standard.md: design like the original platform, data and pictures, the layout comparison in apps/tidepool/evidence/layout/, every control works",
+    "next_review_covers": {
+      "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216#pullrequestreview-6122193083",
+      "posted_at": "2026-11-30T23:09:00Z",
+      "reviewed_commit": "cdf59557791e9eeca19e00d75b02e0107f5f7a4f",
+      "recommendation": "changes requested",
+      "must_fix": 3,
+      "should_fix": 4,
+      "answered_in": "9a79181807fa0c9f4d22714407aea43ce2805cdc"
+    }
+  },
+  "previous_submission": {
+    "head": "9a79181807fa0c9f4d22714407aea43ce2805cdc",
+    "app_package_commit": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
+    "app_package_sha256": "daf1467c53abb3065ce0b607da0e6be951fe84fd90d4830ea57ab2cd34d123e9",
+    "app_package_git_tree": "2730176a63ade41806ced70939b0037a900b104d",
+    "app_package_bytes": 2688733,
+    "app_package_files": 79
+  },
+  "pr_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
+  "main_merge": {
+    "merged": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+    "merge_commit": "4f8d8f6ef77aaabccac90f933bc477c374ea44f2",
+    "reason": "the Web Host on main serves a page's same-origin files (pale.web root and public), which the pictures need",
+    "later_main": {
+      "commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "files_changed_outside_docs": 0
+    },
+    "note": "every check in this index ran on the merged tree, so no separate merge test is needed"
+  },
+  "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+  "app_package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+  "app_package_sha256": "91fb4b66f09a4d6da08f1e7f47cf4dcf4e8ec1eef9364ce54feff5bb97fb494d",
+  "app_package_git_tree": "6fce9f2beccdd8c17b5923f2835c12de4a70315d",
+  "app_package_bytes": 6684964,
+  "app_package_files": 180,
+  "round_commits": [
+    {
+      "commit": "ba7a8f0ead83d61bdd13838de45be25b56514844",
+      "title": "Tidepool: original cover art, full lists, address state and shared-state refresh"
+    },
+    {
+      "commit": "5f557533b371ac94e8c3ce4b869a32d0579eba9d",
+      "title": "Tidepool: as_of on reads and relative dates as on Spotify and the podcast apps"
+    },
+    {
+      "commit": "85f75149180890832e0834cd9b06c92a24f3e132",
+      "title": "Tidepool: Spotify-style rail, card grids, account site and a Pocket Casts history table"
+    },
+    {
+      "commit": "18939cd24013750c9223641564b3bca44c9191f7",
+      "title": "Tidepool: layout comparison with Spotify, Apple Podcasts and Pocket Casts (gui-layout-compare)"
+    },
+    {
+      "commit": "8abc7f37dfe2d5d1523592ea945ad3a00c0a392c",
+      "title": "Tidepool: tab icon, busy-Host retries, honest status line, test fixes"
+    },
+    {
+      "commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+      "title": "Tidepool: layout run complete with Pocket Casts' Podcasts list (22 pairs, 0.53)"
+    }
+  ],
+  "layout_measured_at": {
+    "commit": "85f75149180890832e0834cd9b06c92a24f3e132",
+    "rechecked_on": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+    "candidate_facts_identical": true,
+    "compare": "cmp (shot left out): identical",
+    "note": "measured on 85f7514; candidate facts byte-identical on 32a6a1d (re-measured, cmp, shot left out)"
+  },
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -36,35 +114,37 @@
     "web_page": {
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
-      "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged)",
+      "declaration": "contribution/gui.json (pale.web root gui, public gui/public)",
+      "icon": "gui/public/favicon.svg (Tidepool's mark; pale.web icon, served at /favicon.svg)",
+      "pictures": "gui/public/img/: 44 SVG files of original artwork and img/index.json (149,154 bytes), made by dev/build-art.cjs, served same-origin as /img/...",
+      "host": "runtime/web/server.cjs of main a53babc (public, unchanged)",
       "tools": "Agent tools only, filtered by the run policy"
     }
   },
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 43,
-        "pass": 43,
+        "tests": 45,
+        "pass": 45,
         "fail": 0,
         "skipped": 0
       },
       "node18": {
-        "tests": 43,
-        "pass": 43,
+        "tests": 45,
+        "pass": 45,
         "fail": 0,
         "skipped": 0
       }
     },
     "standalone_event_example": "examples/run.cjs passed from a copy of apps/tidepool alone, with only PATH and LANG set, on both Node versions",
-    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs, dev/build-dataset.cjs and dev/build-art.cjs, run in that order in a copy, left every file byte-identical on both Node versions",
     "public_app_verifier": {
       "node22": 50,
       "node18": 50,
       "passed": true
     },
     "ci_submission_verifier": {
-      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
       "selection": {
         "full": false,
         "ids": [
@@ -72,7 +152,8 @@
         ]
       },
       "node22": "tidepool: PASS",
-      "node18": "tidepool: PASS"
+      "node18": "tidepool: PASS",
+      "note": "the base is main a53babc, which the branch has merged; against the PR base a4bce02 the merge makes the job select every App"
     },
     "mcp_walkthrough": {
       "node22": {
@@ -133,6 +214,7 @@
       "checks": 50,
       "passed": true,
       "node": "v22.23.2",
+      "base": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
       "selection": {
         "full": false,
         "ids": [
@@ -191,11 +273,11 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 97,
-          "load_request_bytes": 666020
+          "load_request_bytes": 666621
         },
         "node18": {
           "checks": 97,
-          "load_request_bytes": 666020
+          "load_request_bytes": 666621
         }
       }
     },
@@ -214,20 +296,222 @@
         }
       },
       "browser_timezone": "Asia/Kolkata",
+      "second_timezone": "Pacific/Auckland (the p4-routes two-zone comparison)",
+      "dataset_clock": "2026-11-24T19:00:00-08:00",
       "node22": {
-        "checks": 139,
-        "steps": 88,
-        "sequences": 17,
-        "passed": true
+        "checks": 340,
+        "steps": 136,
+        "sequences": 19,
+        "passed": true,
+        "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+        "package_tree_clean": true,
+        "routes_visited_directly": 29,
+        "core_interactions": 11,
+        "write_controls": {
+          "kinds_on_page": 30,
+          "kinds_used": 30
+        },
+        "expected_failures": 7,
+        "recovered_host_answers": [],
+        "test_lock_retries": 0,
+        "unexpected_console": 0,
+        "unexpected_failed_requests": 0,
+        "expected_failed_requests": 27,
+        "aborted_by_navigation": 14,
+        "visible_scan": {
+          "pages": 19,
+          "record_ids": 0,
+          "utc_or_raw_times": 0,
+          "unzoned_times": 0,
+          "empty_values": 0
+        },
+        "limit_functions": 6,
+        "silent_limits": 0
       },
       "node18": {
-        "checks": 139,
-        "steps": 88,
-        "sequences": 17,
-        "passed": true
+        "checks": 340,
+        "steps": 136,
+        "sequences": 19,
+        "passed": true,
+        "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+        "package_tree_clean": true,
+        "routes_visited_directly": 29,
+        "core_interactions": 11,
+        "write_controls": {
+          "kinds_on_page": 30,
+          "kinds_used": 30
+        },
+        "expected_failures": 7,
+        "recovered_host_answers": [],
+        "test_lock_retries": 0,
+        "unexpected_console": 0,
+        "unexpected_failed_requests": 0,
+        "expected_failed_requests": 21,
+        "aborted_by_navigation": 8,
+        "visible_scan": {
+          "pages": 19,
+          "record_ids": 0,
+          "utc_or_raw_times": 0,
+          "unzoned_times": 0,
+          "empty_values": 0
+        },
+        "limit_functions": 6,
+        "silent_limits": 0
       },
+      "installed_chrome": {
+        "browser": "Google Chrome 158.0.8127.107",
+        "node": "v22.23.2",
+        "checks": 340,
+        "steps": 136,
+        "sequences": 19,
+        "passed": true,
+        "package_commit": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+        "package_tree_clean": true,
+        "routes_visited_directly": 29,
+        "core_interactions": 11,
+        "write_controls": {
+          "kinds_on_page": 30,
+          "kinds_used": 30
+        },
+        "expected_failures": 7,
+        "recovered_host_answers": [],
+        "test_lock_retries": 0,
+        "unexpected_console": 0,
+        "unexpected_failed_requests": 0,
+        "expected_failed_requests": 24,
+        "aborted_by_navigation": 11,
+        "visible_scan": {
+          "pages": 19,
+          "record_ids": 0,
+          "utc_or_raw_times": 0,
+          "unzoned_times": 0,
+          "empty_values": 0
+        },
+        "limit_functions": 6,
+        "silent_limits": 0
+      },
+      "expected_failures": [
+        {
+          "sequence": "s2",
+          "step": 1,
+          "action": "On \"Low Ceiling Weather\" (Saltline Arcade) click \"Save to Your Library\"; the reply is lost after Tidepool commits.",
+          "requests": [
+            "browser-tidepool-commute: net::ERR_CONNECTION_RESET POST /api/call"
+          ],
+          "shown": "Saved “Low Ceiling Weather” to Your Library."
+        },
+        {
+          "sequence": "s2",
+          "step": 2,
+          "action": "On \"Paper Boats in March\" (Juno Halvorsen-Pike) click \"Save to Your Library\"; the reply and the page's own retry are both lost.",
+          "requests": [
+            "browser-tidepool-commute: net::ERR_CONNECTION_RESET POST /api/call",
+            "browser-tidepool-commute: net::ERR_CONNECTION_RESET POST /api/call"
+          ],
+          "shown": "The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice."
+        },
+        {
+          "sequence": "s2",
+          "step": 4,
+          "action": "Open Up Next while the Host answers the first read of the queue with HTTP 400, as it does when its MCP request times out.",
+          "requests": [
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call"
+          ],
+          "shown": "Up to date."
+        },
+        {
+          "sequence": "s2",
+          "step": 5,
+          "action": "Open Home, then Up Next while every read of the queue is answered with HTTP 400; then click Retry once the Host answers again.",
+          "requests": [
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call"
+          ],
+          "shown": "Up to date."
+        },
+        {
+          "sequence": "s2",
+          "step": 6,
+          "action": "With Up Next open, the Host answers every re-read of the family with HTTP 400 for a while; nobody touches the page. Then it answers again.",
+          "requests": [
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call",
+            "browser-tidepool-commute: Failed to load resource: the server responded with a status of 400 (Bad Request) POST /api/call"
+          ],
+          "shown": "Tidepool isn’t answering right now, so this page may be out of date. It checks again every few seconds."
+        },
+        {
+          "sequence": "w-more",
+          "step": 6,
+          "action": "Click \"Download all…\" and choose Priya's phone; the response to the second download is lost after Tidepool commits it.",
+          "requests": [
+            "browser-tidepool-more: net::ERR_CONNECTION_RESET POST /api/call",
+            "browser-tidepool-more: net::ERR_CONNECTION_RESET POST /api/call"
+          ],
+          "shown": "The connection dropped before Tidepool answered. The page sends the same request again in a moment, or when you try again, so it cannot be applied twice."
+        },
+        {
+          "sequence": "s5",
+          "step": 3,
+          "action": "Send a library save directly to the Host from the page.",
+          "requests": [
+            "browser-tidepool-read-only: Failed to load resource: the server responded with a status of 403 (Forbidden) POST /api/call"
+          ],
+          "shown": "none: sent outside the page's controls"
+        }
+      ],
       "report": "evidence/report.json",
-      "index": "evidence/README.md"
+      "index": "evidence/README.md",
+      "screenshots": "JPEG, converted from the test's PNG files (see report_edits)",
+      "help_pages_kept_as_context": 2
+    },
+    "layout_comparison": {
+      "folder": "apps/tidepool/evidence/layout/",
+      "report": "apps/tidepool/evidence/layout/report/index.html",
+      "readme": "apps/tidepool/evidence/layout/README.md",
+      "skill": "skills/env/skills/gui-layout-compare/ on main a53babc (unchanged at 4d815e7), unmodified, facts version 9",
+      "browser": "Google Chrome 158.0.8127.107, headless, Playwright 1.56.0 for Python (channel chrome)",
+      "viewport": "1360x900 on both sides",
+      "status": "pass",
+      "complete": true,
+      "expected_pairs": 22,
+      "scored_pairs": 22,
+      "unscored_pages": [],
+      "average": 0.5344,
+      "pass_mark": 0.5,
+      "pairs": {
+        "album": 0.1968,
+        "artist": 0.6904,
+        "episode": 0.5144,
+        "family": 0.6873,
+        "history": 0.2966,
+        "home": 0.5085,
+        "library": 0.7966,
+        "library-podcasts": 0.1508,
+        "new-releases": 0.8415,
+        "notifications": 0.4356,
+        "plan": 0.2843,
+        "plan-change": 0.7023,
+        "playlist": 0.6436,
+        "playlist-new": 0.542,
+        "saved-tracks": 0.7302,
+        "search-all": 0.5643,
+        "search-podcasts": 0.1398,
+        "show": 0.5509,
+        "show-followed": 0.8414,
+        "track": 0.627,
+        "upnext": 0.7379,
+        "upnext-empty": 0.2749
+      },
+      "incomplete_until": null,
+      "before": {
+        "package": "f01de08",
+        "text": "apps/tidepool/evidence/layout/before/layout-compare.txt"
+      },
+      "measured_at": "85f7514",
+      "reference_pictures": "third-party pictures, the signed-in account and its own items blurred by capture/measure.py after measuring",
+      "note": "the scores support layout review; they are not App acceptance"
     }
   },
   "reports": [
@@ -236,6 +520,7 @@
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
     "evidence/README.md",
+    "evidence/reference-provenance.txt",
     "evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
@@ -244,28 +529,23 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In evidence/report.json, each screenshot name was changed from .png to .jpg: the browser test writes PNG files, which were converted to JPEG (quality 70, then optimised losslessly with jpegtran) to keep the evidence small. No other report was edited.",
   "not_claimed": [
     "agent or model trials (model-agent runs are deferred for v1)",
     "reviewer console",
     "production deployment",
+    "maintainer acceptance",
     "family state syncing across App instances",
     "official PR CI on the implementation commit",
     "human review of realism and invented names",
     "maintainer record of the added GUI scope",
-    "reference captures of Spotify's Family management page (the capturing account is on Spotify Free) and of a downloads page (neither web player offers downloads)"
+    "layout pairs for a downloads page (no web player has one), Spotify's explicit-content setting (not in Spotify Free's web settings), Spotify's Family management page and a member's filter there (they need a Premium Family plan), and phone-width references (the approved proposal names none)"
   ],
-  "previous_submission": {
-    "head": "cdf59557791e9eeca19e00d75b02e0107f5f7a4f",
-    "app_package_commit": "c45386156d693cc84f19907b098bbf746c6a1bbd",
-    "app_package_sha256": "3a8d8c6be5161158cb9fd7d65fe34d096cc39ddcd1afa7a47797081c4c3a2b28"
-  },
   "added_scope_after_plan_approval": {
-    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track, in addition to the approved MCP delivery (no review of this App asked for it); the #216 re-review of 2026-11-30 (catalog text, release and charge times, the account time zone, no IDs on the page, screens matched to signed-in references)",
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track, in addition to the approved MCP delivery (no review of this App asked for it); the #216 re-review of 2026-11-30 (catalog text, release and charge times, the account time zone, no IDs on the page, screens matched to signed-in references); Chenngzz's note of 2026-12-02 on #216 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216#issuecomment-7337843594) asking for the four parts of docs/gui-standard.md, merged on main at 4d815e7",
     "items": [
       "evaluation dataset in apps/tidepool/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 2,688,733 bytes of tracked files (was 2,570,259)",
       "`later_history_removed`: counts in every write receipt and the stored records as an optional activity-row field (2026-11-28 revision)",
       "a removed member has no records dated after the removal: validateSeed rule, so an earlier-clock members.remove drops and reports the later family records (follow-up review of 2026-11-28)",
       "family history drawn from seeded random streams around each member's routines, with downloads, auto-deletes and notices derived by the App's rules (dev/download-history.cjs): seven devices (Kai's tablet) and 545 sessions, against the plan's six devices and about 200 sessions (second follow-up review of 2026-11-28)",
@@ -273,7 +553,9 @@
       "validateSeed: no session or download before its device's registration (listening.record refuses such a session too), no overlapping follows of a show, every automatic download and new-episode notice within a follow; a device reads as checked in at its latest session or completed download (second follow-up review)",
       "Priya's Field Notes follow has auto-download off, so fieldnotes-115-publish notifies her without downloading; the second family's seed regenerated; the dataset adds Priya's 2025 follows, walk downloads, saves, a playlist and notices, and changes five fixture records instead of three (second follow-up review)",
       "business web page (a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track; no review of this App asked for one; scope offered for the maintainer to record): gui/ (page and controller, laid out like Spotify for the library, playlists, search and the family plan, and like Apple Podcasts and Pocket Casts for shows, episodes, Up Next and downloads), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, for any family member's account) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/tidepool/evidence/",
-      "catalog text written per track and episode (dev/catalog-text.cjs), per-show release schedules (dev/release-schedule.cjs), charges at varied times, playlists that grow over days, no account playing two things at once, Ana's declined January invitation, and a realism check (tests/realism.cjs); the web page in the family's time zone with no record IDs, drawn covers, invitations by name and screens matched to signed-in references (#216 re-review of 2026-11-30)"
+      "catalog text written per track and episode (dev/catalog-text.cjs), per-show release schedules (dev/release-schedule.cjs), charges at varied times, playlists that grow over days, no account playing two things at once, Ana's declined January invitation, and a realism check (tests/realism.cjs); the web page in the family's time zone with no record IDs, drawn covers, invitations by name and screens matched to signed-in references (#216 re-review of 2026-11-30)",
+      "package size 6,684,964 bytes in 180 tracked files (was 2,688,733 in 79 at f01de08), of which the layout evidence is 3,709,344 bytes and the pictures 149,154",
+      "GUI round of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216#issuecomment-7337843594), against the approved plan at proposal commit 575bb90 and the GUI added for #217's note: original pictures (44 SVG files from dev/build-art.cjs, shown with <img>, served through pale.web public); full lists with \"Show more\" and \"Showing N of M\"; filters, chips and search in the address; shared state as in Lyra (a re-read every 3 s while idle and on focus, a conflict shown then reloaded, a lost reply retried with the same request ID); an as_of field on every read, for relative dates counted from the run's clock; Spotify's side rail, card grids for Your Library and search, \"More by\" on the album page, the artist's songs, an account site for Family plan, a member and Change plan, and a History table like Pocket Casts'; a not-found page for unknown addresses; browser checks of GUI standard part 4; the layout comparison in apps/tidepool/evidence/layout/"
     ]
   },
   "revisions": [
@@ -296,6 +578,10 @@
     {
       "package": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
       "note": "package f01de08: the #216 re-review of 2026-11-30. Track titles and episode titles and notes written one by one; releases on per-show schedules with varied times, skipped weeks and early and late releases; charges at varied times on the billing day; playlists that grow over days; no account playing two things at once; tests/realism.cjs, which the reviewed dataset fails with 53 problems and this one passes. The web page shows every time in the family's zone with PST or PDT and no record ID, draws covers on a canvas, invites by name, and matches Up Next, search, the show page, the podcasts library, notifications and the plan pages to signed-in Spotify and Pocket Casts captures, which the browser report names; contribution/gui.json is implemented. Tool schemas and business rules unchanged."
+    },
+    {
+      "package": "32a6a1d1355760882e1e885883bbc9fe1977a037",
+      "note": "package 32a6a1d: Chenngzz's note of 2026-12-02 (the four parts of docs/gui-standard.md), built in ba7a8f0, 5f55753, 85f7514, 18939cd, 8abc7f3, 32a6a1d: original pictures, full lists and address state, shared-state refresh, as_of and relative dates, the Spotify and Pocket Casts layouts, a not-found page, browser checks of every route and control, and the layout comparison"
     }
   ]
 }
