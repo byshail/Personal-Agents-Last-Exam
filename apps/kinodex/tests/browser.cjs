@@ -867,7 +867,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(page, 'Click "Watchlist", "Edit order", then "Top" on Harbor Lights (not saved yet).', 'Harbor Lights first in the editor.', async () => {
       await nav(page, 'Watchlist'); await click(page, '[data-action=edit-order]');
       await click(page, '[data-reorder] li[data-title-id="' + HL + '"] [data-action=top]');
-      return 'Editor order: ' + (await ids(page, '[data-reorder] li', 'data-title-id')).slice(0, 3).join(', ') + '…';
+      return 'Editor order: ' + (await page.locator('[data-reorder] li').allInnerTexts()).slice(0, 3).map(x => x.split('\n').slice(0, 2).join(' ')).join('; ') + '…';
     }, {shot: false});
     await step(page, 'A separate Agent MCP session removes Marrow Bay from the watchlist; then click "Save order" on the open editor.', 'Refused: the page says the watchlist changed since editing started; nothing is saved.', async () => {
       const w = await a.agent.call('kinodex.watchlist.get');
@@ -881,7 +881,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(page, 'Click "Refresh".', 'The editor starts again from the saved watchlist, without Marrow Bay.', async () => {
       await click(page, '[data-action=refresh]');
       check('S1 after Refresh the editor shows the saved order', same(await ids(page, '[data-reorder] li', 'data-title-id'), (await a.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id)));
-      return 'Editor: ' + (await ids(page, '[data-reorder] li', 'data-title-id')).length + ' titles, first ' + (await ids(page, '[data-reorder] li', 'data-title-id'))[0];
+      const rows = await page.locator('[data-reorder] li').allInnerTexts();
+      return 'Editor: ' + rows.length + ' titles, first ' + rows[0].split('\n')[1];
     });
 
     // ---------- S2: lost response ----------
@@ -1211,9 +1212,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return m.total + ' Drama titles; rows 26–' + (25 + m.titles.length) + ' match';
     }, {shot: false});
 
-    const addTitle = seedG.titles.find(t => !onList.has(t.title_id) && t.kind === 'film' && !seedG.diary.some(d => d.title_id === t.title_id)).title_id;
+    const addRec = seedG.titles.find(t => !onList.has(t.title_id) && t.kind === 'film' && !seedG.diary.some(d => d.title_id === t.title_id));
+    const addTitle = addRec.title_id, addName = addRec.name;   // the steps name the title as the page does
     sequence('c2', 'Core interaction, watchlist and diary (W3): add a title, log a watch', REF.watchlist);
-    await step(pageG, 'On ' + addTitle + '\'s page click "+ Add to watchlist".', 'The button reads "On your watchlist".', async () => {
+    await step(pageG, 'On ' + addName + '\'s page click "+ Add to watchlist".', 'The button reads "On your watchlist".', async () => {
       await route(pageG, '#/title/' + addTitle); await click(pageG, '[data-action=watchlist]'); await statusIs(pageG, 'Added to your watchlist');
       return await text(pageG, '[data-action=unwatchlist]');
     });
@@ -1229,7 +1231,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('C2 MCP watchlist.get ends with the added title', w.items[w.items.length - 1].title_id === addTitle);
       return w.items.length + ' titles, version ' + w.watchlist_version;
     }, {shot: false});
-    await step(pageG, 'Log a watch of ' + addTitle + ' on Nov 29, rated 4 stars, and Save.', 'The entry appears in the title\'s diary.', async () => {
+    await step(pageG, 'Log a watch of ' + addName + ' on Nov 29, rated 4 stars, and Save.', 'The entry appears in the title\'s diary.', async () => {
       await logWatch(pageG, {title: addTitle, date: '2026-11-29', rating: 4}); await click(pageG, '[data-action=save-log]'); await statusIs(pageG, 'Logged');
       return await status(pageG);
     });
