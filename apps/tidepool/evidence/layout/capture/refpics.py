@@ -16,6 +16,8 @@ picture to OUT_DIR (reference-<name>.png); the evidence regeneration converts th
   screenshot caught the edge of another one.
 """
 import asyncio, base64, os, sys
+# Importing measure (and the skill's layout_facts through it) must not leave __pycache__ in the package.
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from measure import BLUR, CLEAN, SETTLE, VIEW, load, async_playwright  # noqa: E402
 

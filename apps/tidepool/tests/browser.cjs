@@ -304,6 +304,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const songs = await ids(page, '[data-section=songs] tbody tr', 'data-track-id'), badges = await page.locator('[data-section=songs] tbody tr .e').count();
       check('W1 the Songs chip shows catalog.search\'s tracks, in order', same(songs, expected.map(x => x.track_id)));
       check('W1 every explicit song, and only those, has the E badge', badges === expected.filter(x => x.explicit).length && badges > 0);
+      // The badge is followed by a space, so its row reads "E Saltline Arcade", not "ESaltline Arcade".
+      const badged = await page.locator('[data-section=songs] tbody tr .t-title small:has(.e)').first().innerText();
+      check('W1 the E badge is set apart from the artist\'s name ("' + badged + '")', /^E \S/.test(badged));
       const summary = songs.length + ' songs (' + badges + ' explicit) under Songs, the first ' + first.length + ' under All; ' + (await text(page, '[data-count]'));
       await click(page, '[data-search-type=all]');
       return summary;
@@ -507,9 +510,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     await page.unroute('**/api/call');
     // A slow Host: it answers 400 when its MCP request times out. A read is asked again, at most twice, after a short pause.
-    let failReads = 0, queueReads = 0, failChecks = false;
+    let failReads = 0, queueReads = 0, failChecks = false, failAll = false;
     await page.route('**/api/call', async r => {
       const name = r.request().postDataJSON().name;
+      if (failAll) return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/list'})});
       if (failChecks && name === 'tidepool.family.get') return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/list'})});
       if (name === 'tidepool.upnext.get') {
         queueReads++;
@@ -547,6 +551,33 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const q = await queue(a);
       check('S2 Retry then shows Up Next as upnext.get returns it', same(await shownQueue(), q) && (await page.locator('[data-load-error]').count()) === 0);
       return 'Retry showed Up Next with ' + q.length + ' episodes, as the MCP read upnext.get does; status "' + await text(page, '#status') + '"';
+    });
+    // The load-error panel stands in for the page asked for, so the navigation highlights that page: from an open page,
+    // a saved album sits under Your Library as its own page does; on a new document (a reload) the navigation is there too,
+    // built without any read.
+    const lit = () => page.locator('.tp-nav [aria-current=page]').evaluateAll(xs => xs.map(x => x.dataset.nav));
+    let freshPanel = '';
+    await step(page, 'While every read is answered with HTTP 400, open the saved album "Low Ceiling Weather" from the open page, then reload Up Next as a new document.',
+      'Each time the page says Tidepool did not answer, with Retry. For the saved album the navigation highlights Your Library, as the album\'s own page does; after the reload the navigation is there, with Up Next highlighted.', async () => {
+        failAll = true;
+        await route(page, '#/album/alb-saltline-2');
+        const album = await lit();
+        check('S2 the load-error page for a saved album highlights Your Library, as its own page does', (await page.locator('[data-load-error]').isVisible()) && same(album, ['library']));
+        page.expected.push(/net::ERR_ABORTED/);
+        await page.goto('about:blank'); await page.goto(a.url + '/#/upnext'); await after(page, 0);
+        page.expected.pop();
+        freshPanel = await text(page, '[data-load-error]');
+        const links = await page.locator('.tp-nav a[data-nav]').count(), upnext = await lit();
+        check('S2 on a new document with every read failing, the navigation is there and highlights Up Next', links === 7 && same(upnext, ['upnext']) && (await page.getAttribute('#app', 'aria-busy')) === 'false');
+        return 'For the saved album the navigation highlights Your Library; after the reload: "' + freshPanel + '", with all ' + links + ' navigation items and Up Next highlighted';
+      }, {shown: () => freshPanel, recoversNext: true});
+    await step(page, 'Once the Host answers again, click Retry.', 'Retry shows Up Next, with the account and Your Library filled in.', async () => {
+      failAll = false;
+      await click(page, '[data-action=retry-load]');
+      const q = await queue(a);
+      check('S2 after the reload, Retry shows Up Next, the account and Your Library', same(await shownQueue(), q) && same(await lit(), ['upnext'])
+        && (await page.locator('.tp-lib [data-lib-item]').count()) > 0 && /Priya/.test(await text(page, '[data-action=account]')));
+      return 'Retry showed Up Next with ' + q.length + ' episodes; the account button reads "' + await text(page, '[data-action=account]') + '"';
     });
     // The page's own re-read every 3 seconds (a check of family.get) fails, with its retries, for a while; nobody touches the page.
     let during = '', kept = [];
@@ -1103,14 +1134,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageR.click('table.tracks tbody tr:first-child [data-track-menu]'); await pageR.waitForSelector('dialog[open]');
       const items = await pageR.locator('dialog[open] [data-action]').evaluateAll(xs => xs.map(x => x.dataset.action));
       check('S5 the song menu offers only navigation', items.every(x => /^go-/.test(x)));
+      // What a person reads in the menu: the items' labels, without their icons.
+      const labels = (await pageR.locator('dialog[open] [role=menuitem]').allInnerTexts()).map(t => t.replace(/^\W+\s*/, '').trim());
       await pageR.keyboard.press('Escape');
-      return (await text(pageR, '[data-read-only]')) + ' (' + tools.length + ' read tools; menu: ' + items.join(', ') + ')';
+      return 'The note reads "' + (await text(pageR, '[data-read-only]')) + '"; the run offers the ' + tools.length + ' read tools only, and the song menu offers ' + labels.map(l => '"' + l + '"').join(' and ') + (labels.length === 2 ? ', both links' : ', all links');
     });
     await step(pageR, 'Open Harbor Hours, Up Next and Family plan.', 'Each shows its records without write controls.', async () => {
       const found = [];
-      for (const h of ['#/show/show-harborhours', '#/upnext', '#/family']) { await route(pageR, h); found.push(h + ': ' + (await pageR.locator(writeControls).count())); }
-      check('S5 the show page, Up Next and Family plan show no write controls', found.every(x => x.endsWith(': 0')));
-      return found.join('; ');
+      for (const [h, name] of [['#/show/show-harborhours', 'Harbor Hours'], ['#/upnext', 'Up Next'], ['#/family', 'Family plan']]) { await route(pageR, h); found.push([name, await pageR.locator(writeControls).count(), await text(pageR, '#page .page-title, #page h2')]); }
+      check('S5 the show page, Up Next and Family plan show no write controls', found.every(x => x[1] === 0));
+      return found.map(([name, n, title]) => name + ' ("' + title + '") shows ' + (n ? n + ' write controls' : 'no write control')).join('; ');
     });
     pageR.expected.push(/status of 403 \(Forbidden\)/);
     await step(pageR, 'Send a library save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
@@ -1270,6 +1303,36 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('P4 the pages read the same in two browser time zones' + foundList(differ), differ.length === 0);
       return timed.length + ' pages identical in ' + TIMEZONE + ' and Pacific/Auckland';
     }, {shot: false});
+
+    // Lessons 22 and 23: a popup opened from the lowest control on the first screen lies wholly inside the window, and its
+    // last control can be reached, at both sizes. Each is closed with Escape; nothing is written.
+    await step(pageG, 'At 1360×900 and at 390×844, open the lowest ⋯ menu on the first screen of a playlist and of Up Next, then the account menu and the device chooser of "Download all…"; close each.',
+      'Each opens wholly inside the window, with its last control in reach; nothing is changed.', async () => {
+        const pagePh = await open(gr, PHONE), outside = [], seen = [], versionBefore = await gr.version();
+        pagePh.expected.push(/net::ERR_ABORTED/);
+        const mark = (p, sel) => p.evaluate(sel => {
+          for (const x of document.querySelectorAll('[data-lowest-probe]')) delete x.dataset.lowestProbe;
+          let best = null; for (const x of document.querySelectorAll(sel)) { const r = x.getBoundingClientRect(); if (r.width && r.top >= 0 && r.bottom <= innerHeight && (!best || r.top > best.getBoundingClientRect().top)) best = x; }
+          if (best) best.dataset.lowestProbe = ''; return !!best;
+        }, sel);
+        const box = p => p.evaluate(() => { const d = document.querySelector('dialog[open]'); d.scrollTop = d.scrollHeight; const r = d.getBoundingClientRect(), xs = [...d.querySelectorAll('button, a, input, select')].filter(x => x.getBoundingClientRect().width), last = xs.at(-1)?.getBoundingClientRect();
+          return {inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, lastIn: !!last && last.top >= r.top - 1 && last.bottom <= r.bottom + 1 && last.bottom <= innerHeight, w: innerWidth}; });
+        for (const p of [pageG, pagePh]) {
+          for (const [hash, sel, what] of [['#/playlist/pl-family-car', '[data-track-menu]', 'a playlist\'s lowest ⋯'], ['#/upnext', '[data-queue] [data-row-menu]', 'Up Next\'s lowest ⋯'],
+            ['#/upnext', '[data-action=account]', 'the account menu'], ['#/upnext', '[data-action=download-all]', 'the device chooser']]) {
+            await direct(p, hash);
+            if (!(await mark(p, sel))) { outside.push(what + ' at ' + p.viewportSize().width + ' px: no such control on the first screen'); continue; }
+            await p.click('[data-lowest-probe]'); await p.waitForSelector('dialog[open]');
+            const b = await box(p); seen.push(what + ' at ' + b.w + ' px');
+            if (!b.inside || !b.lastIn) outside.push(what + ' at ' + b.w + ' px');
+            await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('dialog[open]'));
+          }
+        }
+        await pagePh.context().close();
+        check('P4 every popup opened from the lowest control on the first screen lies inside the window, with its last control in reach, at 1360 and 390 px wide' + foundList(outside), outside.length === 0 && seen.length === 8);
+        check('P4 opening and closing those popups changed nothing in Tidepool', same(await gr.version(), versionBefore));
+        return seen.length + ' popups, each wholly inside the window with its last control in reach: ' + seen.join('; ');
+      }, {shot: false});
 
     // One ordered core interaction per workflow: the action, what the page shows, a reload that still shows it, and the
     // Agent read that matches.
@@ -1440,7 +1503,21 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(phone, hash);
         const width = await phone.evaluate(() => document.documentElement.scrollWidth);
         check('M the ' + what + ' fits a 390 px screen', width <= PHONE.width);
-        return 'Document width ' + width + ' px';
+        // What a person sees on the first screen: the page's readable texts in order (icons and menu glyphs left out),
+        // and the navigation item highlighted in the row across the top.
+        const seen = await phone.evaluate(() => {
+          const out = [], tw = document.createTreeWalker(document.querySelector('#page'), NodeFilter.SHOW_TEXT);
+          for (let t; (t = tw.nextNode()) && out.length < 7;) {
+            const v = t.nodeValue.replace(/\s+/g, ' ').trim(), e = t.parentElement;
+            if (v.length < 2 || !/\p{L}/u.test(v) || e.closest('[aria-hidden=true], .e, button.q-btn, .menu-btn')) continue;
+            const r = e.getBoundingClientRect(); if (!r.width || r.top >= innerHeight || r.bottom <= 0) continue;
+            if (!out.includes(v)) out.push(v);
+          }
+          const nav = [...document.querySelectorAll('.tp-nav [aria-current=page]')].filter(a => a.getBoundingClientRect().width).map(a => a.innerText.replace(/^\W+\s*/, '').trim());
+          return {texts: out, nav, account: document.querySelector('#app').classList.contains('acct')};
+        });
+        return 'On the first screen: ' + seen.texts.map(t => '"' + (t.length > 60 ? t.slice(0, 57) + '…' : t) + '"').join(', ') + '; '
+          + (seen.account ? 'the account site\'s bar, without the player\'s navigation' : 'the navigation row highlights ' + (seen.nav.length ? seen.nav.join(', ') : 'nothing')) + '; the page is ' + width + ' px wide, with no sideways scrolling';
       });
     }
 

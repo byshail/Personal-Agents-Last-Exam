@@ -168,7 +168,7 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .pill:hover{border-color:var(--ink);background:transparent}
 .pill.on{background:var(--sea);border-color:var(--sea);color:#06161b}
 .pill.big{padding:12px 22px;font-size:15px}
-.e{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:2px;background:#bfd0cc;color:#06161b;font-size:10px;font-weight:800;line-height:1;vertical-align:1px;margin-right:6px}
+.e{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:2px;background:#bfd0cc;color:#06161b;font-size:10px;font-weight:800;line-height:1;vertical-align:1px;margin-right:2px}
 .tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:11.5px;font-weight:600;background:var(--pane-3);color:var(--soft-ink)}
 .tag.filtered,.tag.skip{background:#4d3a1d;color:var(--sand)}
 .tag.clean{background:#1c4a3d;color:var(--ok)}
@@ -549,7 +549,9 @@ function avatar(m, cls = '') {
   return art.people.includes(who) ? el('span', {class: 'av pic' + (cls ? ' ' + cls : '')}, img('people', who, name, false))
     : el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(name));
 }
-const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
+// The explicit badge, then a space, so the text reads "E Saltline Arcade" (to a screen reader, a copy or a search), not
+// "ESaltline Arcade"; the margin keeps the visual gap at about 6 px with the space.
+const eBadge = () => [el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E'), ' '];
 // A progress or storage bar. Widths are set through the element's style property; the content policy refuses
 // style attributes.
 function bar(fraction, cls = '') {
@@ -713,13 +715,18 @@ const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '
 // any other album, show or episode was reached from Search, and the page says so through pageSection.
 const SECTION_OF = {playlist: 'library', album: 'search', artist: 'search', track: 'search', saved: 'library', show: 'search', episode: 'search',
   'playlist-new': 'library', member: 'family', plan: 'family'};
+// The navigation needs no data, so it is built once, before the first read: a page that could not be read (the
+// load-error panel), even on a new document, still shows it. renderChrome() and highlight() only mark the current item.
+nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'data-nav': x[0]}, el('span', {class: 'ico', 'aria-hidden': 'true'}, x[1]), x[2])
+  : el('span', {class: 'sep', 'aria-hidden': 'true'})));
+libHead.replaceChildren(link(['library'], {}, 'Your Library'));
+for (const [b, text] of [[accountBtn, 'Account'], [profileBtn, 'Profile']]) b.replaceChildren(el('span', {class: 'who'}, text));
+const markNav = current => { for (const a of nav.querySelectorAll('a[data-nav]')) a.dataset.nav === current ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); };
 function renderChrome(r) {
   root.classList.toggle('acct', ACCOUNT_VIEWS.has(r.view));
   profileBtn.replaceChildren(avatar(me), el('span', {class: 'who'}, 'Profile'));
   profileBtn.setAttribute('aria-label', 'Profile: ' + me.display_name);
-  const current = pageSection || own(SECTION_OF, r.view) || r.view;
-  nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'aria-current': x[0] === current ? 'page' : false, 'data-nav': x[0]},
-    el('span', {class: 'ico', 'aria-hidden': 'true'}, x[1]), x[2]) : el('span', {class: 'sep', 'aria-hidden': 'true'})));
+  markNav(pageSection || own(SECTION_OF, r.view) || r.view);
   bell.setAttribute('aria-current', r.view === 'notifications' ? 'page' : 'false');
   accountBtn.replaceChildren(avatar(me), el('span', {class: 'who'}, me.display_name));
   accountBtn.dataset.member = me.member_id;
@@ -904,6 +911,7 @@ function chooseDevice(devices, {title, sub, bytes, run}) {
   dialog.showModal();
 }
 function accountDialog() {
+  if (!me || !fam) return say('Your account shows once Tidepool answers; try Retry or Refresh.');
   const mgr = manager(), others = fam.members.filter(m => m.status === 'active' && !m.is_you);
   dialog.onclose = null;
   dialog.replaceChildren(el('div', {'data-account-menu': ''},
@@ -1349,7 +1357,7 @@ async function showShow(r) {
     (offline(devs.devices).filter(d => d.auto_download).length ? ' (' + offline(devs.devices).filter(d => d.auto_download).map(d => d.name).join(', ') + ').' : '; none of your devices has it on.')), box) : null;
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-show-id': id}, cover(id, s.title, 'show', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Podcast'), el('h2', {class: s.title.length > 18 ? 'long' : ''}, s.title),
-      el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null,
+      el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), ...eBadge()] : null,
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
       info.description ? el('p', {class: 'desc'}, info.description) : null)),
   el('div', {class: 'action-row'},
@@ -1385,7 +1393,7 @@ async function showEpisode(r) {
       el('h2', {class: e.title.length > 18 ? 'long' : ''}, e.title),
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
-        e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
+        e.explicit ? [el('span', {class: 'dot'}, '·'), ...eBadge()] : null))),
   e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'Removed by the publisher'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
   readOnlyNote(),
   el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
@@ -1840,11 +1848,19 @@ function loadError(r) {
 // needs no data, so it works when even the family could not be read, and no highlight stays on the page before.
 function highlight(r) {
   root.classList.toggle('acct', ACCOUNT_VIEWS.has(r.view));
-  const current = own(VIEWS, r.view) ? own(SECTION_OF, r.view) || r.view : null, here = hashOf(r.view, ...r.args.slice(0, 1));
-  const mark = (x, on) => on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current');
-  for (const a of nav.querySelectorAll('a[data-nav]')) mark(a, a.dataset.nav === current);
-  for (const a of libList.querySelectorAll('a.lib-item')) mark(a, a.getAttribute('href') === here);
+  const here = hashOf(r.view, ...r.args.slice(0, 1));
+  markNav(own(VIEWS, r.view) ? sectionOf(r) : null);
+  for (const a of libList.querySelectorAll('a.lib-item')) a.getAttribute('href') === here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   bell.setAttribute('aria-current', r.view === 'notifications' ? 'page' : 'false');
+}
+// A page's section without reading the page, by the rule the pages apply through pageSection: a saved album, a
+// followed show and its episodes sit under Your Library (known once Your Library has been read), any other under Search.
+function sectionOf(r) {
+  const [id] = r.args;
+  if (r.view === 'album' && savedHas('album', id)) return 'library';
+  if (r.view === 'show' && side.follows.some(f => f.show_id === id)) return 'library';
+  if (r.view === 'episode' && side.follows.some(f => f.show_id === art.episodes[id])) return 'library';
+  return own(SECTION_OF, r.view) || r.view;
 }
 // Shared state, as in Lyra: every 3 seconds while the page is idle, and when the window gets focus, the page reads
 // Tidepool's version and clock and re-reads the page if something changed elsewhere (the assistant, another device,

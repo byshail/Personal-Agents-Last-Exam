@@ -41,6 +41,7 @@ Lazy pictures are loaded before the picture is taken.
 before: the same states, for the package pushed before this round (f01de08), without pictures.
 """
 import asyncio, json, os, sys
+sys.dont_write_bytecode = True  # importing the skill's scripts leaves no __pycache__ in the repository
 sys.path.insert(0, os.environ.get("LAYOUT_SCRIPTS", "skills/env/skills/gui-layout-compare/scripts"))
 from layout_facts import FACTS, CHALLENGE, load, shoot, shot_name, summary  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
