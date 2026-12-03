@@ -336,7 +336,7 @@
   "facts_version": 9,
   "url": "http://127.0.0.1:4745/#/home",
   "viewport": 1360,
-  "scroll_h": 1788,
+  "scroll_h": 1793,
   "top": {
    "h": 0,
    "bg": null
@@ -346,11 +346,11 @@
   },
   "columns": {
    "n": 1,
-   "w": 994
+   "w": 996
   },
   "content": {
    "x": 32,
-   "w": 994
+   "w": 996
   },
   "cards": {
    "cols": 5,
@@ -359,8 +359,8 @@
   },
   "rows": {
    "w": 960,
-   "h": 68,
-   "cells": 2
+   "h": 69,
+   "cells": 1
   },
   "pictures": 0.132,
   "type": {
@@ -736,7 +736,7 @@
   "facts_version": 9,
   "url": "http://127.0.0.1:4745/#/notifications/episodes",
   "viewport": 1360,
-  "scroll_h": 4341,
+  "scroll_h": 4391,
   "top": {
    "h": 0,
    "bg": null
@@ -746,17 +746,17 @@
   },
   "columns": {
    "n": 1,
-   "w": 943
+   "w": 948
   },
   "content": {
-   "x": 65,
-   "w": 943
+   "x": 60,
+   "w": 948
   },
   "cards": null,
   "rows": {
    "w": 960,
-   "h": 68,
-   "cells": 2
+   "h": 69,
+   "cells": 1
   },
   "pictures": 0,
   "type": {
@@ -773,7 +773,7 @@
   "facts_version": 9,
   "url": "http://127.0.0.1:4745/#/history",
   "viewport": 1360,
-  "scroll_h": 4431,
+  "scroll_h": 4480,
   "top": {
    "h": 0,
    "bg": null
@@ -792,8 +792,8 @@
   "cards": null,
   "rows": {
    "w": 996,
-   "h": 100,
-   "cells": 5
+   "h": 101,
+   "cells": 6
   },
   "pictures": 0,
   "type": {

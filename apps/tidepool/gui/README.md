@@ -37,7 +37,7 @@ Every record comes from Tidepool's Agent tools through the Host; the page never 
 - `#/notifications/<all|episodes|playlists|billing>/<count>`
 - `#/family`, `#/member/<id>`, `#/plan` and `#/plan/<individual|duo|family>`
 
-An address that names no page, or a record that does not exist, shows a not-found message with a way back to Home, and no navigation item is highlighted. Filters, "See all", "Show more" and the playlist's song search are part of the address, so reload, back, forward and a copied link return the same page in the same state.
+An address that names no page (including words every script object has, such as `#/constructor`, and a broken %-escape such as `#/search/%`) shows a not-found message with a way back to Home, and no navigation item is highlighted. A record that does not exist (an unknown ID, an ID Tidepool refuses such as `#/album/__proto__`, or a History filter for a device the account does not have) shows its not-found message in its own section. Filters, "See all", "Show more" and the playlist's song search are part of the address, so reload, back, forward and a copied link return the same page in the same state.
 
 **Shared state.** Every 3 seconds while idle, and on window focus, the page compares Tidepool's version with the one it rendered and re-reads the page if they differ; it waits during writes, renders, open dialogs and unsaved input. After a `stale_version` or `list_version_mismatch` refusal it keeps the message and reloads the current state.
 

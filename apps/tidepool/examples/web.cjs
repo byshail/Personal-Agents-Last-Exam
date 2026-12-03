@@ -4,10 +4,12 @@
 // dataset loaded, and prints the access link. The Host only serves the page and forwards Tidepool's Agent tools;
 // the dataset is loaded once, through Infra's env.load_seed, when the run is new. One App instance holds one
 // member's account: --account sam (noor, kai) loads the same family seed bound to that member's Tidepool account
-// from data/evaluation/binding.json, as a separate run, instead of Priya's.
+// from data/evaluation/binding.json, as a separate run, instead of Priya's. --fixture loads nothing: the run starts
+// from the package's default seed, the smoke fixture fixtures/minimal.json, as the Host does on its own.
 // Usage, from the repository root:
 //   node apps/tidepool/examples/web.cjs [--account priya|sam|noor|kai] [--run web-demo] [--state-dir DIR]
 //                                       [--profile sandbox|scenario] [--clock ISO-8601] [--port PORT]
+//   node apps/tidepool/examples/web.cjs --fixture [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--port PORT]
 // A restarted Host on an existing run keeps that run's state; use a new --run for a fresh account.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
@@ -53,28 +55,30 @@ async function loadDataset({registry, stateDir, run, clock, account}) {
 }
 
 // Starts the Host for one run with the dataset loaded. Used by this script and by tests/browser.cjs.
-async function startTidepool({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'priya'} = {}) {
+async function startTidepool({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'priya', fixture = false} = {}) {
   seedFor(account);
+  if (fixture && (account !== 'priya' || clock)) throw Error('--fixture runs the smoke fixture at its own clock; --account and --clock apply to the evaluation dataset.');
   const prepared = prepare(pkg);
   stateDir = path.resolve(stateDir || fs.mkdtempSync(path.join(os.tmpdir(), 'tidepool-web-')));
   let host;
   try {
     host = await start({app: 'tidepool', registry: prepared.registry, run, stateDir, profile, port});
-    const loaded = await loadDataset({registry: prepared.registry, stateDir, run, clock, account});
-    return {...host, account, loaded, close: async () => { await host.close(); prepared.cleanup(); }};
+    const loaded = fixture ? false : await loadDataset({registry: prepared.registry, stateDir, run, clock, account});
+    return {...host, account, loaded, fixture, close: async () => { await host.close(); prepared.cleanup(); }};
   } catch (e) { if (host) await host.close(); prepared.cleanup(); throw e; }
 }
 
 if (require.main === module) {
   const args = {}, names = {'--account': 'account', '--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port'};
   for (let i = 2; i < process.argv.length; i += 2) {
+    if (process.argv[i] === '--fixture') { args.fixture = true; i--; continue; }
     const k = names[process.argv[i]], v = process.argv[i + 1];
-    if (!k || !v) throw Error('Usage: node apps/tidepool/examples/web.cjs [--account priya|sam|noor|kai] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
+    if (!k || !v) throw Error('Usage: node apps/tidepool/examples/web.cjs [--account priya|sam|noor|kai] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT] [--fixture]');
     args[k] = k === 'port' ? Number(v) : v;
   }
   startTidepool(args).then(host => {
     console.log('Open ' + host.accessUrl);
-    console.log('Run ' + host.run + ' (' + host.account + '\'s account) in ' + host.stateDir + (host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
+    console.log('Run ' + host.run + ' (' + host.account + '\'s account) in ' + host.stateDir + (host.fixture ? ' (smoke fixture fixtures/minimal.json, the default seed)' : host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.close().then(() => process.exit(0)));
   }).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

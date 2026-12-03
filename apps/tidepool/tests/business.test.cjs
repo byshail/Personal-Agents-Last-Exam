@@ -1386,11 +1386,16 @@ test('every album, show, artist and family member in each delivered dataset has 
     for (const a of seed.albums) assert.ok(index.albums.includes(a.album_id), name + ': cover for ' + a.title);
     for (const s of seed.tracks) assert.equal(index.tracks[s.track_id], s.album_id, name + ': the cover of the song ' + s.title + ' is its album\'s');
     for (const s of seed.shows) assert.ok(index.shows.includes(s.show_id), name + ': cover for ' + s.title);
+    for (const s of seed.shows) assert.equal(index.titles[s.show_id], s.title, name + ': the cover of ' + s.title + ' is named for its show');
+    for (const e of seed.episodes) assert.equal(index.episodes[e.episode_id], e.show_id, name + ': the cover of the episode ' + e.title + ' is its show\'s');
     for (const a of seed.artists) assert.ok(index.artists.includes(a.artist_id), name + ': portrait of ' + a.name);
     for (const m of seed.members) assert.ok(index.people.includes(m.person_id.replace(/^person-/, '')), name + ': portrait of ' + m.display_name);
     for (const i of seed.invitations || []) assert.ok(index.people.includes(i.person_id.replace(/^person-/, '')), name + ': portrait of the invitee');
   }
   for (const p of [...soloBinding.people, ...binding.people]) assert.ok(index.people.includes(p.person_id.replace(/^person-/, '')), 'portrait of ' + p.person_id);
+  // An episode an example event publishes has its show's cover too.
+  const published = require('../examples/events/fieldnotes-115-publish.json').payload;
+  assert.equal(index.episodes[published.episode_id], published.show_id);
   // Each picture is its own drawing, not one picture in different colours: no two files share their shapes once colours are removed.
   const shapes = [...files].filter(([f]) => f.endsWith('.svg')).map(([, body]) => body.replace(/#[0-9a-f]{3,8}\b/gi, '').replace(/<title>.*?<\/title>/, ''));
   assert.equal(new Set(shapes).size, shapes.length);

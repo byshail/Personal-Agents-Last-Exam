@@ -90,19 +90,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
-  let requestsSeen = 0;
+  let requestsSeen = 0, recoveryDue = null;
   async function step(page, action, expected, observe, opts = {}) {
     const {shot = true} = opts;
     const started = Date.now(), observed = await observe();
-    // Each failure a step provokes on purpose (a dropped reply, a refused request) is kept with the message the page
-    // showed and what the step observed afterwards, its recovery.
-    // A read cut off because the test itself left the page (a direct visit) is counted apart: it is not a failure of the page.
-    const fresh = report.requests.slice(requestsSeen).filter(x => x.expected), provoked = fresh.filter(x => !/net::ERR_ABORTED/.test(x.text));
-    report.navigation_aborts += fresh.length - provoked.length;
-    requestsSeen = report.requests.length;
-    if (provoked.length) report.expected_failures.push({sequence: seq.id, step: seq.steps.length + 1, action, requests: provoked.map(x => x.run + ': ' + x.text),
-      shown: opts.outsideControls ? 'none: sent outside the page\'s controls' : opts.shown ? opts.shown() : await page.locator('#status').innerText().catch(() => ''), recovery: observed});
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    // A failure left on screen for its picture recovers in the next step (Retry, or the Host answering again).
+    if (recoveryDue) { recoveryDue.recovery = 'Step ' + n + ': ' + observed; recoveryDue = null; }
     // Everything a person can read: the page text, typed values, the chosen option of each list, every option, and
     // placeholders, labels and tooltips. It must name no record ID and show no UTC, raw ISO or Z-suffixed time; every
     // time of day carries the family's zone (a range on one day shares it: "7:43 PM – 8:25 PM PST").
@@ -128,6 +122,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await page.evaluate(() => Promise.all([...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })
         .map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, {once: true}); i.addEventListener('error', r, {once: true}); }))));
       await page.screenshot({path: path.join(out, file)});
+    }
+    // Each failure a step provokes on purpose (a dropped reply, a refused request) is kept with the message the page
+    // showed and what the step observed afterwards, its recovery. It is counted after the screenshot, so a request
+    // that fails while the picture is taken belongs to this step.
+    // A read cut off because the test itself left the page (a direct visit) is counted apart: it is not a failure of the page.
+    const fresh = report.requests.slice(requestsSeen).filter(x => x.expected), provoked = fresh.filter(x => !/net::ERR_ABORTED/.test(x.text));
+    report.navigation_aborts += fresh.length - provoked.length;
+    requestsSeen = report.requests.length;
+    if (provoked.length) {
+      const failure = {sequence: seq.id, step: n, action, requests: provoked.map(x => x.run + ': ' + x.text),
+        shown: opts.outsideControls ? 'none: sent outside the page\'s controls' : opts.shown ? opts.shown() : await page.locator('#status').innerText().catch(() => ''), recovery: opts.recoversNext ? null : observed};
+      report.expected_failures.push(failure);
+      if (opts.recoversNext) recoveryDue = failure;
     }
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/', ms: Date.now() - started});
   }
@@ -483,13 +490,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('S2 a lost reply is retried at once with the same request ID, and the album is saved once', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves('alb-saltline-2')) === 1);
       return 'Status "' + await text(page, '#status') + '"; the retry carried the same request ID (' + requestIds.length + ' sends, 1 ID)';
     });
+    // The message is read when the step observes it: the page's replay can replace it before the picture is taken.
+    let lostShown = '';
     await step(page, 'On "Paper Boats in March" (Juno Halvorsen-Pike) click "Save to Your Library"; the reply and the page\'s own retry are both lost.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await route(page, '#/album/alb-juno-1'); requestIds.length = 0; drop = 2;
       await page.click('[data-action=save-album]'); await refused(page, 'connection_lost');
       // The page's own replay may already have gone out (its next check can come at once); it repeats the same request.
+      lostShown = await text(page, '#status');
       check('S2 the album was saved although both replies were lost, and the retry used the same request ID', (await albumSaves('alb-juno-1')) === 1 && requestIds.length >= 2 && new Set(requestIds).size === 1);
-      return 'Status "' + await text(page, '#status') + '"';
-    });
+      return 'Status "' + lostShown + '"';
+    }, {shown: () => lostShown, recoversNext: true});
     await step(page, 'Wait, without clicking.', 'Before its next read the page sends the same request again; Tidepool returns the stored result; the page shows the album as saved, once.', async () => {
       await page.waitForSelector('[data-action=unsave-album]', {timeout: 10000}); await statusIs(page, 'Saved “Paper Boats in March”');
       check('S2 the page resends the same request ID before it reads again, and nothing is saved twice', requestIds.length === 3 && new Set(requestIds).size === 1 && (await albumSaves('alb-juno-1')) === 1);
@@ -514,34 +524,45 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('S2 a read the Host fails once is asked again, and the page shows Up Next', queueReads === 2 && same(await shownQueue(), q) && (await page.locator('[data-load-error]').count()) === 0);
       return 'Up Next lists ' + q.length + ' episodes, as the MCP read upnext.get does; the queue was read ' + queueReads + ' times, the first answered 400; status "' + await text(page, '#status') + '"';
     });
-    await step(page, 'Open Home, then Up Next while every read of the queue is answered with HTTP 400; then click Retry once the Host answers again.', 'After three tries the page says Tidepool did not answer, with Retry, in place of a blank or stuck page. Retry shows Up Next.', async () => {
+    // The failure stays on until the next step, so the picture shows the page as a person would see it.
+    let panel = '';
+    await step(page, 'Open Home, then Up Next while every read of the queue is answered with HTTP 400.', 'After three tries the page says Tidepool did not answer, with Retry, in place of a blank or stuck page.', async () => {
       await route(page, '#/home');
-      failReads = 3; queueReads = 0;
+      failReads = Infinity; queueReads = 0;
       await route(page, '#/upnext');
-      const panel = await text(page, '[data-load-error]');
+      panel = await text(page, '[data-load-error]');
       check('S2 when every try of a read fails, the page shows that Tidepool did not answer, with Retry, and is not left busy',
-        queueReads === 3 && (await page.locator('[data-load-error]').count()) === 1 && (await page.locator('[data-action=retry-load]').count()) === 1
+        queueReads === 3 && (await page.locator('[data-load-error]').isVisible()) && (await page.locator('[data-action=retry-load]').isVisible())
           && (await page.getAttribute('#app', 'aria-busy')) === 'false' && (await page.getAttribute('#status', 'data-code')) === 'host_busy');
+      return 'After three reads answered 400: "' + panel + '"';
+    }, {shown: () => panel, recoversNext: true});
+    await step(page, 'Once the Host answers again, click Retry.', 'Retry shows Up Next as upnext.get returns it.', async () => {
+      failReads = 0;
+      check('S2 the panel and Retry stayed on screen until Retry, with no other read of the queue', (await page.locator('[data-load-error]').isVisible()) && queueReads === 3);
       await click(page, '[data-action=retry-load]');
       const q = await queue(a);
       check('S2 Retry then shows Up Next as upnext.get returns it', same(await shownQueue(), q) && (await page.locator('[data-load-error]').count()) === 0);
-      return 'After three reads answered 400: "' + panel + '"; Retry showed Up Next with ' + q.length + ' episodes, as the MCP read upnext.get does';
+      return 'Retry showed Up Next with ' + q.length + ' episodes, as the MCP read upnext.get does; status "' + await text(page, '#status') + '"';
     });
     // The page's own re-read every 3 seconds (a check of family.get) fails, with its retries, for a while; nobody touches the page.
-    let during = '';
-    await step(page, 'With Up Next open, the Host answers every re-read of the family with HTTP 400 for a while; nobody touches the page. Then it answers again.', 'While the re-reads fail, the status line says Tidepool is not answering and the page may be out of date, never "Up to date."; the page keeps what it shows. Once a re-read succeeds, the status line says Tidepool is answering again.', async () => {
-      const before = await shownQueue();
+    let during = '', kept = [];
+    await step(page, 'With Up Next open, the Host answers every re-read of the family with HTTP 400; nobody touches the page.', 'While the re-reads fail, the status line says Tidepool is not answering and the page may be out of date, never "Up to date."; the page keeps what it shows.', async () => {
+      kept = await shownQueue();
       failChecks = true;
       await page.waitForSelector('#status[data-code="check_failed"]', {timeout: 30000});
       during = await text(page, '#status');
       check('S2 when the background re-reads fail, the status line says so, never "Up to date.", and the page keeps what it shows',
-        !/up to date/i.test(during) && /isn’t answering/.test(during) && same(await shownQueue(), before) && (await page.locator('[data-load-error]').count()) === 0);
+        !/up to date/i.test(during) && /isn’t answering/.test(during) && same(await shownQueue(), kept) && (await page.locator('[data-load-error]').count()) === 0);
+      return 'While the re-reads failed: "' + during + '"; Up Next still lists the same ' + kept.length + ' episodes';
+    }, {shown: () => during, recoversNext: true});
+    await step(page, 'The Host answers the re-reads again; nobody touches the page.', 'Once a re-read succeeds, the status line says Tidepool is answering again.', async () => {
+      // The Host recovers first, before any await, so no failed re-read falls in this step.
       failChecks = false;
       await page.waitForFunction(() => !document.querySelector('#status').dataset.code && /answering again/.test(document.querySelector('#status').textContent), null, {timeout: 30000});
       const after = await text(page, '#status');
-      check('S2 once a re-read succeeds again, the status line says Tidepool is answering again', /answering again/.test(after));
-      return 'While the re-reads failed: "' + during + '"; after the next good re-read: "' + after + '"';
-    }, {shown: () => during});
+      check('S2 once a re-read succeeds again, the status line says Tidepool is answering again, and the page still shows the same Up Next', /answering again/.test(after) && same(await shownQueue(), kept));
+      return 'After the next good re-read: "' + after + '"';
+    });
     await page.unroute('**/api/call');
 
     // S3. Not found.
@@ -560,6 +581,57 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         && (await page.locator('.tp-nav [aria-current=page]').count()) === 0 && (await page.locator('[data-action=go-home], #page a[href="#/home"]').count()) >= 1);
       return await text(page, '[data-not-found]');
     });
+    // Addresses a person can type that name no page: words every JavaScript object has (#/constructor, #/__proto__)
+    // and broken %-escapes. Each shows the not-found page with no navigation item highlighted. Links to records that do
+    // not exist, including IDs Tidepool's tools refuse (#/album/__proto__) and a device the account does not have, show
+    // the record's not-found message in their section, as #/member/mem-nope does. Both kinds are opened from the open
+    // page and as new documents; none leaves the page busy, raises a script error or shows a script message.
+    const ODD_PAGES = ['#/constructor', '#/__proto__', '#/toString', '#/hasOwnProperty', '#/valueOf', '#/search/%', '#/search/%E0%A4%A', '#/playlist/pl-family-car/find/%'];
+    const ODD_RECORDS = ['#/album/__proto__', '#/episode/__proto__', '#/show/constructor', '#/plan/__proto__', '#/member/__proto__', '#/history/no-such-device'];
+    // The same words where a page takes a filter or a tab: the page shows its default, as for any unknown filter.
+    const ODD_FILTERS = [['#/search/harbor/__proto__', 'search'], ['#/library/constructor', 'library'], ['#/history/all/constructor', 'history'], ['#/notifications/constructor', 'notifications'],
+      ['#/show/show-fieldnotes/__proto__', 'show'], ['#/artist/art-marrow/__proto__', 'artist'], ['#/downloads/__proto__', 'downloads']];
+    const pageErrors = () => report.console.filter(x => x.run === a.run && x.type === 'pageerror').length;
+    const shownAt = async (hash, fresh) => {
+      if (fresh) { await page.goto('about:blank'); await page.goto(a.url + '/' + hash); await after(page, 0); } else await route(page, hash);
+      return page.evaluate(() => {
+        const app = document.querySelector('#app'), status = document.querySelector('#status');
+        return {view: app.dataset.view, busy: app.getAttribute('aria-busy'), notFound: document.querySelectorAll('[data-not-found]').length, text: document.querySelector('#page').innerText.trim(),
+          highlighted: document.querySelectorAll('.tp-nav [aria-current=page]').length, code: status.dataset.code || '', status: status.textContent};
+      });
+    };
+    const SCRIPT_TEXT = /is not a function|undefined|null|URI malformed|Cannot convert|intermediate value|prototype|couldn’t accept/i;
+    const usable = x => x.busy === 'false' && !x.code && !SCRIPT_TEXT.test(x.status + ' ' + x.text);
+    for (const fresh of [false, true]) {
+      const how = fresh ? 'as new documents' : 'from the open page';
+      await step(page, fresh ? 'Open the same addresses as new documents, each typed into the address bar of a fresh tab.'
+        : 'Type addresses that only look like pages into the open page\'s address bar (' + ODD_PAGES.join(', ') + '), then links to records that do not exist (' + ODD_RECORDS.join(', ') + ').',
+      'Each address that names no page shows the not-found message with no navigation item highlighted; each missing record shows its not-found message. None leaves the page busy, raises a script error or shows a script message.', async () => {
+        if (fresh) page.expected.push(/net::ERR_ABORTED/);
+        const wrong = [], errorsBefore = pageErrors();
+        for (const hash of ODD_PAGES) {
+          const x = await shownAt(hash, fresh);
+          if (!(x.notFound === 1 && x.view === 'not-found' && x.highlighted === 0 && usable(x))) wrong.push(hash + ' (' + x.view + ', "' + x.status + '")');
+        }
+        for (const hash of ODD_RECORDS) {
+          const x = await shownAt(hash, fresh);
+          if (!(x.notFound === 1 && usable(x))) wrong.push(hash + ' (' + x.view + ', "' + x.status + '")');
+        }
+        if (fresh) page.expected.pop();
+        check('S3 ' + how + ', each address that names no page or no record shows not-found and leaves the page usable' + foundList(wrong), wrong.length === 0);
+        check('S3 ' + how + ', those addresses raise no script error', pageErrors() === errorsBefore);
+        return (ODD_PAGES.length + ODD_RECORDS.length) + ' addresses, each a not-found page; the last: "' + await text(page, '[data-not-found]') + '"';
+      });
+    }
+    await step(page, 'Type the same words where a page takes a filter or a tab: ' + ODD_FILTERS.map(x => x[0]).join(', ') + '.', 'Each page shows its default view, as for any filter it does not know; no script error.', async () => {
+      const wrong = [], errorsBefore = pageErrors();
+      for (const [hash, view] of ODD_FILTERS) {
+        const x = await shownAt(hash, false);
+        if (!(x.view === view && !x.notFound && x.text.length > 0 && usable(x))) wrong.push(hash + ' (' + x.view + ', "' + x.status + '")');
+      }
+      check('S3 a word in a filter or tab position shows the page with its default' + foundList(wrong), wrong.length === 0 && pageErrors() === errorsBefore);
+      return ODD_FILTERS.length + ' addresses, each its page with the default filter or tab';
+    }, {shot: false});
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
@@ -760,18 +832,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 3 the second album before any removal is refused as storage_full and not downloaded', d.some(x => x.item_id === albums[0].item_id) && !d.some(x => x.item_id === albums[1].item_id));
       return 'Status "' + await text(pageC, '#status') + '"';
     });
-    await step(pageC, 'Open Downloads and click "Remove 15 played episodes"; click Cancel; then again, and Remove.', 'Cancel removes nothing; Remove takes the 15 episodes off the phone and frees 635.1 MB.', async () => {
+    // The confirmation is left open at the end of the step, so its picture shows it; the next step answers it.
+    let cleanBefore = 0;
+    await step(pageC, 'Open Downloads and click "Remove 15 played episodes"; click Cancel; then click it again.', 'Cancel removes nothing; the confirmation opens again, naming the 15 episodes and the space they free.', async () => {
       await nav(pageC, 'downloads');
-      const before = (await downloads(c)).length;
+      cleanBefore = (await downloads(c)).length;
       await pageC.click('[data-action=clean-up]'); await pageC.waitForSelector('dialog[open]');
-      const asked = await text(pageC, 'dialog[open]');
       await pageC.click('dialog[open] [data-action=dialog-cancel]'); await statusIs(pageC, 'Nothing was removed.');
-      check('Example 3 Cancel in the clean-up confirmation removes nothing', (await downloads(c)).length === before);
-      await pageC.click('[data-action=clean-up]'); await pageC.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageC);
+      check('Example 3 Cancel in the clean-up confirmation removes nothing', (await downloads(c)).length === cleanBefore);
+      await pageC.click('[data-action=clean-up]'); await pageC.waitForSelector('dialog[open] [data-action=dialog-ok]');
+      return 'Dialog: "' + await text(pageC, 'dialog[open]') + '"';
+    });
+    await step(pageC, 'Click Remove.', 'Remove takes the 15 episodes off the phone and frees 635.1 MB.', async () => {
+      await confirmOk(pageC);
       await statusIs(pageC, 'Removed 15 played episodes');
       const left = (await downloads(c)).filter(x => ['Overtime Almanac', 'Static & Signal'].includes(x.context_title) && x.played);
-      check('Example 3 the played episodes of the unfollowed shows are removed', left.length === 0 && (await downloads(c)).length === before - 15);
-      return 'Dialog: "' + asked + '"; status "' + await text(pageC, '#status') + '"';
+      check('Example 3 the played episodes of the unfollowed shows are removed', left.length === 0 && (await downloads(c)).length === cleanBefore - 15);
+      return 'Status "' + await text(pageC, '#status') + '"';
     });
     await step(pageC, 'Open "' + albums[1].title + '" again and download it to the phone.', 'It fits now.', async () => {
       await route(pageC, '#/album/' + albums[1].item_id); await downloadTo(pageC, '[data-action=download-album]');
@@ -841,7 +918,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const cards = await ids(pageP, '.plan-card', 'data-plan-id'), current = await ids(pageP, '.plan-card[data-current=true]', 'data-plan-id');
       check('The plan page shows the three plan cards with Family as the current plan', same(cards, ['individual', 'duo', 'family']) && same(current, ['family'])
         && (await text(pageP, '.plan-card[data-plan-id=family]')).includes('Up to 6 accounts'));
-      return cards.join(', ');
+      const names = await pageP.locator('.plan-card h3').allInnerTexts();
+      return 'Plan cards: ' + names.slice(0, -1).join(', ') + ' and ' + names.at(-1) + ' (Your plan: ' + (await pageP.locator('.plan-card[data-current=true] h3').innerText()) + ')';
     });
     await step(pageP, 'Click "Change plan", then "Choose Duo"; the preview shows the change and the next bill; click "Schedule change".', 'Duo starts when the period ends (Dec 3, 2026); the next bill is $14.99; the Family plan page shows the scheduled change with "Keep Family".', async () => {
       await nav(pageP, 'family'); await click(pageP, '[data-action=change-plan]'); await click(pageP, '[data-plan-id=duo] [data-action=choose-plan]');
@@ -948,13 +1026,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     pageF.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     const queued = async () => { const q = await queue(f); return (await downloads(f)).filter(x => q.includes(x.item_id) && x.device_id === PHONE_ID); };
+    let lostShownF = '';
     await step(pageF, 'Click "Download all…" and choose Priya\'s phone; the response to the second download is lost after Tidepool commits it.', 'The page sends that write again by itself; that reply is lost too, so the page reports the dropped connection; two downloads exist.', async () => {
       await pageF.click('[data-action=download-all]'); await pageF.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
       await pageF.click('dialog[open] [data-device="' + PHONE_ID + '"]'); await refused(pageF, 'connection_lost');
+      lostShownF = await text(pageF, '#status');
       // The page's own replay may already have gone out (its next check can come at once); it repeats the lost request.
       check('W3 the first two downloads committed before the response was lost, and the retry used the same request ID', (await queued()).length === 2 && allIds.length >= 3 && allIds.slice(2).every(x => x === allIds[1]));
-      return 'Status "' + await text(pageF, '#status') + '"';
-    });
+      return 'Status "' + lostShownF + '"';
+    }, {shown: () => lostShownF, recoversNext: true});
     await step(pageF, 'Wait for the page to read Tidepool again, then click "Download all…" and choose the phone again.', 'Before reading, the page resends the lost write with its request ID (applied once); the page then shows two episodes downloaded, and Download all writes only the other three; five downloads, none twice.', async () => {
       await pageF.waitForFunction(() => Number(document.querySelector('#app').dataset.updates || 0) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 10000});
       check('W3 the page resent the lost write with its request ID before reading again', allIds.length === 4 && allIds[3] === allIds[1]);
@@ -966,12 +1046,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Status "' + await text(pageF, '#status') + '"; the lost request was resent with its own request ID, then three new requests';
     });
     await pageF.unroute('**/api/call');
-    await step(pageF, 'Click "Clear Up Next", Cancel; again, and Clear.', 'Cancel keeps the queue; Clear empties it and the page says so.', async () => {
+    await step(pageF, 'Click "Clear all" above Up Next, then Cancel; then click it again.', 'Cancel keeps the queue; the confirmation opens again, saying how many episodes leave the queue.', async () => {
       const before = await queue(f);
       await pageF.click('[data-action=clear-queue]'); await pageF.waitForSelector('dialog[open] [data-action=dialog-cancel]');
       await pageF.click('dialog[open] [data-action=dialog-cancel]'); await statusIs(pageF, 'Up Next was kept.');
       check('W3 Cancel keeps Up Next', same(await queue(f), before));
-      await pageF.click('[data-action=clear-queue]'); await pageF.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageF);
+      await pageF.click('[data-action=clear-queue]'); await pageF.waitForSelector('dialog[open] [data-action=dialog-ok]');
+      return 'Dialog: "' + await text(pageF, 'dialog[open]') + '"';
+    });
+    await step(pageF, 'Click Clear.', 'Clear empties Up Next and the page says so.', async () => {
+      await confirmOk(pageF);
       check('W3 Clear empties Up Next', (await queue(f)).length === 0 && (await pageF.locator('[data-empty=upnext]').count()) === 1);
       return 'Status "' + await text(pageF, '#status') + '"';
     });
@@ -1050,17 +1134,22 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       ['#/notifications', 'notifications', 'Notifications'], ['#/notifications/episodes/100', 'notifications', 'Notifications, new episodes, 100 shown'],
       ['#/family', 'family', 'Family plan'], ['#/member/mem-kai', 'member', 'a member\'s settings'], ['#/plan', 'plan', 'Change plan'], ['#/plan/individual', 'plan', 'a plan change preview']];
     check('P4 the route list covers every view the page has', VIEW_NAMES.every(v => ROUTES.some(r => r[1] === v)));
+    // The routes whose original page (its pair in evidence/layout) shows pictures in its main column: each shows its own.
+    const PICTURED = new Set(['#/home', '#/search/harbor', '#/search/harbor/podcasts', '#/library/playlists', '#/library/podcasts', '#/saved', '#/playlist/pl-family-car',
+      '#/album/alb-marrow-2', '#/artist/art-marrow', '#/track/tr-saltline-01', '#/show/show-fieldnotes', '#/episode/ep-fieldnotes-112', '#/upnext', '#/history',
+      '#/history/all/episode/100', '#/notifications', '#/notifications/episodes/100']);
     const pageText = p => p.evaluate(() => document.querySelector('#page').innerText.trim());
     // A direct visit is a new document: leave the page first, so a change of hash alone is not mistaken for one.
     async function direct(p, hash) { await p.goto('about:blank'); await p.goto(gr.url + '/' + hash); await after(p, 0); }
     async function reloaded(p) { await p.reload(); await after(p, 0); }
-    // Loads every picture on the page (lazy ones too) and reports the ones that fail or have no alt text.
+    // Loads every picture on the page (lazy ones too) and reports the ones that fail or have no alt text. The page's own
+    // pictures (#page) are counted apart from the sidebar's, which every player page shows.
     const pictures = p => p.evaluate(async () => {
-      const xs = [...document.querySelectorAll('#app img')];
+      const xs = [...document.querySelectorAll('#app img')], mine = xs.filter(i => i.closest('#page'));
       for (const i of xs) i.loading = 'eager';
       await Promise.all(xs.map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, {once: true}); i.addEventListener('error', r, {once: true}); })));
-      return {count: xs.length, distinct: new Set(xs.map(i => i.getAttribute('src'))).size, broken: xs.filter(i => !i.naturalWidth).map(i => i.getAttribute('src')),
-        noAlt: xs.filter(i => !i.alt.trim()).length, canvas: document.querySelectorAll('#app canvas').length};
+      return {count: xs.length, page: mine.length, pageDistinct: new Set(mine.map(i => i.getAttribute('src'))).size, side: xs.length - mine.length,
+        broken: xs.filter(i => !i.naturalWidth).map(i => i.getAttribute('src')), noAlt: xs.filter(i => !i.alt.trim()).length, canvas: document.querySelectorAll('#app canvas').length};
     });
     // Every visible control must act: a link goes to one of the page's routes; a button has a click handler or submits a
     // form that has one; a field belongs to such a form or has its own handler; a disabled control says why (title or
@@ -1140,12 +1229,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         snaps.set(hash, first);
         const pics = await pictures(pageG);
         check('P4 ' + hash + ': all ' + pics.count + ' pictures load' + foundList(pics.broken) + ', each with alt text, and nothing is drawn on a canvas', pics.broken.length === 0 && pics.noAlt === 0 && pics.canvas === 0);
+        if (PICTURED.has(hash)) check('P4 ' + hash + ' shows pictures in the page itself, as its original does (' + pics.page + ')', pics.page > 0);
         const dead = await deadControls(pageG);
         check('P4 ' + hash + ': no visible control without an action' + foundList(dead, '; '), dead.length === 0);
         const sweep = await clickSweep(pageG, hash);
         swept += sweep.clicked;
         check('P4 ' + hash + ': each of the ' + sweep.clicked + ' buttons clicked acts' + foundList(sweep.silent, '; '), sweep.silent.length === 0);
-        return what + ': ' + pics.count + ' pictures (' + pics.distinct + ' different), ' + sweep.clicked + ' buttons clicked, all acted; the reload showed the same ' + first.length + ' characters of text';
+        return what + ': ' + pics.page + ' pictures in the page (' + pics.pageDistinct + ' different) and ' + pics.side + ' in the sidebar, ' + sweep.clicked + ' buttons clicked, all acted; the reload showed the same ' + first.length + ' characters of text';
       }, {shot: false});
     }
     await step(pageG, 'Open History asking for 400 sessions, more than one read returns (200).', 'Every one of Priya\'s sessions is listed once, and there is no Show more.', async () => {
@@ -1210,7 +1300,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await reloaded(pageG);
       check('Core W3 after a reload Up Next still starts with it', (await first()) === 'ep-overtimealmanac-121');
       check('Core W3 follows.list and upnext.get agree', (await gr.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-overtimealmanac') && (await queue(gr))[0] === 'ep-overtimealmanac-121');
-      return 'Following; Up Next first: ' + (await text(pageG, '[data-queue] [data-episode-id]'));
+      const head = pageG.locator('[data-queue] [data-episode-id]').first();
+      return 'The show page reads Following; Up Next starts with “' + (await head.locator('strong').first().innerText()) + '” from ' + (await head.locator('small').first().innerText()).replace(/\s*·.*$/, '')
+        + ' (' + (await head.locator('.q-when').allInnerTexts()).join(', ') + '); follows.list and upnext.get agree';
     });
     await step(pageG, 'W3 downloads: in Up Next, download that episode to Priya\'s phone; then reload Downloads.', 'Downloads lists it on the phone, also after the reload; downloads.list has it.', async () => {
       await downloadTo(pageG, '[data-queue] [data-episode-id="ep-overtimealmanac-121"] [data-action=download]');
@@ -1224,6 +1316,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     await step(pageG, 'W4 playlists: create "Kitchen dance party", search its songs for "Breakwater" and add the first; reload.', 'The new playlist with the song in its table, also after the reload; playlists.get agrees.', async () => {
       await direct(pageG, '#/playlist-new');
+      // A name of only spaces passes the form's "required" but is refused by Tidepool (invalid_arguments), and nothing is made.
+      const lists = async () => (await gr.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.length, count = await lists();
+      await pageG.fill('form input[name=name]', '   '); await pageG.click('[data-action=create-playlist-submit]'); await refused(pageG, 'invalid_arguments');
+      check('Core W4 a playlist name of only spaces is refused as invalid_arguments, shown, and no playlist is made', (await lists()) === count && (await text(pageG, '#status')).length > 0);
       await pageG.fill('form input[name=name]', 'Kitchen dance party'); await click(pageG, '[data-action=create-playlist-submit]');
       await pageG.fill('[data-section=find] input', 'Breakwater'); await click(pageG, '[data-action=find-songs]');
       await click(pageG, '[data-action=add-track]');
@@ -1233,7 +1329,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await reloaded(pageG);
       check('Core W4 after a reload the playlist still has the song, and its cover is that song\'s album', await shown() && (await pageG.locator('.hero .cover img[src*="/img/albums/"]').count()) === 1);
       check('Core W4 playlists.get has the song', (await playlist(gr, made.playlist_id)).tracks.length === 1);
-      return (await text(pageG, 'table.tracks tbody tr')) + '; playlists.get agrees';
+      const row = pageG.locator('table.tracks tbody tr[data-track-id]').first();
+      return '“Kitchen dance party” lists 1 song: “' + (await row.locator('td').nth(1).locator('a').first().innerText()) + '” by ' + (await row.locator('td').nth(1).locator('small, .by').first().innerText().catch(() => '')).trim()
+        + ', added just now; playlists.get agrees';
     });
     await step(pageG, 'W5 family plan: turn on Noor\'s explicit-content filter on Family plan; then reload.', 'Noor\'s switch is on, also after the reload; family.get has her filter on.', async () => {
       await direct(pageG, '#/family'); await click(pageG, '[data-action=filter][data-member=mem-noor]');

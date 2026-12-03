@@ -334,6 +334,7 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .session-day>h4{font-size:13px;font-weight:700;margin:0;padding:14px 8px 6px;color:var(--soft-ink)}
 .session{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.7fr) 72px;gap:4px 16px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);font-size:14px}
 .session.head{border-top:0;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-top:4px;padding-bottom:8px}
+.session .what{display:flex;align-items:center;gap:12px;min-width:0}.session .what>div{min-width:0}
 .session .what strong{display:block}.session .what small{display:block}
 .session>.tag{justify-self:end}
 .session strong a{text-decoration:none}
@@ -501,10 +502,11 @@ const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map
 // ---------- pictures ----------
 // Covers and portraits are image files drawn for each record by dev/build-art.cjs and served from gui/public/img.
 // img/index.json names the records that have one, so the page never asks for a file that does not exist, and gives
-// each song's cover (its album's) with the album's name for the alt text: a song never changes album, and reading it
-// from Tidepool would cost one call per song. A playlist has no picture of its own: as in Spotify, its cover is its
-// first song's cover, or a grid of four once its songs come from four albums, and a plain note while it is empty.
-let art = {albums: [], artists: [], shows: [], people: [], ui: [], tracks: {}, titles: {}}, artIds = new Set();
+// each song's cover (its album's) and each episode's (its show's), with the album's or show's name for the alt text:
+// a song never changes album nor an episode show, and reading them from Tidepool would cost one call per row. A
+// playlist has no picture of its own: as in Spotify, its cover is its first song's cover, or a grid of four once its
+// songs come from four albums, and a plain note while it is empty.
+let art = {albums: [], artists: [], shows: [], people: [], ui: [], tracks: {}, episodes: {}, titles: {}}, artIds = new Set();
 const ART_DIR = {album: 'albums', artist: 'artists', show: 'shows'};
 const img = (dir, id, alt, lazy = true) => el('img', {src: '/img/' + dir + '/' + id + '.svg', alt, loading: lazy ? 'lazy' : null, decoding: 'async', draggable: 'false'});
 const hasArt = (kind, id) => artIds.has(ART_DIR[kind] + '/' + id);
@@ -520,6 +522,11 @@ function cover(id, title, kind, cls = '') {
   } else if (hasArt(kind, id)) box.append(img(ART_DIR[kind], id, kind === 'artist' ? String(title || 'Artist') : 'Cover of ' + (title || 'this ' + kind)));
   else box.append(el('span', {class: 'no-art', role: 'img', 'aria-label': 'No cover for ' + (title || 'this ' + kind)}, '♪'));
   return box;
+}
+// A history row's or a notice's picture, as on Pocket Casts' history: an episode's show, or a song's album.
+function itemCover(type, id) {
+  const [kind, of] = type === 'episode' ? ['show', art.episodes[id]] : ['album', art.tracks[id]];
+  return cover(of, art.titles[of], kind, 'thumb');
 }
 // The albums behind each playlist's cover, read again only when the playlist's track_version changes.
 const playlistArt = new Map();
@@ -636,10 +643,15 @@ const isManager = () => me && fam && me.member_id === fam.manager_member_id;
 const manager = () => fam.members.find(m => m.member_id === fam.manager_member_id);
 
 // ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+// An address with a broken %-escape (#/search/%) names no page: it shows not-found instead of stopping the page.
 function route() {
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  let parts;
+  try { parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); } catch { return {view: 'not-found', args: []}; }
+  const [view, ...args] = parts;
   return {view: view || 'home', args};
 }
+// Tables keyed by a word from the address use only their own keys, so #/constructor or #/__proto__ name no page.
+const own = (table, key) => Object.hasOwn(table, key) ? table[key] : undefined;
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
 let holdScroll = false;
@@ -705,7 +717,7 @@ function renderChrome(r) {
   root.classList.toggle('acct', ACCOUNT_VIEWS.has(r.view));
   profileBtn.replaceChildren(avatar(me), el('span', {class: 'who'}, 'Profile'));
   profileBtn.setAttribute('aria-label', 'Profile: ' + me.display_name);
-  const current = pageSection || SECTION_OF[r.view] || r.view;
+  const current = pageSection || own(SECTION_OF, r.view) || r.view;
   nav.replaceChildren(...NAV.map(x => x ? link([x[0]], {class: x[3] || '', 'aria-current': x[0] === current ? 'page' : false, 'data-nav': x[0]},
     el('span', {class: 'ico', 'aria-hidden': 'true'}, x[1]), x[2]) : el('span', {class: 'sep', 'aria-hidden': 'true'})));
   bell.setAttribute('aria-current', r.view === 'notifications' ? 'page' : 'false');
@@ -1524,6 +1536,7 @@ async function showHistory(r) {
   if (f.device_id) args.device_id = f.device_id;
   if (f.item_type) args.item_type = f.item_type;
   const [h, devs] = await Promise.all([historyPage(args, count), call(T.devices, {id: me.member_id})]);
+  if (f.device_id && !devs.devices.some(d => d.device_id === f.device_id)) throw Object.assign(Error('No such device on this account.'), {code: 'not_found'});
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
   const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => {
@@ -1546,8 +1559,8 @@ async function showHistory(r) {
 }
 function sessionRow(s) {
   return el('div', {class: 'session', role: 'row', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
-    el('div', {class: 'what'}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
-      s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null),
+    el('div', {class: 'what'}, itemCover(s.item_type, s.item_id), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
+      s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null)),
     el('span', {class: 'device'}, s.device_name),
     el('span', {class: 'when'}, span(s.started_at, s.ended_at)),
     el('span', {class: 'meta'}, mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ' · ' + s.speed + '× · ' + (START[s.start_reason] || label(s.start_reason)) + ', ' + (END[s.end_reason] || s.end_reason)),
@@ -1559,7 +1572,8 @@ const NOTICE_ICON = {episode_published: '●', playlist_edited: '♫', payment_d
 function noticeRow(n) {
   const path = n.object_type === 'episode' ? ['episode', n.object_id] : n.object_type === 'playlist' ? ['playlist', n.object_id] : ['family'];
   return el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
-    el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
+    // A new episode shows its show's cover, as Spotify's What's New does; other notices keep their mark.
+    n.object_type === 'episode' && art.episodes[n.object_id] ? itemCover('episode', n.object_id) : el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
     el('div', {}, el('p', {}, link(path, {}, prose(n.text))), el('small', {}, label(n.kind) + ' · ' + when(n.created_at))));
 }
 // As Spotify's What's New: filter chips over the feed. As Pocket Casts' New Releases: the newest episodes of the shows
@@ -1592,8 +1606,9 @@ async function showNotifications(r) {
 function memberImpact(m) {
   const x = m.if_removed;
   if (!x) return '';
+  const hidden = x.owned_playlists_hidden;
   return [plural(x.downloads_removed, 'download') + ' removed (' + size(x.bytes_freed) + ')', 'edit access to ' + plural(x.collaborations_ended, 'collaborative playlist') + ' ends',
-    plural(x.owned_playlists_hidden, 'own shared playlist') + ' leaves the family view'].join(', ');
+    hidden ? plural(hidden, 'shared playlist') + ' of their own ' + (hidden === 1 ? 'leaves' : 'leave') + ' the family view' : null].filter(Boolean).join(', ');
 }
 async function removeMember(m) {
   if (await confirmDialog({title: 'Remove ' + m.display_name + ' from the plan?', text: m.display_name + ' loses Tidepool ' + fam.plan.name + ': ' + memberImpact(m) + '. Tracks they added to playlists stay.', ok: 'Remove ' + m.display_name}))
@@ -1670,7 +1685,7 @@ async function showFamily() {
 }
 async function showMember(r) {
   const m = fam.members.find(x => x.member_id === r.args[0]);
-  if (!m) throw Object.assign(Error('No member ' + r.args[0] + ' in this family.'), {code: 'not_found'});
+  if (!m) throw Object.assign(Error('No such member in this family.'), {code: 'not_found'});
   const mgr = isManager();
   paint(el('div', {class: 'back-row'}, link(['family'], {class: 'pill', 'data-action': 'back'}, '‹ Family plan')),
     el('div', {class: 'member section', 'data-member-id': m.member_id}, avatar(m, 'big'), el('div', {}, el('h2', {class: 'page-title'}, m.display_name),
@@ -1787,16 +1802,19 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     pageSection = null;
     if (r.view !== 'search') searchBox.value = '';
     // An address that names no page shows the not-found state, never another page with nothing highlighted.
-    try { await (VIEWS[r.view] || (r.view ? unknownPage : showHome))(r); }
+    const view = own(VIEWS, r.view);
+    try { await (view || (r.view ? unknownPage : showHome))(r); }
     catch (error) {
-      if (error.code !== 'not_found') throw error;
+      // A word in the address that Tidepool refuses as an ID (invalid_arguments, as #/album/__proto__) names no record either.
+      if (!['not_found', 'invalid_arguments'].includes(error.code)) throw error;
       if (mine !== ticket) return;
-      paint(el('h2', {class: 'page-title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + ' Check the link, or go back to Home.')),
+      const why = error.code === 'not_found' ? error.message : MESSAGES.not_found;
+      paint(el('h2', {class: 'page-title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', why + ' Check the link, or go back to Home.')),
         el('p', {class: 'section'}, link(['home'], {class: 'pill'}, 'Go to Home')));
     }
     if (mine !== ticket) return;
     renderChrome(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : r.view ? 'not-found' : 'home';
+    root.dataset.view = view ? r.view : r.view ? 'not-found' : 'home';
     if (recovered) say(recovered); else if (!keepStatus) say('Up to date.');
     rendered(quiet);
   } catch (error) {

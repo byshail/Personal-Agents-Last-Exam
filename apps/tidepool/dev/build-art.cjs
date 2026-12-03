@@ -463,15 +463,23 @@ const UI = {
 };
 
 // ---------- write ----------
-// Each song's cover is its album's: the delivered datasets share one catalog, read here so the page needs no call per song.
+// Each song's cover is its album's, and each episode's is its show's: the delivered datasets share one catalog, read
+// here (with the example events that publish an episode) so the page needs no call per song or episode.
 function songCovers() {
-  const root = nodePath.resolve(__dirname, '..'), tracks = {}, titles = {};
+  const root = nodePath.resolve(__dirname, '..'), tracks = {}, episodes = {}, titles = {};
+  const read = f => JSON.parse(fs.readFileSync(nodePath.join(root, f), 'utf8'));
   for (const f of ['data/evaluation/seed.json', 'fixtures/minimal.json', 'examples/task-data/seed.json']) {
-    const seed = JSON.parse(fs.readFileSync(nodePath.join(root, f), 'utf8'));
+    const seed = read(f);
     for (const t of seed.tracks) if (ALBUMS[t.album_id]) tracks[t.track_id] = t.album_id;
+    for (const e of seed.episodes) if (SHOWS[e.show_id]) episodes[e.episode_id] = e.show_id;
   }
-  for (const [id, [title]] of Object.entries(ALBUMS)) titles[id] = title;
-  return {tracks: Object.fromEntries(Object.entries(tracks).sort(([a], [b]) => a.localeCompare(b))), titles};
+  for (const f of fs.readdirSync(nodePath.join(root, 'examples/events')).sort()) {
+    const ev = read('examples/events/' + f);
+    if (ev.operation === 'episode.publish' && SHOWS[ev.payload.show_id]) episodes[ev.payload.episode_id] = ev.payload.show_id;
+  }
+  for (const [id, [title]] of [...Object.entries(ALBUMS), ...Object.entries(SHOWS)]) titles[id] = title;
+  const sorted = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+  return {tracks: sorted(tracks), episodes: sorted(episodes), titles};
 }
 function build() {
   const files = new Map(), index = {albums: [], artists: [], shows: [], people: [], ui: []};
