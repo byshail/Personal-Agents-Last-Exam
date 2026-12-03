@@ -593,12 +593,19 @@
   },
   "columns": {
    "n": 1,
-   "w": 0
+   "w": 588
   },
-  "content": null,
+  "content": {
+   "x": -94,
+   "w": 588
+  },
   "cards": null,
-  "rows": null,
-  "pictures": 0.059,
+  "rows": {
+   "w": 1040,
+   "h": 72,
+   "cells": 1
+  },
+  "pictures": 0,
   "type": {
    "body_px": 16,
    "heading_px": 36

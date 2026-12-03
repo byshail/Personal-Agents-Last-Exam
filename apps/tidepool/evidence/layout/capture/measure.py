@@ -55,9 +55,8 @@ APPLE = "https://podcasts.apple.com/us/podcast"
 # asks; they were read from that page on 2026-12-02.
 # Pocket Casts' empty Podcasts page (library-empty.mhtml) was saved too, but the skill cannot score it: it has no content
 # column, card grid or list. It was an optional row, so it is in neither list (see ../README.md).
-# library-podcasts (Pocket Casts' Podcasts page with shows followed) is pending re-capture: in the saved grid the tiles
-# are below the skill's card minimum, so the skill cannot score it. It is to be saved again in Pocket Casts' list view.
-# It stays in both lists meanwhile, so the run reads incomplete until it is added.
+# library-podcasts (Pocket Casts' Podcasts page with shows followed) was saved again in Pocket Casts' list view: in the
+# first save, a grid, the tiles were below the skill's card minimum, so the skill could not score it.
 PAIRS = [
     ("search-all", SPOTIFY + "/search/field%20recordings", "#/search/harbor", "main"),
     ("search-podcasts", SPOTIFY + "/search/field%20recordings/podcastAndEpisodes", "#/search/harbor/podcasts", "main"),
@@ -75,7 +74,7 @@ PAIRS = [
     ("notifications", "notifications.mhtml", "#/notifications", "early"),
     ("family", "family.mhtml", "#/family", "main"),
     ("plan-change", "plan-change.mhtml", "#/plan", "main"),
-    ("library-podcasts", "library-podcasts.mhtml", "#/library/podcasts", "main"),  # pending re-capture (above)
+    ("library-podcasts", "library-podcasts.mhtml", "#/library/podcasts", "main"),  # list view (above)
     ("upnext-empty", "upnext-empty.mhtml", "#/upnext", "early"),
     ("upnext", "upnext.mhtml", "#/upnext", "main"),
     ("show-followed", "show-followed.mhtml", "#/show/show-harborhours", "main"),
@@ -126,10 +125,27 @@ BLUR = r"""() => {
   // Liked Songs' songs, and the songs Spotify recommends from the account's listening on a new playlist.
   for (const r of document.querySelectorAll('[data-testid=tracklist-row]')) if (/(saved-tracks|playlist-new)\.mhtml$/.test(location.href)) hit(r, 'liked or recommended song');
   // Pocket Casts' episode rows on the account's pages, and on a followed show, where they carry its queue and progress.
-  for (const r of document.querySelectorAll('[class*="_episodeInfo_"]')) if (/(upnext|history|new-releases|show-followed)\.mhtml$/.test(location.href)) hit(r, 'queued, played or followed episode');
+  for (const r of document.querySelectorAll('[class*="_episodeInfo_"]')) if (/(upnext|upnext-empty|history|new-releases|show-followed|library-podcasts)\.mhtml$/.test(location.href)) hit(r, 'queued, played or followed episode');
+  // Pocket Casts' Podcasts list: the shows the account follows (each row's title and date).
+  for (const r of document.querySelectorAll('[class*="_rowLink_"]')) if (/library-podcasts\.mhtml$/.test(location.href)) hit(r, 'followed show');
+  // People's names in credits: the host on a Pocket Casts show page, and the publisher under each card on Spotify's search.
+  for (const e of document.querySelectorAll('[class*="_podcastAuthorSection_"]')) hit(e, 'host credit');
+  for (const e of document.querySelectorAll('[data-encore-id=cardSubtitle]')) if (/open\.spotify\.com\/search\//.test(location.href)) hit(e, 'publisher or artist credit');
+  // A Spotify user's name (a playlist's owner) on the search results, and a person's name inside a title ("… by <Name>"):
+  // only the name is blurred, so the rest of the title stays readable.
+  if (/open\.spotify\.com\/search\//.test(location.href)) {
+    for (const a of document.querySelectorAll('a[href*="/user/"]')) hit(a, 'playlist owner');
+    const NAME = /^(.*\bby\s+)(\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){0,3})(.*)$/u;
+    for (const el of document.querySelectorAll('[data-encore-id=cardTitle], [data-encore-id=listRowTitle], [data-testid=top-result-card] [data-encore-id=text]')) {
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; for (let t; (t = tw.nextNode());) nodes.push(t);
+      for (const t of nodes) { const m = NAME.exec(t.nodeValue); if (!m) continue;
+        const s = document.createElement('span'); s.textContent = m[2]; s.style.display = 'inline-block';
+        t.replaceWith(document.createTextNode(m[1]), s, document.createTextNode(m[3])); hit(s, 'name in a title'); }
+    }
+  }
   for (const c of document.querySelectorAll('.controls-center')) { let n = c; while (n.parentElement && n.parentElement !== document.body && n.parentElement.getBoundingClientRect().width < innerWidth * 0.98) n = n.parentElement; hit(n.parentElement || n, 'player bar'); }
   // Long descriptions and show notes: a text of 160 characters or more of its own.
-  for (const e of document.querySelectorAll('body p, body span, body div, body li')) {
+  for (const e of document.querySelectorAll('body p, body span, body div, body li, body article')) {
     const own = [...e.childNodes].filter(x => x.nodeType === 3).map(x => x.nodeValue).join('').trim();
     if (own.length >= 160 && !e.closest('[data-tp-blur]')) hit(e, 'long text');
   }
