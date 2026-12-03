@@ -426,6 +426,154 @@
   },
   "shot": "report/shots/app-678524e4f515b76641c541f56254875ca79345e3262d588f9a58626fa3207f59.jpg"
  },
+ "sell-quantity": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4576/#/sell/show-sable-coast-1212",
+  "viewport": 1360,
+  "scroll_h": 1870,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 504
+  },
+  "content": {
+   "x": 105,
+   "w": 504
+  },
+  "cards": null,
+  "rows": {
+   "w": 1184,
+   "h": 322,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-07d22cb9db6d8d470b9adeb6eab92d5468c6806cc2333c02b54284ad279a0138.jpg"
+ },
+ "sell-delivery": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4576/#/sell/show-sable-coast-1212",
+  "viewport": 1360,
+  "scroll_h": 1870,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 504
+  },
+  "content": {
+   "x": 105,
+   "w": 504
+  },
+  "cards": null,
+  "rows": {
+   "w": 1184,
+   "h": 322,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-a224b1103fe607415e4be971c532856347736fce01bd2d1c9f16003a566cd83a.jpg"
+ },
+ "sell-details": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4576/#/sell/show-sable-coast-1212",
+  "viewport": 1360,
+  "scroll_h": 1870,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 504
+  },
+  "content": {
+   "x": 105,
+   "w": 504
+  },
+  "cards": null,
+  "rows": {
+   "w": 1184,
+   "h": 322,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-580dc62554533b96c3e1fa59cbe90fc25a6d59768e6736fddeec4cc686c582ad.jpg"
+ },
+ "sell-price": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4576/#/sell/show-sable-coast-1212",
+  "viewport": 1360,
+  "scroll_h": 1917,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 486
+  },
+  "content": {
+   "x": 105,
+   "w": 486
+  },
+  "cards": null,
+  "rows": {
+   "w": 1184,
+   "h": 322,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-8ee892c7fadffe7126e2a840fe9bf04f60af25fa4cda39f8938571d1bed821b0.jpg"
+ },
  "price-alert-set": {
   "facts_version": 9,
   "url": "http://127.0.0.1:4556/#/show/show-saltjacks-1219",
@@ -465,9 +613,9 @@
  },
  "notices": {
   "facts_version": 9,
-  "url": "http://127.0.0.1:4556/#/notices",
+  "url": "http://127.0.0.1:4590/#/notices",
   "viewport": 1360,
-  "scroll_h": 6751,
+  "scroll_h": 7297,
   "top": {
    "h": 113,
    "bg": "rgb(13, 92, 99)"
@@ -477,16 +625,16 @@
   },
   "columns": {
    "n": 1,
-   "w": 1037
+   "w": 1198
   },
   "content": {
-   "x": 110,
-   "w": 1037
+   "x": 74,
+   "w": 1198
   },
   "cards": null,
   "rows": {
-   "w": 1182,
-   "h": 110,
+   "w": 1030,
+   "h": 131,
    "cells": 3
   },
   "pictures": 0,
@@ -499,5 +647,170 @@
    "text": "rgb(20, 35, 43)"
   },
   "shot": "report/shots/app-15505f07ce44ddd3e4e27ca286c16bce8d3a7577a71359da97b8d1c47e0d5540.jpg"
+ },
+ "my-tickets": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4592/#/wallet",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 822
+  },
+  "content": {
+   "x": 28,
+   "w": 822
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-3a38c187dc49323bab1e4824a813f58727fd4d66ebd572175dcf9902894c87f0.jpg"
+ },
+ "price-alerts-list": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4592/#/alerts",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 803
+  },
+  "content": {
+   "x": 28,
+   "w": 803
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-d8223c1c267f59729401d29e0899b6267669b5683678dc2826a1bad86f065250.jpg"
+ },
+ "my-listings": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4592/#/listings",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 802
+  },
+  "content": {
+   "x": 28,
+   "w": 802
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-1e0fcd5ce295d947d28daf450d058d4c283f1d3903a6eca44fc89e12b69131ed.jpg"
+ },
+ "sales": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4592/#/sales",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 795
+  },
+  "content": {
+   "x": 28,
+   "w": 795
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-e9ebb4c28b98c119528efdf590addd48e8b08788b93fa1b87c182ce853e5fd9c.jpg"
+ },
+ "payments": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4592/#/payments",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 113,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 849
+  },
+  "content": {
+   "x": 74,
+   "w": 849
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-ee1034f4f4ee63391b4f4286e300187eebd43a756ff863421f34c0fce81aee77.jpg"
  }
 }

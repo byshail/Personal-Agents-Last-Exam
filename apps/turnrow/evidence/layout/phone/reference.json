@@ -1,0 +1,109 @@
+{
+ "m-explore-home": {
+  "facts_version": 9,
+  "url": "stubhub-phone-home.mhtml",
+  "viewport": 390,
+  "scroll_h": 5669,
+  "top": {
+   "h": 202,
+   "bg": "rgb(0, 0, 0)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 327
+  },
+  "content": {
+   "x": 16,
+   "w": 327
+  },
+  "cards": {
+   "cols": 1,
+   "w": 358,
+   "h": 290
+  },
+  "rows": null,
+  "pictures": 0.183,
+  "type": {
+   "body_px": 16,
+   "heading_px": 24
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-c770afdd0f1ae3b3f6eb42142f8a2c2ebd03329e9a7756ec12d79cf2174e7697.jpg"
+ },
+ "m-event-listings": {
+  "facts_version": 9,
+  "url": "stubhub-phone-event.mhtml",
+  "viewport": 390,
+  "scroll_h": 864,
+  "top": {
+   "h": 80,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 250
+  },
+  "content": {
+   "x": 128,
+   "w": 250
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0.577,
+  "type": {
+   "body_px": 16,
+   "heading_px": 14
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-e64cf3127b921dd8e2877609b848fe6784fdac0eef1d8fade91e35c2273b0df6.jpg"
+ },
+ "m-listing-detail": {
+  "facts_version": 9,
+  "url": "stubhub-phone-listing.mhtml",
+  "viewport": 390,
+  "scroll_h": 844,
+  "top": {
+   "h": 80,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 362
+  },
+  "content": {
+   "x": 16,
+   "w": 362
+  },
+  "cards": {
+   "cols": 1,
+   "w": 358,
+   "h": 179
+  },
+  "rows": null,
+  "pictures": 0.591,
+  "type": {
+   "body_px": 16,
+   "heading_px": 14
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-ba767ca0855f147a82d6ceafa942b36cbf9ff86f5d8c2433119f9a1c488e1a7a.jpg"
+ }
+}

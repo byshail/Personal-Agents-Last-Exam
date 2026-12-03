@@ -1,0 +1,109 @@
+{
+ "m-explore-home": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4586/#/explore",
+  "viewport": 390,
+  "scroll_h": 1208,
+  "top": {
+   "h": 53,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 342
+  },
+  "content": {
+   "x": 12,
+   "w": 342
+  },
+  "cards": {
+   "cols": 2,
+   "w": 178,
+   "h": 258
+  },
+  "rows": null,
+  "pictures": 0.342,
+  "type": {
+   "body_px": 14,
+   "heading_px": 26
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-91d1ba69ccc28009d466fa997865c4611de35235f0a799061e511422a5af9736.jpg"
+ },
+ "m-event-listings": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4586/#/show/show-sable-coast-1212/2",
+  "viewport": 390,
+  "scroll_h": 3995,
+  "top": {
+   "h": 53,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 334
+  },
+  "content": {
+   "x": 29,
+   "w": 334
+  },
+  "cards": {
+   "cols": 1,
+   "w": 366,
+   "h": 139
+  },
+  "rows": null,
+  "pictures": 0.098,
+  "type": {
+   "body_px": 14,
+   "heading_px": 18
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-0772eb323fdef4257730398f89141fe51a2cc79b37e6823158894e447e9cff38.jpg"
+ },
+ "m-listing-detail": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1:4586/#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102",
+  "viewport": 390,
+  "scroll_h": 4734,
+  "top": {
+   "h": 53,
+   "bg": "rgb(13, 92, 99)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 331
+  },
+  "content": {
+   "x": 29,
+   "w": 331
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0.175,
+  "type": {
+   "body_px": 14,
+   "heading_px": 18
+  },
+  "palette": {
+   "page_bg": "rgb(251, 247, 241)",
+   "text": "rgb(20, 35, 43)"
+  },
+  "shot": "report/shots/app-3bb87e0486354ac589135ca176575ecb8f5b9a903e6d694a575ce6a8a77130af.jpg"
+ }
+}

@@ -944,7 +944,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const EMPTY = [['explore', 'No upcoming events', 'turnrow.shows.search', 'shows'], ['wallet', 'No upcoming tickets', 'turnrow.wallet.list', 'tickets'], ['sales', 'No sales yet', 'turnrow.sales.list', 'sales'],
       ['purchases', 'No purchases yet', 'turnrow.purchases.list', 'purchases'], ['alerts', 'No price alerts', 'turnrow.alerts.list', 'alerts'], ['notices', 'No notices', 'turnrow.notices.list', 'notices']];
     for (const [name, title, tool, key] of EMPTY) {
-      await step(pageE, 'The same account a year before its first record (a run at 1 December 2024): open ' + name + '.', 'An empty-state message saying what will appear there.', async () => {
+      await step(pageE, 'The same account before its first record (a run at 1 December 2024): open ' + name + '.', 'An empty-state message saying what will appear there.', async () => {
         await nav(pageE, '#/' + name);
         check('S3 the empty ' + name + ' page explains itself, and ' + tool + ' returns nothing', (await text(pageE, '.tr-empty h3')) === title && (await e.agent.call(tool, {}))[key].length === 0);
         return await text(pageE, '.tr-empty');
@@ -1403,6 +1403,185 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'limit: found in ' + sites.join(', ') + ' (shows.search total ' + total + ')';
     }, {shot: false});
 
+    // Lesson 22: a menu or dialog opened from a control near the bottom of the window appears entirely inside it, at
+    // 1360×900 and at 390×844. Turnrow's only popup is its modal dialog; the pickers of its <select> and date fields
+    // are drawn by the browser, outside the page. Eleven of the thirteen controls that open the dialog are used on the
+    // last row of their page, scrolled to the bottom of the window. The other two, Refund and Withdraw claim, open the
+    // same confirmation dialog as Delist, and this run has no refundable purchase or open claim at the dataset clock.
+    // The dialog must fit the window, its content must fit the dialog, and Cancel (or Close) changes nothing.
+    // "Find your event" is used last and left open for the picture.
+    const POPUPS = [['#/show/' + SC + '/2', 'quantity'], ['#/show/' + SC + '/2', 'set-alert'], ['#/show/' + SC + '/2', 'price-breakdown'],
+      ['#/alerts', 'edit-alert'], ['#/alerts', 'delete-alert'], ['#/purchases', 'report-problem'], ['#/listings', 'edit-listing'],
+      ['#/listings', 'delist'], ['#/sales', 'deliver'], ['#/sales', 'cancel-sale'], ['#/sell', 'find-event']];
+    const records = async () => JSON.stringify([(await q.agent.call('turnrow.my_listings.list', {})).listings.map(l => [l.listing_id, l.status, l.price_per_ticket_cents]),
+      (await q.agent.call('turnrow.sales.list', {})).sales.map(x => [x.sale_id, x.status]), (await q.agent.call('turnrow.alerts.list', {})).alerts.map(x => [x.alert_id, x.status, x.max_price_cents]),
+      (await q.agent.call('turnrow.purchases.list', {})).purchases.map(x => [x.purchase_id, x.status]), (await q.agent.call('turnrow.claims.list', {})).claims.map(x => [x.claim_id, x.status])]);
+    async function popupsAtBottom(pg, {width, height}) {
+      const seen = [], wrong = [], unreachable = [];
+      for (const [hash, action] of POPUPS) {
+        await nav(pg, hash);
+        if (action === 'price-breakdown') {
+          const last = pg.locator('.tr-ticket', {hasNotText: 'Your listing'}).last();
+          await last.evaluate(n => n.scrollIntoView({block: 'end'}));
+          await act(pg, () => last.click());
+        }
+        const controls = pg.locator('[data-action="' + action + '"]'), n = await controls.count();
+        if (!n) {wrong.push(action + ': not on ' + hash); continue;}
+        const control = controls.nth(n - 1);
+        await control.evaluate(c => c.scrollIntoView({block: 'end'}));
+        const at = await control.boundingBox();
+        await control.click(); await dialog(pg);
+        const box = await pg.evaluate(() => {const d = document.querySelector('dialog[open]'), r = d.getBoundingClientRect();
+          return {left: r.left, top: r.top, right: r.right, bottom: r.bottom, sw: d.scrollWidth, cw: d.clientWidth, sh: d.scrollHeight, ch: d.clientHeight, title: d.querySelector('h2').textContent};});
+        const inside = box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height && box.sw <= box.cw;
+        if (!inside) wrong.push(action + ': ' + JSON.stringify(box));
+        // Its buttons (Cancel or Close, and the submit), each scrolled into view inside the dialog, lie inside it and the window.
+        const buttons = await pg.evaluate(() => {const d = document.querySelector('dialog[open]');
+          return [...d.querySelectorAll('[data-action^=dialog-]')].map(b => {b.scrollIntoView({block: 'nearest'}); const r = b.getBoundingClientRect(), q = d.getBoundingClientRect();
+            return {button: b.textContent.trim(), reached: r.top >= q.top - 1 && r.bottom <= q.bottom + 1 && r.left >= q.left - 1 && r.right <= q.right + 1 && r.top >= 0 && r.bottom <= innerHeight};});});
+        for (const b of buttons.filter(x => !x.reached)) unreachable.push(action + ': ' + b.button);
+        if (!buttons.length) unreachable.push(action + ': no button');
+        seen.push('"' + box.title + '": control ' + n + ' of ' + n + ' at y ' + Math.round(at.y) + '–' + Math.round(at.y + at.height) + ', dialog at y ' + Math.round(box.top) + '–' + Math.round(box.bottom)
+          + (box.sh > box.ch ? ', scrolls inside to its buttons' : '') + (inside ? '' : ' (outside)'));
+        if (action === 'find-event') break;
+        await pg.click('dialog[open] [data-action=dialog-cancel]');
+        await pg.waitForFunction(() => !document.querySelector('dialog[open]')); await settled(pg);
+      }
+      check('L22 at ' + width + '×' + height + ', each of the ' + POPUPS.length + ' dialog controls under test is on its page', wrong.every(w => !/not on/.test(w)), wrong);
+      check('L22 at ' + width + '×' + height + ', every dialog opened from the last control of its kind, scrolled to the bottom of the window, is inside the window and its content fits its width', wrong.length === 0 && seen.length === POPUPS.length, wrong);
+      check('L23 at ' + width + '×' + height + ', every button of every dialog (Cancel or Close, and the submit) can be scrolled into view inside the dialog', unreachable.length === 0 && seen.length === POPUPS.length, unreachable);
+      return seen;
+    }
+    // Lesson 23: every popup lies inside the window, or can be scrolled fully into view. Turnrow has no top-bar panel and
+    // no fixed panel besides its dialog; its in-place disclosures (past events on Explore and My tickets, the seating
+    // plan) open in the page; the event page's map column is sticky at 1360 px and must fit the window.
+    async function disclosuresFit(pg, {width, height}) {
+      const seen = [], wrong = [];
+      for (const route of ['#/explore', '#/show/' + SC + '/2', '#/wallet', '#/listings', '#/sales', '#/purchases', '#/claims', '#/alerts', '#/notices', '#/sell']) {
+        await nav(pg, route);
+        const held = await pg.evaluate(() => [...document.querySelectorAll('body *')].filter(n => n.tagName !== 'DIALOG' && ['fixed', 'sticky'].includes(getComputedStyle(n).position) && n.getBoundingClientRect().width > 0)
+          .map(n => {const r = n.getBoundingClientRect(); return {panel: String(n.className), position: getComputedStyle(n).position, width: r.width, height: r.height};}));
+        for (const f of held) if (f.position === 'fixed' || f.height > height || f.width > width) wrong.push(route + ': ' + JSON.stringify(f));
+        const n = await pg.locator('details').count();
+        for (let i = 0; i < n; i++) {
+          const box = await pg.locator('details').nth(i).evaluate(async d => {
+            d.querySelector('summary').click(); await new Promise(r => setTimeout(r, 300));
+            d.scrollIntoView({block: 'end'}); await new Promise(r => setTimeout(r, 300));
+            const r = d.getBoundingClientRect(); let inPanel = false;
+            for (let a = d.parentElement; a; a = a.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(a).position)) inPanel = true;
+            const out = {summary: d.querySelector('summary').textContent.trim().replace(/\s*\(\d+\)$/, ''), left: r.left, right: r.right, bottom: r.bottom, height: r.height, open: d.open, inPanel};
+            d.querySelector('summary').click(); return out;});
+          const fits = box.open && box.left >= 0 && box.right <= width && box.bottom <= height + 1 && !box.inPanel;
+          if (!fits) wrong.push(route + ': ' + JSON.stringify(box));
+          seen.push('"' + box.summary + '" open, ' + Math.round(box.height) + ' px tall, end at y ' + Math.round(box.bottom) + (fits ? '' : ' (outside)'));
+        }
+      }
+      check('L23 at ' + width + '×' + height + ', no page has a fixed panel besides the dialog, and a sticky panel fits the window', !wrong.some(w => /"position"/.test(w)), wrong);
+      check('L23 at ' + width + '×' + height + ', each in-place disclosure opens within the window\'s width, outside any fixed or sticky panel, and can be scrolled fully into view', seen.length >= 3 && wrong.length === 0, wrong);
+      return seen;
+    }
+    // The top bar's own popups. At 1360 px it has none (the phone controls are hidden). At 390 px it is one row: the
+    // menu panel (Sell, every section, Refresh) and the account panel open under it, fixed, inside the window, and
+    // scroll within themselves; each item can be reached; a section link opens its page and closes the menu.
+    async function topBar(pg, {width, height}) {
+      await nav(pg, '#/explore');
+      const bar = await pg.evaluate(() => {const r = document.querySelector('.tr-top').getBoundingClientRect();
+        return {height: Math.round(r.height), right: r.right, scrollWidth: document.documentElement.scrollWidth,
+          controls: [...document.querySelectorAll('[data-action=menu], [data-action=account]')].filter(b => b.getBoundingClientRect().width > 0).map(b => b.getAttribute('aria-label'))};});
+      // The account pages share a side menu (My Hub): real navigation, the current page marked; none elsewhere.
+      const rail = async () => pg.evaluate(() => {const s = document.querySelector('.tr-side'), r = s.getBoundingClientRect();
+        return {shown: r.width > 0, width: Math.round(r.width), links: [...s.querySelectorAll('nav a')].map(a => a.dataset.side), current: s.querySelector('nav a[aria-current=page]')?.dataset.side || null};});
+      const onExplore = await rail();
+      if (width > 600) {
+        check('L23 at ' + width + '×' + height + ', the top bar has no popup: the phone menu and account buttons are hidden', bar.controls.length === 0, bar);
+        await nav(pg, '#/wallet');
+        const first = await rail(), visits = [];
+        for (const view of [...first.links.slice(1), first.links[0]]) {
+          await act(pg, () => pg.click('.tr-side [data-side=' + view + ']'));
+          const now = await rail(), hash = await pg.evaluate(() => location.hash);
+          visits.push({view, opened: hash === '#/' + view, marked: now.current === view});
+        }
+        check('P4 the account pages share a side menu of their 8 links; each opens its page and is marked current there; Explore has none', !onExplore.shown && first.shown && first.current === 'wallet'
+          && same(first.links, ['wallet', 'listings', 'sales', 'payments', 'purchases', 'claims', 'alerts', 'notices']) && visits.every(v => v.opened && v.marked), {onExplore, first, visits});
+        return ['Top bar ' + bar.height + ' px, with no popup', 'side menu: ' + first.links.length + ' links, ' + first.width + ' px, each opens its page'];
+      }
+      check('L23 at ' + width + '×' + height + ', the top bar is one row (under 60 px) within the window\'s width, with a menu and an account button', bar.height < 60 && bar.right <= width && bar.scrollWidth <= width
+        && bar.controls.length === 2 && bar.controls[0] === 'Menu' && bar.controls[1].startsWith('Account: '), bar);
+      const panels = [], wrong = [];
+      for (const [action, id] of [['menu', 'tr-menu'], ['account', 'tr-account']]) {
+        await pg.click('[data-action=' + action + ']');
+        const box = await pg.evaluate(id => {const p = document.getElementById(id), r = p.getBoundingClientRect();
+          const items = [...p.querySelectorAll('a, button')].map(x => {x.scrollIntoView({block: 'nearest'}); const q = x.getBoundingClientRect(), pr = p.getBoundingClientRect();
+            return {label: x.textContent.trim(), reached: q.top >= pr.top - 1 && q.bottom <= pr.bottom + 1 && q.bottom <= innerHeight};});
+          return {open: !p.hidden, position: getComputedStyle(p).position, top: r.top, bottom: r.bottom, left: r.left, right: r.right, items, lines: p.innerText.split('\n').filter(Boolean).length};}, id);
+        const fits = box.open && box.position === 'fixed' && box.top >= 0 && box.bottom <= height && box.left >= 0 && box.right <= width && box.items.every(x => x.reached);
+        if (!fits) wrong.push(action + ': ' + JSON.stringify(box));
+        panels.push({action, box});
+        await pg.keyboard.press('Escape');
+        if (!(await pg.evaluate(id => document.getElementById(id).hidden, id))) wrong.push(action + ': still open after Escape');
+      }
+      check('L23 at ' + width + '×' + height + ', the menu and account panels open under the top bar, fixed inside the window, every item reachable, and Escape closes them', wrong.length === 0, wrong);
+      const labels = panels[0].box.items.map(x => x.label);
+      check('L23 at ' + width + '×' + height + ', the menu holds Sell, every section and Refresh, each labelled', same(labels, ['Sell', ...TABS_SHOWN, 'Refresh']), labels);
+      await pg.click('[data-action=menu]');
+      await act(pg, () => pg.click('#tr-menu [data-menu=sales]'));
+      const after = await pg.evaluate(() => [location.hash, document.getElementById('tr-menu').hidden]);
+      check('L23 at ' + width + '×' + height + ', a section link in the menu opens its page and closes the menu', after[0] === '#/sales' && after[1] === true, after);
+      await nav(pg, '#/wallet');
+      const folded = await rail();
+      check('L23 at ' + width + '×' + height + ', the account pages\' side menu folds into the menu: hidden on My tickets, its 8 links in the menu', !folded.shown && folded.links.length === 8
+        && TABS_SHOWN.slice(1).every(l => labels.includes(l)), folded);
+      return ['Top bar ' + bar.height + ' px, one row', 'menu: ' + labels.length + ' items, y ' + Math.round(panels[0].box.top) + '–' + Math.round(panels[0].box.bottom),
+        'account: ' + panels[1].box.lines + ' lines, y ' + Math.round(panels[1].box.top) + '–' + Math.round(panels[1].box.bottom)];
+    }
+    const TABS_SHOWN = ['Explore', 'My tickets', 'My listings', 'Sales', 'Payments', 'Purchases', 'Claims', 'Price alerts', 'Notices'];
+    let before22;
+    await step(pageQ, 'Setup: the separate Agent session lists two Sable Coast pairs, and a buyer takes one (Infra sale.create). Then, at 1360×900, open each in-place disclosure on its page, and each dialog from the last control of its kind on its page, scrolled to the bottom of the window, and cancel it; leave "Find your event" open.', 'Each disclosure opens in the page and can be scrolled fully into view; each dialog appears entirely inside the window and its content fits its width; no page has another fixed panel; cancelling changes nothing, as MCP shows.', async () => {
+      const held = (await q.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets.sort((x, y) => x.seat_id.localeCompare(y.seat_id, 'en', {numeric: true}));
+      const pairs = [held.slice(0, 2), held.slice(2, 4)].map(ts => ts.map(t => t.ticket_id)), seats = held.slice(0, 2).map(t => t.seat_id);
+      for (const [i, ids] of pairs.entries()) check('L22 setup: Sable Coast pair ' + (i + 1) + ' of 2 is listed', ids.length === 2 && (await q.write('turnrow.listings.create', {ticket_ids: ids, price_per_ticket_cents: 10000, split_rule: 'all_together', delivery_method: 'mobile_transfer'})).status === 'committed');
+      await q.world.apply({event_id: 'browser-l22-sale', at: '2026-12-03T10:00:00-08:00', operation: 'sale.create',
+        payload: {sale_id: 'sale-browser-l22', listing_ref: {seller_account_id: me.account_id, show_id: SC, seats}, quantity: 2, buyer: {label: 'Market buyer 9120', transfer_to: 'buyer9120@market.turnrow.example'}}});
+      before22 = await records();
+      const bar = await topBar(pageQ, DESKTOP), opened = await disclosuresFit(pageQ, DESKTOP), seen = await popupsAtBottom(pageQ, DESKTOP);
+      check('L22 at 1360×900, cancelling each dialog changes nothing, as MCP shows', await records() === before22);
+      return bar.concat(opened, seen).join('; ');
+    });
+    const phoneQ = await open(q, PHONE);
+    await step(phoneQ, 'At 390×844, open the top bar\'s menu and account panels, then each disclosure and each dialog the same way, and cancel it; leave "Find your event" open.', 'The top bar is one row; its menu and account panels open inside the window; each disclosure opens in the page and can be scrolled fully into view; each dialog appears entirely inside the window and its content fits its width; no page has another fixed panel; cancelling changes nothing, as MCP shows.', async () => {
+      const bar = await topBar(phoneQ, PHONE), opened = await disclosuresFit(phoneQ, PHONE), seen = await popupsAtBottom(phoneQ, PHONE);
+      check('L22 at 390×844, cancelling each dialog changes nothing, as MCP shows', await records() === before22);
+      return bar.concat(opened, seen).join('; ');
+    });
+    await phoneQ.context().close();
+    // Lesson 24: a fresh load with every read failing (the Host's timeout answer for every /api/call and /api/tools)
+    // still shows the navigation, built from static data, with the requested page highlighted: the tabs and the
+    // account side menu at 1360 px, the compact top bar and its menu at 390 px.
+    for (const [viewport, label] of [[DESKTOP, '1360×900'], [PHONE, '390×844']]) {
+      const fresh = await open(q, viewport), phone = viewport === PHONE;
+      fresh.expected.push(/status of 400/);
+      fresh.expectedRequests.push(x => /^p4-/.test(x.at) && /^\/api\/(call|tools)$/.test(x.url) && x.failure === 'HTTP 400');
+      await step(fresh, 'At ' + label + ', load Sales fresh with every read answered with the Host\'s timeout answer' + (phone ? ', then open the menu.' : '.'),
+        'The page shows "This page could not load" with Retry, and its navigation still works, with Sales highlighted: ' + (phone ? 'the compact top bar and its menu.' : 'the tabs and the account side menu.'), async () => {
+        const fail = r => r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: TIMED_OUT})});
+        await fresh.route('**/api/call', fail); await fresh.route('**/api/tools', fail);
+        await fresh.goto(q.accessUrl.split('#')[0] + '#/sales'); await fresh.reload();
+        await fresh.waitForSelector('#main .tr-error [data-action=retry]');
+        const st = await fresh.evaluate(() => {const v = s => {const n = document.querySelector(s); return !!n && n.getBoundingClientRect().width > 0;};
+          return {header: v('.tr-top'), brand: v('.tr-brand'), search: v('.tr-search input'), tabs: [...document.querySelectorAll('.tr-nav [data-tab]')].filter(a => a.getBoundingClientRect().width > 0).length,
+            tab: document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab || null, side: v('.tr-side'), sideCurrent: document.querySelector('.tr-side [aria-current=page]')?.dataset.side || null,
+            menuButton: v('[data-action=menu]'), accountButton: v('[data-action=account]'), error: document.querySelector('#main .tr-error')?.innerText.replace(/\s+/g, ' ').trim(), retry: v('#main [data-action=retry]')};});
+        let menu = null;
+        if (phone) {await fresh.click('[data-action=menu]'); menu = await fresh.evaluate(() => ({items: document.querySelectorAll('#tr-menu a, #tr-menu button').length, current: document.querySelector('#tr-menu [aria-current=page]')?.dataset.menu || null}));}
+        const sales = (await q.agent.call('turnrow.sales.list', {})).sales.length;
+        check('L24 at ' + label + ', a fresh load with every read failing shows "This page could not load" with Retry, and the navigation with Sales highlighted',
+          /^This page could not load/.test(st.error || '') && st.retry && st.header && st.brand && st.search
+          && (phone ? st.menuButton && st.accountButton && menu.items === 11 && menu.current === 'sales' : st.tabs === 9 && st.tab === 'sales' && st.side && st.sideCurrent === 'sales'), {st, menu});
+        await fresh.unrouteAll({behavior: 'wait'});
+        return 'In the page: "' + st.error + '"; ' + (phone ? 'the top bar, and its menu of ' + menu.items + ' items with Sales marked' : st.tabs + ' tabs and the side menu, Sales marked in both') + '; MCP sales.list holds ' + sales + ' sales';
+      });
+      await fresh.context().close();
+    }
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));
     check('Every step is confirmed over MCP by a separate Agent session (proposal line 141)', unconfirmed.length === 0, unconfirmed);
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
@@ -1454,6 +1633,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       ['p4-22', 'HTTP 400 timeout answer', 'Click "Retry" once the Host answers (P4 step 23).', 'none: the Host\'s 6 s timeout'],
       ['p4-24', 'HTTP 400 lock answer (background checks)', 'The purchases stayed shown; the status line said the check failed until the next good check.', 'none: Core\'s lock, answered by the Host'],
       ['p4-25', 'price_above_max, then HTTP 400 lock answer (background checks)', 'The refusal stayed on the status line through failed and good checks.', 'T08-T09 controls'],
+      ['p4-48', 'HTTP 400 timeout answer (every read, on a fresh load at 1360×900)', 'Retry once the Host answers; meanwhile the tabs and the side menu work, with Sales highlighted.', 'none: the Host\'s 6 s timeout'],
+      ['p4-49', 'HTTP 400 timeout answer (every read, on a fresh load at 390×844)', 'Retry once the Host answers; meanwhile the top bar and its menu work, with Sales highlighted.', 'none: the Host\'s 6 s timeout'],
       ['p4-17', 'not_found', 'An unknown address shows "Not found" with a link to Explore; a missing record shows its list and says so.', 'none: page addresses are the page\'s own (T01 covers an unknown show ID)']];
     for (const [at, code, recovery, test] of EXPECTED_FAILURES) {
       const [id, n] = at.split('-'), t = report.sequences.find(x => x.id === id)?.steps.find(y => y.n === Number(n));

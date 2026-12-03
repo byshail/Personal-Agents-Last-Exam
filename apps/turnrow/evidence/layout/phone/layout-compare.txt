@@ -1,0 +1,41 @@
+
+m-event-listings   0.27  (similarity 0.258, ceiling 0.97)
+   more alike the reference page m-listing-detail (0.79): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height              53         80    66%  #############
+   content starts at           29        128    23%  #####
+   content width              334        250    75%  ###############
+   cards across                 1          -     0%  
+   card width                 366          -     0%  
+   card height                139          -     0%  
+   picture share              10%        58%    17%  ###
+   on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 18 / 14
+
+m-explore-home   0.68  (similarity 0.657, ceiling 0.97)
+   more alike the reference page m-listing-detail (0.71): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height              53        202    26%  #####
+   content starts at           12         16    96%  ###################
+   content width              342        327    96%  ###################
+   cards across                 2          1    50%  ##########
+   card width                 178        358    50%  ##########
+   card height                258        290    89%  ##################
+   picture share              34%        18%    54%  ###########
+   on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row
+   style, not scored: top bar colour #0d5c63 / #000000; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 24
+
+m-listing-detail   0.40  (similarity 0.392, ceiling 0.97)
+   more alike the reference page m-event-listings (0.50): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height              53         80    66%  #############
+   content starts at           29         16    87%  #################
+   content width              331        362    91%  ##################
+   cards across                 -          1     0%  
+   card width                   -        358     0%  
+   card height                  -        179     0%  
+   picture share              18%        59%    30%  ######
+   on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 18 / 14
+
+average 0.45 over 3 page(s), pass mark 0.50  ->  fail

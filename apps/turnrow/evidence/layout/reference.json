@@ -426,6 +426,158 @@
   },
   "shot": "report/shots/ref-031f03f9d91a766c0f9bba342f5fdaee475531f88f57e82e3b5557758cc52f0c.jpg"
  },
+ "sell-quantity": {
+  "facts_version": 9,
+  "url": "stubhub-sell-quantity.mhtml",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 58,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 509
+  },
+  "content": {
+   "x": 80,
+   "w": 509
+  },
+  "cards": null,
+  "rows": {
+   "w": 1200,
+   "h": 259,
+   "cells": 4
+  },
+  "pictures": 0.021,
+  "type": {
+   "body_px": 16,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-d82ccaf2bbbd557eaa622e73b07942c22a90c0bf209f16493b3b61dee0792172.jpg"
+ },
+ "sell-delivery": {
+  "facts_version": 9,
+  "url": "stubhub-sell-delivery.mhtml",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 58,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1069
+  },
+  "content": {
+   "x": 80,
+   "w": 1069
+  },
+  "cards": null,
+  "rows": {
+   "w": 1200,
+   "h": 259,
+   "cells": 4
+  },
+  "pictures": 0.025,
+  "type": {
+   "body_px": 16,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-41f166d59149f836c91b7814b30893f749e6d04a4b17f9c14dd495527692af39.jpg"
+ },
+ "sell-details": {
+  "facts_version": 9,
+  "url": "stubhub-sell-details.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1007,
+  "top": {
+   "h": 58,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1012
+  },
+  "content": {
+   "x": 80,
+   "w": 1012
+  },
+  "cards": null,
+  "rows": {
+   "w": 1200,
+   "h": 56,
+   "cells": 1
+  },
+  "pictures": 0.022,
+  "type": {
+   "body_px": 16,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-128c35c44ed555f02621ee0135415bf4a6e4f551b2817e353ed4f879eb89a04d.jpg"
+ },
+ "sell-price": {
+  "facts_version": 9,
+  "url": "stubhub-sell-price.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1357,
+  "top": {
+   "h": 58,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 996
+  },
+  "content": {
+   "x": 100,
+   "w": 996
+  },
+  "cards": {
+   "cols": 1,
+   "w": 375,
+   "h": 92
+  },
+  "rows": {
+   "w": 1200,
+   "h": 56,
+   "cells": 2
+  },
+  "pictures": 0.024,
+  "type": {
+   "body_px": 16,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-8c1356007eff1dd80f1da2401aa51d727750130e9170f54daaab9fd4dcb17a7b.jpg"
+ },
  "price-alert-set": {
   "facts_version": 9,
   "url": "price-alert-set.mhtml",
@@ -503,5 +655,194 @@
    "text": "rgb(0, 0, 0)"
   },
   "shot": "report/shots/ref-45292a71b0078b01c0778f2db823af13b80f1cec282a12e8ec05a7068a2c6269.jpg"
+ },
+ "my-tickets": {
+  "facts_version": 9,
+  "url": "stubhub-my-hub-orders.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1587,
+  "top": {
+   "h": 82,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1108
+  },
+  "content": {
+   "x": 72,
+   "w": 1108
+  },
+  "cards": {
+   "cols": 4,
+   "w": 300,
+   "h": 197
+  },
+  "rows": {
+   "w": 1016,
+   "h": 179,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(246, 248, 249)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-ea36cc255e02d7b0056e1911c3afd1b630af12d87f74609b3640547065f4cb4b.jpg"
+ },
+ "price-alerts-list": {
+  "facts_version": 9,
+  "url": "seatgeek-tracking.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1776,
+  "top": {
+   "h": 72,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1200
+  },
+  "content": {
+   "x": 80,
+   "w": 1200
+  },
+  "cards": null,
+  "rows": {
+   "w": 1320,
+   "h": 265,
+   "cells": 2
+  },
+  "pictures": 0,
+  "type": {
+   "body_px": 16,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(255, 255, 255)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-a6d22f1c560f883e31d1b838535567a6d075239650b8f4d444294865cea9e56f.jpg"
+ },
+ "my-listings": {
+  "facts_version": 9,
+  "url": "stubhub-my-listings.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1132,
+  "top": {
+   "h": 82,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1108
+  },
+  "content": {
+   "x": 72,
+   "w": 1108
+  },
+  "cards": {
+   "cols": 4,
+   "w": 300,
+   "h": 197
+  },
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(246, 248, 249)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-1a9662c6e2a3e909685f66fa652a965dfd1d5d3a84670ed5f5ad626d2349aa15.jpg"
+ },
+ "sales": {
+  "facts_version": 9,
+  "url": "stubhub-sales.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1132,
+  "top": {
+   "h": 82,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1131
+  },
+  "content": {
+   "x": 72,
+   "w": 1131
+  },
+  "cards": {
+   "cols": 4,
+   "w": 300,
+   "h": 197
+  },
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(246, 248, 249)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-a02a88e8d19130214887c88e27f8ea0345ddfbb3b20d7776c3c9d25f2628630e.jpg"
+ },
+ "payments": {
+  "facts_version": 9,
+  "url": "stubhub-payments.mhtml",
+  "viewport": 1360,
+  "scroll_h": 1152,
+  "top": {
+   "h": 82,
+   "bg": "rgb(255, 255, 255)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 1108
+  },
+  "content": {
+   "x": 72,
+   "w": 1108
+  },
+  "cards": {
+   "cols": 4,
+   "w": 300,
+   "h": 197
+  },
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 48
+  },
+  "palette": {
+   "page_bg": "rgb(246, 248, 249)",
+   "text": "rgb(0, 0, 0)"
+  },
+  "shot": "report/shots/ref-665ffc5e42fe648fe548f648d5a49fedf6244ba64692664617384dd8bb075a6f.jpg"
  }
 }

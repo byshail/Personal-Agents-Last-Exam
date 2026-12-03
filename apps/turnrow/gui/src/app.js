@@ -40,6 +40,17 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-headlinks a{color:#fff;text-decoration:none;font-weight:650;font-size:14px;padding:6px 0;border-bottom:2px solid transparent}
 .tr-headlinks a[aria-current=page]{border-bottom-color:var(--tr-coral)}
 .tr-who{font-size:12px;text-align:right;line-height:1.35}
+.tr-menubtn,.tr-acctbtn,.tr-panel{display:none}
+.tr-side{display:none}
+#app[data-side=true] .tr-body{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px;max-width:1296px;width:100%;margin:0 auto;padding:0 20px;box-sizing:border-box}
+#app[data-side=true] .tr-side{display:block;align-self:start;margin-top:14px;background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:16px 0 10px}
+#app[data-side=true] .tr-main{padding-left:12px;padding-right:8px}
+.tr-me{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 14px 14px;border-bottom:1px solid var(--tr-line);margin-bottom:6px;text-align:center}
+.tr-me .tr-initials{width:52px;height:52px;border-radius:50%;background:var(--tr-sea);color:var(--tr-teal);display:flex;align-items:center;justify-content:center;font-weight:750;font-size:18px}
+.tr-me strong{font-size:14px}.tr-me small{color:var(--tr-muted);font-size:12px}
+.tr-side nav a{display:block;padding:10px 18px;color:var(--tr-muted);text-decoration:none;font-weight:600;font-size:14px;border-left:3px solid transparent}
+.tr-side nav a:hover{color:var(--tr-teal)}
+.tr-side nav a[aria-current=page]{color:var(--tr-teal);border-left-color:var(--tr-coral);background:#f6fbfb}
 .tr-who strong{display:block;font-size:13px}
 .tr-who small{color:#cfe4e3}
 .tr-nav{display:flex;gap:4px;padding:0 22px;background:#fff;border-bottom:1px solid var(--tr-line);overflow-x:auto}
@@ -219,7 +230,19 @@ dialog .tr-field{margin-bottom:12px}
 .tr-rules dl{grid-template-columns:minmax(0,1fr)}.tr-rules dt{margin-top:6px}.tr-seating ul{columns:1}
 .tr-table th:nth-child(n+4),.tr-table td:nth-child(n+4){display:none}
 .tr-table td,.tr-table th{padding:8px 8px}
-.tr-readonly{margin:0 12px 6px}}
+.tr-readonly{margin:0 12px 6px}
+.tr-find{min-width:0}.tr-findrow{grid-template-columns:52px minmax(0,1fr);gap:4px 10px}.tr-findrow .tr-thumb{width:52px}.tr-findrow>.tr-badge{grid-column:2;justify-self:start}
+.tr-top{flex-wrap:nowrap;padding:8px 10px;gap:8px}.tr-brand{font-size:17px;gap:6px;flex:none}.tr-search{min-width:0;flex:1}.tr-search input{min-width:0;width:100%;padding:8px 12px}
+.tr-headlinks,.tr-who,.tr-nav{display:none}
+#app[data-side=true] .tr-body{display:block;padding:0}#app[data-side=true] .tr-side{display:none}#app[data-side=true] .tr-main{padding:6px 12px 30px}
+.tr-menubtn,.tr-acctbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;padding:0;border-radius:18px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:700;font-size:13px}
+.tr-menubtn{font-size:18px}
+.tr-person{position:relative;display:inline-block;width:14px;height:15px}.tr-person::before{content:"";position:absolute;left:4px;top:0;width:6px;height:6px;border-radius:50%;background:currentColor}.tr-person::after{content:"";position:absolute;left:1px;top:8px;width:12px;height:7px;border-radius:7px 7px 2px 2px;background:currentColor}
+.tr-menubtn:hover,.tr-acctbtn:hover,.tr-menubtn:focus-visible,.tr-acctbtn:focus-visible,.tr-menubtn[aria-expanded=true],.tr-acctbtn[aria-expanded=true]{background:#fff;color:var(--tr-teal);border-color:#fff}
+.tr-panel:not([hidden]){display:block;position:fixed;left:8px;right:8px;z-index:20;overflow:auto;padding:6px 0;background:#fff;color:var(--tr-ink);border:1px solid var(--tr-line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.tr-panel a,.tr-panel button{display:block;width:100%;text-align:left;padding:11px 16px;color:var(--tr-ink);text-decoration:none;font-size:14px;font-weight:600;background:none;border:0;border-radius:0}
+.tr-panel a[aria-current=page]{color:var(--tr-teal);box-shadow:inset 3px 0 0 var(--tr-coral)}
+.tr-panel hr{border:0;border-top:1px solid var(--tr-line);margin:4px 0}.tr-acct{padding:8px 16px 10px;font-size:13px;line-height:1.5}.tr-acct strong,.tr-acct span{display:block}.tr-acct strong{font-size:15px}}
 `;
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS);
@@ -406,14 +429,37 @@ const headLinks = el('nav', {class: 'tr-headlinks', 'aria-label': 'Selling'}, li
 const nav = el('nav', {class: 'tr-nav', 'aria-label': 'Turnrow'});
 const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off.');
 const main = el('main', {class: 'tr-main', id: 'main'});
+// The account pages share a side menu, as StubHub's My Hub: the account, then a link to each account page.
+const sideMenu = el('aside', {class: 'tr-side', 'aria-label': 'Your account'});
+const ACCOUNT_VIEWS = new Set(['wallet', 'listings', 'sales', 'payments', 'purchases', 'claims', 'alerts', 'notices']);
 const dialog = el('dialog', {'aria-label': 'Turnrow'});
 const refreshButton = el('button', {type: 'button', 'data-action': 'refresh', onclick: () => refresh()}, 'Refresh');
+// At phone width (600 px and below) the top bar is one row: the menu button, the logo, the search box and the account
+// button. The menu panel holds Sell, every section and Refresh; the account panel holds the account's name, city, card
+// and payout account. Each opens under the top bar, fits the window and scrolls within itself; a link, Escape or a
+// click elsewhere closes it. At wider sizes these controls are hidden and the top bar shows the links and account.
+const menuPanel = el('nav', {class: 'tr-panel', id: 'tr-menu', 'aria-label': 'Menu', hidden: true});
+const accountPanel = el('section', {class: 'tr-panel', id: 'tr-account', 'aria-label': 'Account', hidden: true});
+const menuButton = el('button', {type: 'button', class: 'tr-menubtn', 'data-action': 'menu', 'aria-label': 'Menu', 'aria-expanded': 'false', 'aria-controls': 'tr-menu', onclick: () => openPanel(menuPanel, menuButton)}, '☰');
+const accountButton = el('button', {type: 'button', class: 'tr-acctbtn', 'data-action': 'account', 'aria-label': 'Account', 'aria-expanded': 'false', 'aria-controls': 'tr-account', onclick: () => openPanel(accountPanel, accountButton)}, el('span', {class: 'tr-person', 'aria-hidden': 'true'}));
+accountPanel.append(el('div', {class: 'tr-acct'}, el('span', {}, 'Your account\'s details appear here once Turnrow answers.')));
+function closePanels() {for (const [panel, button] of [[menuPanel, menuButton], [accountPanel, accountButton]]) {panel.hidden = true; button.setAttribute('aria-expanded', 'false');}}
+function openPanel(panel, button) {
+  const wasHidden = panel.hidden;
+  closePanels();
+  if (!wasHidden) return;
+  const top = Math.max(8, document.querySelector('.tr-top').getBoundingClientRect().bottom + 6);
+  panel.style.top = top + 'px'; panel.style.maxHeight = (innerHeight - top - 8) + 'px';
+  panel.hidden = false; button.setAttribute('aria-expanded', 'true');
+}
+document.addEventListener('keydown', e => {if (e.key === 'Escape') closePanels();});
+document.addEventListener('click', e => {if (!e.target.closest('.tr-panel, .tr-menubtn, .tr-acctbtn')) closePanels();});
 root.replaceChildren(el('div', {class: 'tr-shell'},
-  el('header', {class: 'tr-top'},
+  el('header', {class: 'tr-top'}, menuButton,
     link(['explore'], {class: 'tr-brand', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
     el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); go('explore', searchBox.value.trim());}}, searchBox),
-    headLinks, who),
-  nav, status, readonlyNote, main, dialog));
+    headLinks, who, accountButton),
+  menuPanel, accountPanel, nav, status, readonlyNote, el('div', {class: 'tr-body'}, sideMenu, main), dialog));
 const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My listings'], ['sales', 'Sales'], ['payments', 'Payments'],
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
 function renderNav(r) {
@@ -422,6 +468,16 @@ function renderNav(r) {
   for (const a of headLinks.querySelectorAll('[data-head]')) a.setAttribute('aria-current', a.dataset.head === r.view ? 'page' : 'false');
   nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': under === view ? 'page' : false,
     'data-tab': view}, label)), refreshButton);
+  root.dataset.side = String(ACCOUNT_VIEWS.has(under));
+  const owner = (account && account.owner && account.owner.name) || 'Your account';
+  sideMenu.replaceChildren(el('div', {class: 'tr-me'}, el('span', {class: 'tr-initials', 'aria-hidden': 'true'}, owner.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()),
+    el('strong', {}, owner), account ? el('small', {}, account.city) : ''),
+    el('nav', {'aria-label': 'Account pages'}, ...TABS.filter(([view]) => ACCOUNT_VIEWS.has(view)).map(([view, label]) =>
+      link([view], {'data-side': view, 'aria-current': under === view ? 'page' : false}, label))));
+  menuPanel.replaceChildren(link(['sell'], {'data-menu': 'sell', 'aria-current': r.view === 'sell' ? 'page' : false}, 'Sell'), el('hr'),
+    ...TABS.map(([view, label]) => link([view], {'data-menu': view, 'aria-current': under === view ? 'page' : false}, label)), el('hr'),
+    el('button', {type: 'button', 'data-menu': 'refresh', onclick: () => {closePanels(); refresh();}}, 'Refresh'));
+  closePanels();
 }
 function say(text) {status.textContent = text; delete status.dataset.error; delete status.dataset.code;}
 function fail(error) {
@@ -1365,6 +1421,11 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     if (mine !== ticket) return;
     who.replaceChildren(el('strong', {}, account.owner.name || 'Your account'), el('small', {}, account.city + ' · card ' + account.card_label + ' · payouts '
       + (account.payout_method_label || 'none on file')));
+    const owner = account.owner.name || 'Your account';
+    accountButton.textContent = owner.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    accountButton.setAttribute('aria-label', 'Account: ' + owner);
+    accountPanel.replaceChildren(el('div', {class: 'tr-acct'}, el('strong', {}, owner), el('span', {}, account.city), el('span', {}, 'Card ' + account.card_label),
+      el('span', {}, 'Payouts ' + (account.payout_method_label || 'none on file'))));
     readonlyNote.hidden = writable();
     renderNav(r);
     root.dataset.view = Object.hasOwn(VIEWS, r.view) ? r.view : 'explore';

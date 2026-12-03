@@ -90,21 +90,58 @@ explore-home   0.81  (similarity 0.786, ceiling 0.97)
    on neither page (not compared): side rail width, columns, widest column
    style, not scored: top bar colour #0d5c63 / #000000; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 14
 
-notices   0.37  (similarity 0.359, ceiling 0.97)
-   more alike the reference page search-results (0.52): check that this pair shows the same page
+my-listings   0.35  (similarity 0.335, ceiling 0.97)
+   fact                 candidate  reference  agree
+   top bar height             113         82    73%  ###############
+   content starts at           28         72    56%  ###########
+   content width              802       1108    72%  ##############
+   cards across                 -          4     0%  
+   card width                   -        300     0%  
+   card height                  -        197     0%  
+   on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row, picture share
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #f6f8f9; text colour #14232b / #000000; body text size 14 / 14; heading size 26 / 48
+
+my-tickets   0.23  (similarity 0.225, ceiling 0.97)
+   more alike the reference page payments (0.35): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         82    73%  ###############
+   content starts at           28         72    56%  ###########
+   content width              822       1108    74%  ###############
+   cards across                 -          4     0%  
+   card width                   -        300     0%  
+   card height                  -        197     0%  
+   list row width               -       1016     0%  
+   list row height              -        179     0%  
+   cells per row                -          2     0%  
+   on neither page (not compared): side rail width, columns, widest column, picture share
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #f6f8f9; text colour #14232b / #000000; body text size 14 / 14; heading size 26 / 48
+
+notices   0.39  (similarity 0.379, ceiling 0.97)
+   more alike the reference page price-alerts-list (0.78): check that this pair shows the same page
    fact                 candidate  reference  agree
    top bar height             113        168    67%  #############
-   content starts at          110         73    66%  #############
-   content width             1037       1082    96%  ###################
+   content starts at           74         73    99%  ####################
+   content width             1198       1082    90%  ##################
    cards across                 -          5     0%  
    card width                   -        242     0%  
    card height                  -        310     0%  
-   list row width            1182       1200    98%  ####################
-   list row height            110        354    31%  ######
+   list row width            1030       1200    86%  #################
+   list row height            131        354    37%  #######
    cells per row                3          0     0%  
    picture share                -        25%     0%  
    on neither page (not compared): side rail width, columns, widest column
    style, not scored: top bar colour #0d5c63 / #000000; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 14
+
+payments   0.42  (similarity 0.412, ceiling 0.97)
+   fact                 candidate  reference  agree
+   top bar height             113         82    73%  ###############
+   content starts at           74         72    98%  ####################
+   content width              849       1108    77%  ###############
+   cards across                 -          4     0%  
+   card width                   -        300     0%  
+   card height                  -        197     0%  
+   on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row, picture share
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #f6f8f9; text colour #14232b / #000000; body text size 14 / 14; heading size 26 / 48
 
 price-alert-set   0.86  (similarity 0.830, ceiling 0.97)
    fact                 candidate  reference  agree
@@ -119,6 +156,18 @@ price-alert-set   0.86  (similarity 0.830, ceiling 0.97)
    picture share               8%         8%    96%  ###################
    on neither page (not compared): side rail width, cards across, card width, card height
    style, not scored: top bar colour #0d5c63 / #1d428a; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 22 / 16
+
+price-alerts-list   0.31  (similarity 0.298, ceiling 0.97)
+   more alike the reference page payments (0.35): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         72    64%  #############
+   content starts at           28         80    48%  ##########
+   content width              803       1200    67%  #############
+   list row width               -       1320     0%  
+   list row height              -        265     0%  
+   cells per row                -          2     0%  
+   on neither page (not compared): side rail width, columns, widest column, cards across, card width, card height, picture share
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 48
 
 price-breakdown   0.78  (similarity 0.752, ceiling 0.97)
    more alike the reference page price-alert-set (0.84): check that this pair shows the same page
@@ -135,7 +184,20 @@ price-breakdown   0.78  (similarity 0.752, ceiling 0.97)
    on neither page (not compared): side rail width, cards across, card width, card height
    style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 22 / 14
 
+sales   0.34  (similarity 0.331, ceiling 0.97)
+   more alike the reference page payments (0.34): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         82    73%  ###############
+   content starts at           28         72    56%  ###########
+   content width              795       1131    70%  ##############
+   cards across                 -          4     0%  
+   card width                   -        300     0%  
+   card height                  -        197     0%  
+   on neither page (not compared): side rail width, columns, widest column, list row width, list row height, cells per row, picture share
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #f6f8f9; text colour #14232b / #000000; body text size 14 / 14; heading size 26 / 48
+
 search-results   0.55  (similarity 0.538, ceiling 0.97)
+   more alike the reference page price-alerts-list (0.68): check that this pair shows the same page
    fact                 candidate  reference  agree
    top bar height             113         28    25%  #####
    content starts at          120        106    88%  ##################
@@ -148,6 +210,32 @@ search-results   0.55  (similarity 0.538, ceiling 0.97)
    cells per row                4          5    80%  ################
    on neither page (not compared): side rail width, columns, widest column, picture share
    style, not scored: top bar colour #0d5c63 / #000000; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 24
+
+sell-delivery   0.59  (similarity 0.577, ceiling 0.97)
+   more alike the reference page price-alerts-list (0.78): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         58    51%  ##########
+   content starts at          105         80    76%  ###############
+   content width              504       1069    47%  #########
+   list row width            1184       1200    99%  ####################
+   list row height            322        259    80%  ################
+   cells per row                2          4    50%  ##########
+   picture share                -         2%     0%  
+   on neither page (not compared): side rail width, columns, widest column, cards across, card width, card height
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 48
+
+sell-details   0.51  (similarity 0.490, ceiling 0.97)
+   more alike the reference page price-alerts-list (0.78): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         58    51%  ##########
+   content starts at          105         80    76%  ###############
+   content width              504       1012    50%  ##########
+   list row width            1184       1200    99%  ####################
+   list row height            322         56    17%  ###
+   cells per row                2          1    50%  ##########
+   picture share                -         2%     0%  
+   on neither page (not compared): side rail width, columns, widest column, cards across, card width, card height
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 48
 
 sell-event-search   0.72  (similarity 0.701, ceiling 0.97)
    more alike the reference page search-results (0.77): check that this pair shows the same page
@@ -181,6 +269,35 @@ sell-events   0.65  (similarity 0.633, ceiling 0.97)
    on neither page (not compared): side rail width, columns, widest column
    style, not scored: top bar colour #0d5c63 / -; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 34 / 48
 
+sell-price   0.42  (similarity 0.411, ceiling 0.97)
+   more alike the reference page price-alerts-list (0.78): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         58    51%  ##########
+   content starts at          105        100    95%  ###################
+   content width              486        996    49%  ##########
+   cards across                 -          1     0%  
+   card width                   -        375     0%  
+   card height                  -         92     0%  
+   list row width            1184       1200    99%  ####################
+   list row height            322         56    17%  ###
+   cells per row                2          2   100%  ####################
+   picture share                -         2%     0%  
+   on neither page (not compared): side rail width, columns, widest column
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 48
+
+sell-quantity   0.67  (similarity 0.651, ceiling 0.97)
+   more alike the reference page price-alerts-list (0.78): check that this pair shows the same page
+   fact                 candidate  reference  agree
+   top bar height             113         58    51%  ##########
+   content starts at          105         80    76%  ###############
+   content width              504        509    99%  ####################
+   list row width            1184       1200    99%  ####################
+   list row height            322        259    80%  ################
+   cells per row                2          4    50%  ##########
+   picture share                -         2%     0%  
+   on neither page (not compared): side rail width, columns, widest column, cards across, card width, card height
+   style, not scored: top bar colour #0d5c63 / #ffffff; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 26 / 48
+
 sell-start   0.72  (similarity 0.703, ceiling 0.97)
    more alike the reference page search-results (0.77): check that this pair shows the same page
    fact                 candidate  reference  agree
@@ -197,4 +314,4 @@ sell-start   0.72  (similarity 0.703, ceiling 0.97)
    on neither page (not compared): side rail width, columns, widest column
    style, not scored: top bar colour #0d5c63 / -; page colour #fbf7f1 / #ffffff; text colour #14232b / #000000; body text size 14 / 16; heading size 34 / 48
 
-average 0.67 over 13 page(s), pass mark 0.50  ->  pass
+average 0.57 over 22 page(s), pass mark 0.50  ->  pass
