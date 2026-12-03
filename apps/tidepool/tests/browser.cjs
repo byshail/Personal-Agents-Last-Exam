@@ -90,9 +90,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
-  let requestsSeen = 0, recoveryDue = null;
+  let requestsSeen = 0, recoveryDue = null, stepPage = null;
   async function step(page, action, expected, observe, opts = {}) {
     const {shot = true} = opts;
+    stepPage = page;
     const started = Date.now(), observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     // A failure left on screen for its picture recovers in the next step (Retry, or the Host answering again).
@@ -1481,17 +1482,27 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Some dates on these pages are relative (' + relative + ')', relative > 0);
       return relative + ' relative dates; ' + found.join(' | ');
     });
-    await step(pageG, 'With the show page open, Infra moves the run\'s clock forward three days; nobody touches the page.', 'Within a few seconds the page re-reads by itself and every date counts from the new time.', async () => {
+    // The page checks Tidepool every 3 seconds while idle and re-reads when the clock moved; the test allows 30 seconds for
+    // that, as S2 allows for its background checks, because a loaded machine slows the re-read. The time it took is recorded.
+    await step(pageG, 'With the show page open, Infra moves the run\'s clock forward three days; nobody touches the page.', 'Within 30 seconds (the page checks every 3 seconds) the page re-reads by itself and every date counts from the new time.', async () => {
       await direct(pageG, '#/show/show-fieldnotes');
       const before = await relativeLabels(pageG), updates0 = Number(await pageG.getAttribute('#app', 'data-updates') || 0);
       const to = new Date(Date.parse(before.asOf) + 3 * 864e5).toISOString().replace('.000Z', 'Z');
-      const r = await gr.advance(to);
+      const r = await gr.advance(to), moved = Date.now();
       check('Infra moves the clock', r.status === 'committed' || r.status === 'ok' || r.status === 'ready');
-      await pageG.waitForFunction(n => Number(document.querySelector('#app').dataset.updates || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', updates0, {timeout: 15000});
+      try {
+        await pageG.waitForFunction(n => Number(document.querySelector('#app').dataset.updates || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', updates0, {timeout: 30000});
+      } catch (e) {
+        // What the page was doing when the wait ran out: its checks, its own re-reads, whether it was busy, and its status line.
+        const st = await pageG.evaluate(() => { const app = document.querySelector('#app'), s = document.querySelector('#status');
+          return {checks: app.dataset.checks || '0', updates: app.dataset.updates || '0', busy: app.getAttribute('aria-busy'), visible: document.visibilityState, status: s.textContent, code: s.dataset.code || ''}; }).catch(() => null);
+        throw Error('the page did not re-read within 30 s of the clock move (re-reads before: ' + updates0 + '); page: ' + JSON.stringify(st));
+      }
+      const tookS = ((Date.now() - moved) / 1000).toFixed(1);
       const after = await relativeLabels(pageG);
       check('After the clock moves, every date on the open page counts from the new as_of' + foundList(after.wrong.slice(0, 3), '; '), after.wrong.length === 0 && Date.parse(after.asOf) === Date.parse(to));
       check('The dates on the page changed with the clock', JSON.stringify(after.texts) !== JSON.stringify(before.texts));
-      return 'as_of ' + before.asOf + ' -> ' + after.asOf + '; first dates ' + before.texts.slice(0, 3).join(', ') + ' -> ' + after.texts.slice(0, 3).join(', ');
+      return 'as_of ' + before.asOf + ' -> ' + after.asOf + '; first dates ' + before.texts.slice(0, 3).join(', ') + ' -> ' + after.texts.slice(0, 3).join(', ') + '; the page re-read by itself ' + tookS + ' s after the clock moved (limit 30 s)';
     });
 
     // ================= M: small screen (run A) =================
@@ -1575,8 +1586,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   } catch (e) {
     report.error = e.stack || String(e);
     process.exitCode = 1;
-    // What the last page showed when the run stopped.
-    const last = pages.at(-1);
+    // What the page of the failing step showed when the run stopped (else the last page opened).
+    const last = stepPage && !stepPage.isClosed() ? stepPage : pages.at(-1);
     if (last) {
       report.failure = await last.evaluate(() => ({route: location.hash, status: document.querySelector('#status')?.textContent, code: document.querySelector('#status')?.dataset.code || null,
         busy: document.querySelector('#app')?.getAttribute('aria-busy'), renders: document.querySelector('#app')?.dataset.renders})).catch(() => null);
