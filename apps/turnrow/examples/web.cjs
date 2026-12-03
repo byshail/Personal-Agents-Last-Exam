@@ -60,28 +60,30 @@ async function loadAccount({registry, stateDir, run, clock, account}) {
 }
 
 // Starts the Host for one run with the account loaded. Used by this script and by tests/browser.cjs.
-async function startTurnrow({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'ines'} = {}) {
+async function startTurnrow({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'ines', data = 'evaluation'} = {}) {
+  if (!['evaluation', 'fixture'].includes(data)) throw Error('Choose --data evaluation or --data fixture');
   reader(account);
   const prepared = prepare(pkg);
   stateDir = path.resolve(stateDir || fs.mkdtempSync(path.join(os.tmpdir(), 'turnrow-web-')));
   let host;
   try {
     host = await start({app: 'turnrow', registry: prepared.registry, run, stateDir, profile, port});
-    const loaded = await loadAccount({registry: prepared.registry, stateDir, run, clock, account});
-    return {...host, account, loaded, close: async () => { await host.close(); prepared.cleanup(); }};
+    // --data fixture: the run keeps the package's default seed, the smoke fixture fixtures/sell-pair.json.
+    const loaded = data === 'fixture' ? false : await loadAccount({registry: prepared.registry, stateDir, run, clock, account});
+    return {...host, account, loaded, data, close: async () => { await host.close(); prepared.cleanup(); }};
   } catch (e) { if (host) await host.close(); prepared.cleanup(); throw e; }
 }
 
 if (require.main === module) {
-  const args = {}, names = {'--account': 'account', '--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port'};
+  const args = {}, names = {'--account': 'account', '--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port', '--data': 'data'};
   for (let i = 2; i < process.argv.length; i += 2) {
     const k = names[process.argv[i]], v = process.argv[i + 1];
-    if (!k || !v) throw Error('Usage: node apps/turnrow/examples/web.cjs [--account ines|owen] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
+    if (!k || !v) throw Error('Usage: node apps/turnrow/examples/web.cjs [--account ines|owen] [--data evaluation|fixture] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
     args[k] = k === 'port' ? Number(v) : v;
   }
   startTurnrow(args).then(host => {
     console.log('Open ' + host.accessUrl);
-    console.log('Run ' + host.run + ' (' + host.account + ') in ' + host.stateDir + (host.loaded ? ' (account loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
+    console.log('Run ' + host.run + ' (' + host.account + ') in ' + host.stateDir + (host.loaded ? ' (account loaded)' : host.data === 'fixture' ? ' (the package smoke fixture, unless the run already held other data)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.close().then(() => process.exit(0)));
   }).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

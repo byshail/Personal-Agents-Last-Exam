@@ -4,7 +4,7 @@
 // Drives the real controls in Chromium and checks each outcome through a separate Agent MCP client on the same run;
 // incoming events and clock moves go through a separate Infra client, as the outside world would send them. Writes an
 // ordered, annotated sequence per workflow, screenshots and report.json.
-// It also runs the checks of part 4 of the GUI standard (docs/gui-standard.md, proposed in #348): no console error or
+// It also runs the checks of part 4 of the GUI standard (docs/gui-standard.md on main, from #348): no console error or
 // failed request on any route; a direct visit, a reload and Back and Forward keep each route's page and state; every
 // visible control on each page responds; no read in gui/src/ is cut by a fixed limit without paging or "Showing N of
 // M"; and each workflow's core write is followed in order by its visible result, a reload that still shows it and the
@@ -108,11 +108,16 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
-    const before = report.mcp_confirmations, observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    // A core interaction reloads the page inside observe; reloaded() then takes this step's picture before the reload.
+    page.stepShot = shot ? {path: path.join(out, file), taken: false, dialog: null} : null;
+    const before = report.mcp_confirmations, observed = await observe();
     await scan(page, seq.id + '-' + n);
-    if (shot) await page.screenshot({path: path.join(out, file)});
-    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/', mcp_calls: report.mcp_confirmations - before});
+    let dialogOpen = null;
+    if (shot && page.stepShot.taken) dialogOpen = page.stepShot.dialog;
+    else if (shot) {dialogOpen = (await page.locator('dialog[open]').count()) > 0; await page.screenshot({path: path.join(out, file)});}
+    page.stepShot = null;
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, dialog_open_in_screenshot: dialogOpen, url_route: new URL(page.url()).hash || '#/', mcp_calls: report.mcp_confirmations - before});
   }
   // One run: the Host, an independent Agent MCP client and an Infra client, all on the same run state.
   async function host(run, opts = {}) {
@@ -205,6 +210,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   // #348 part 4: after a core write, a reload of the page still shows its result, and the MCP readback matches it.
   async function reloaded(page, workflow, action, selector, readback) {
     const visible = await text(page, selector);
+    await scan(page, seq.id + '-' + (seq.steps.length + 1) + ' before the reload');
+    if (page.stepShot && !page.stepShot.taken) {page.stepShot.dialog = (await page.locator('dialog[open]').count()) > 0; await page.screenshot({path: page.stepShot.path}); page.stepShot.taken = true;}
     await page.reload(); await after(page, 0);
     const kept = await text(page, selector), mcp = await readback(kept);
     report.core_interactions.push({workflow, action, route: new URL(page.url()).hash, visible_result: visible, after_reload: kept, mcp_readback: mcp.detail});
@@ -422,7 +429,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const how = await text(page, '.tr-how');
       check('W2 the Sell page lists the upcoming events of the wallet (wallet.list), in date order, and states the fee and times from account.get', same(rows, ids) && rows.length >= 3
         && how.includes(me2.fee_schedule.seller_fee_rate_bp / 100 + '% fee') && how.includes(me2.rules.pays_on_hours_after_end + ' hours') && (await page.getAttribute('.tr-headlinks [data-head=sell]', 'aria-current')) === 'page', {rows, ids});
-      return rows.length + ' events; ' + how.replace(/\s+/g, ' ').slice(0, 120);
+      const said = how.replace(/\s+/g, ' ').trim();
+      return rows.length + ' events; ' + (said.length > 160 ? said.slice(0, said.lastIndexOf('.', 160) + 1) : said);
     });
     await step(page, 'Click "Sell your tickets".', 'The "Find your event" dialog opens over the page with all the upcoming events of Ines\'s tickets.', async () => {
       await click(page, '[data-action=find-event]'); await dialog(page);
@@ -683,10 +691,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await page.fill('dialog textarea[name=note]', 'Checking early.');
       await page.click('dialog [data-action=dialog-submit]'); await refused(page, 'too_early');
       const msg = await text(page, 'dialog .form-error');
-      await page.click('dialog [data-action=dialog-cancel]');
       check('W5 a not-delivered claim before the deadline is refused', (await a.agent.call('turnrow.claims.list', {purchase_id: purchase.purchase_id})).claims.length === 0);
       return 'Dialog: ' + msg;
     });
+    await page.click('dialog [data-action=dialog-cancel]');
 
     // W3: the sale, delivery and cancellation.
     sequence('w3', 'A sale: transfer the tickets; cancel another sale', {product: 'StubHub', page: 'My sales: sale detail with the transfer deadline, transfer step and cancellation', url: 'https://www.stubhub.com/'});
@@ -940,7 +948,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         await nav(pageE, '#/' + name);
         check('S3 the empty ' + name + ' page explains itself, and ' + tool + ' returns nothing', (await text(pageE, '.tr-empty h3')) === title && (await e.agent.call(tool, {}))[key].length === 0);
         return await text(pageE, '.tr-empty');
-      }, {shot: ['explore', 'sales'].includes(name)});
+      });
     }
 
     await pageE.context().close();
@@ -1083,11 +1091,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await pageX.fill('dialog input[name=max]', '27');
       await pageX.click('dialog [data-action=dialog-submit]'); await refused(pageX, 'duplicate_alert');
       const msg = await dialogError(pageX);
-      await pageX.click('dialog [data-action=dialog-cancel]');
       check('R1 an alert with the terms of an active alert is refused and nothing is saved', twin && twin.quantity === 2 && twin.adjacent_only && twin.max_all_in_per_ticket_cents === 2700
         && (await x.agent.call('turnrow.alerts.list', {})).alerts.length === before.length, {twin});
       return 'Dialog: ' + msg + '; MCP alerts.list: unchanged, the active alert for 2 seats together at $27.00 is the one already saved';
     });
+    await pageX.click('dialog [data-action=dialog-cancel]');
     await step(pageX, 'The separate Agent session reports that The Glass Orchard tickets never arrived; click the Purchases tab, then "Report a problem" on the same purchase, write a note and send it.', 'Turnrow refuses a second claim while one is open; nothing is filed.', async () => {
       const c = await x.write('turnrow.claims.file', {purchase_id: 'pur-go-orch-g', reason: 'not_delivered', preferred_remedy: 'refund', note: 'Nothing came through by the deadline.'});
       check('Setup: the first claim commits', c.status === 'committed');
@@ -1096,20 +1104,20 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await pageX.fill('dialog textarea[name=note]', 'Asking again.');
       await pageX.click('dialog [data-action=dialog-submit]'); await refused(pageX, 'claim_exists');
       const msg = await dialogError(pageX);
-      await pageX.click('dialog [data-action=dialog-cancel]');
       check('R1 a second claim on a purchase with an open claim is refused', (await x.agent.call('turnrow.claims.list', {purchase_id: 'pur-go-orch-g'})).claims.length === 1);
       return 'Dialog: ' + msg + '; MCP claims.list for the purchase: 1 claim, the one already open';
     });
+    await pageX.click('dialog [data-action=dialog-cancel]');
     await step(pageX, 'On the Saltjacks v Harlow Bend Ferrymen game of 14 November, click "Report a problem", keep "Some tickets do not work", tick seat 19, write a note and send it.', 'Turnrow refuses: claims close 72 hours after the show ends; nothing is filed.', async () => {
       await pageX.click('[data-purchase="pur-ee27329b36f9"] [data-action=report-problem]'); await dialog(pageX);
       await pageX.check('dialog input[name=seat][value="129-P-19"]');
       await pageX.fill('dialog textarea[name=note]', 'Seat 19 did not scan.');
       await pageX.click('dialog [data-action=dialog-submit]'); await refused(pageX, 'claim_window_closed');
       const msg = await dialogError(pageX);
-      await pageX.click('dialog [data-action=dialog-cancel]');
       check('R1 a claim after the window is refused', (await x.agent.call('turnrow.claims.list', {purchase_id: 'pur-ee27329b36f9'})).claims.length === 0);
       return 'Dialog: ' + msg + '; MCP claims.list for the purchase: none';
     });
+    await pageX.click('dialog [data-action=dialog-cancel]');
     await pageX.context().close();
 
     // M. Small screen.
@@ -1170,6 +1178,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const [selector, n] = await expected();
       return {ok: (await page.getAttribute('#app', 'data-rendered')) === hash && (await page.locator(selector).count()) === n, n};
     };
+    const UNITS = [[/^#\/explore\/saltjacks/, 'upcoming result rows'], [/^#\/explore/, 'upcoming show cards'], [/\/104$/, 'section chosen'], [/^#\/show\/.*\/\/./, 'order summary'],
+      [/^#\/sell\/find/, 'matching event in the dialog'], [/^#\/sell\/./, 'tickets to choose from'], [/^#\/sell$/, 'events to sell'], [/^#\/wallet/, 'tickets'],
+      [/^#\/(listings|sales|purchases|claims|alerts)\/./, 'record outlined'], [/^#\/payments/, 'payment rows'], [/^#\/notices/, 'notices']];
     for (const [hash, what, expected] of ROUTES) {
       await step(pageQ, 'Open ' + what + ' by its address in a new page load, then reload the page.', 'The same page and state both times, with what MCP returns.', async () => {
         await pageQ.goto('about:blank'); await pageQ.goto(origin + '/' + hash); await after(pageQ, 0);
@@ -1177,12 +1188,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         await pageQ.reload(); await after(pageQ, 0);
         const again = await shows(pageQ, hash, expected);
         check('P4 ' + what + ': a direct visit and a reload keep the page and its state (' + hash.replace(/\/[a-z]+-[a-z0-9-]+/g, '/<record>') + ')', direct.ok && again.ok, {direct, again});
-        return 'Direct visit and reload: ' + again.n + ' as MCP returns';
+        return 'Direct visit and reload: ' + again.n + ' ' + (UNITS.find(([re]) => re.test(hash))?.[1] || 'records') + ', as MCP returns';
       }, {shot: false});
     }
-    await step(pageQ, 'Open addresses Turnrow has no page or record for: #/nonsense, an event page with no event, and a sale that does not exist.', 'A clear "Not found" state for the first two, with no tab highlighted for the unknown page; for the missing sale, the Sales list and a message that the sale is not there.', async () => {
+    await step(pageQ, 'Open addresses Turnrow has no page or record for: #/nonsense, an event page with no event, a sale that does not exist, #/constructor, #/__proto__ and Explore with a mistyped category.', 'A clear "Not found" state for the first two, with no tab highlighted for the unknown page; for the missing sale, the Sales list and a message that the sale is not there.', async () => {
       const seen = [];
-      for (const h of ['#/nonsense', '#/show/', '#/sales/sale-does-not-exist']) {
+      for (const h of ['#/nonsense', '#/show/', '#/sales/sale-does-not-exist', '#/constructor', '#/__proto__', '#/explore//sport/Port%20Ellery/2026-12']) {
         await pageQ.goto('about:blank'); await pageQ.goto(origin + '/' + h); await after(pageQ, 0);
         seen.push(await pageQ.evaluate(() => ({hash: location.hash, title: document.querySelector('#main .tr-empty h3')?.textContent || null,
           tab: document.querySelector('.tr-nav [aria-current=page]')?.dataset.tab || null, status: document.querySelector('#status')?.textContent || ''})));
@@ -1190,6 +1201,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('P4 an unknown address shows "Not found" with no tab highlighted, never another page', seen[0].title === 'Not found' && seen[0].tab === null, seen[0]);
       check('P4 an event page with no event shows "Not found"', seen[1].title === 'Not found', seen[1]);
       const sales = (await q.agent.call('turnrow.sales.list', {})).sales;
+      check('P4 inherited names (#/constructor, #/__proto__) and a mistyped category show "Not found", never a stuck page or a script message',
+        seen.slice(3).every(x => x.title === 'Not found' && !/is not a function|undefined/.test(x.status)), seen.slice(3));
       check('P4 a link to a sale that does not exist shows Sales and says the sale is not there', seen[2].tab === 'sales' && seen[2].title === null && /no such sale/.test(seen[2].status)
         && sales.length > 0 && !sales.some(s => s.sale_id === 'sale-does-not-exist'), seen[2]);
       return seen.map(x => (x.title || 'the list') + ', tab ' + (x.tab || 'none') + ', status "' + x.status + '"').join('; ') + '; MCP sales.list: ' + sales.length + ' sales, none with that ID';
@@ -1329,7 +1342,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         // Visible: drawn with a size, not in a dialog, not inside a closed <details> (Chrome lays its content out hidden).
         const shown = x => x.checkVisibility({visibilityProperty: true}) && x.getBoundingClientRect().width > 0 && (x.tagName === 'SUMMARY' || !x.closest('details:not([open])'));
         const describe = n => ({tag: n.tagName.toLowerCase(), type: n.type || '', name: n.name || n.dataset.action || n.dataset.tab || n.dataset.kind || n.dataset.section || '',
-          text: (n.innerText || n.getAttribute('aria-label') || n.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 60), href: n.getAttribute('href') || ''});
+          text: (n.innerText || n.getAttribute('aria-label') || n.placeholder || n.labels?.[0]?.innerText || n.closest('label')?.innerText || n.name || '').trim().replace(/\s+/g, ' ').slice(0, 60), href: n.getAttribute('href') || ''});
         const keyOf = d => [d.tag, d.type, d.name, d.text, d.href].join('|');
         for (const n of document.querySelectorAll('[data-crawl]')) n.removeAttribute('data-crawl');
         const all = [...document.querySelectorAll(sel)].filter(x => shown(x) && !x.closest('dialog') && !x.disabled && (shell || x.closest('#main')));
@@ -1445,6 +1458,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     for (const [at, code, recovery, test] of EXPECTED_FAILURES) {
       const [id, n] = at.split('-'), t = report.sequences.find(x => x.id === id)?.steps.find(y => y.n === Number(n));
       check('8.3 the provoked failure at ' + at + ' (' + code + ') is shown on the page', !!t && !!t.observed, at);
+      if (t && /^Dialog:/.test(t.observed)) check('8.3 the dialog with the refusal at ' + at + ' is open in its screenshot', t.dialog_open_in_screenshot === true, at);
       report.expected_failures.push({at, code, count: Math.max(1, report.requests.filter(x => x.at === at).length), shown: t.observed, recovery, business_test: test, screenshot: t.screenshot});
     }
     // The lock and timeout answers that met the page's reads under load (not provoked), each retried with success.

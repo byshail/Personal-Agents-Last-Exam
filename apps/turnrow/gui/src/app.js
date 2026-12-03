@@ -418,7 +418,7 @@ const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
 function renderNav(r) {
   // Event pages sit under Explore; the Sell page and the sell steps under the header's Sell link.
-  const under = r.view === 'show' ? 'explore' : r.view === 'sell' ? null : VIEWS[r.view] ? r.view : null;
+  const under = r.view === 'show' ? 'explore' : r.view === 'sell' ? null : Object.hasOwn(VIEWS, r.view) ? r.view : null;
   for (const a of headLinks.querySelectorAll('[data-head]')) a.setAttribute('aria-current', a.dataset.head === r.view ? 'page' : 'false');
   nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': under === view ? 'page' : false,
     'data-tab': view}, label)), refreshButton);
@@ -639,6 +639,8 @@ async function showExplore(r) {
   // Back gives the same list.
   const [query, kind, city, month] = [r.a, r.b, r.c, r.d];
   searchBox.value = query;
+  // A category or month that does not exist (a mistyped link) is an address with no page.
+  if ((kind && !Object.hasOwn(KIND, kind)) || (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))) throw Object.assign(new Error('no page'), {code: 'not_found', page: true});
   const lastDay = month ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate() : 0;
   const filters = {...(query ? {query} : {}), ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(month ? {from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0')} : {})};
   const found = await allShows(filters), every = Object.keys(filters).length ? await allShows() : found;
@@ -1365,10 +1367,10 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
       + (account.payout_method_label || 'none on file')));
     readonlyNote.hidden = writable();
     renderNav(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'explore';
+    root.dataset.view = Object.hasOwn(VIEWS, r.view) ? r.view : 'explore';
     // An address Turnrow has no page for, or an event page with no event, shows the not-found state, never another page.
     try {
-      if (!VIEWS[r.view] || (r.view === 'show' && !r.a)) throw Object.assign(new Error('no page'), {code: 'not_found', page: true});
+      if (!Object.hasOwn(VIEWS, r.view) || (r.view === 'show' && !r.a)) throw Object.assign(new Error('no page'), {code: 'not_found', page: true});
       await VIEWS[r.view](r);
     } catch (error) {
       if (error.code !== 'not_found') throw error;
@@ -1376,7 +1378,7 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     }
     if (mine !== ticket) return;
     // A link to one record of a list that no longer holds it shows the list and says so.
-    const missing = RECORD[r.view] && r.a && !main.querySelector('.tr-focus');
+    const missing = Object.hasOwn(RECORD, r.view) && r.a && !main.querySelector('.tr-focus');
     if (!keepStatus) say(flash || (missing ? 'Turnrow has no such ' + RECORD[r.view] + ' in this list. It may have been removed.' : 'Up to date.'));
     flash = null; edited = false;
     root.dataset.rendered = location.hash;

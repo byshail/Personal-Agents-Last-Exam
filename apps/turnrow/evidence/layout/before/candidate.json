@@ -231,7 +231,7 @@
   "facts_version": 9,
   "url": "http://127.0.0.1:4557/#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102",
   "viewport": 1360,
-  "scroll_h": 2444,
+  "scroll_h": 2891,
   "top": {
    "h": 113,
    "bg": "rgb(13, 92, 99)"
@@ -244,8 +244,8 @@
    "w": 624
   },
   "content": {
-   "x": 105,
-   "w": 1152
+   "x": 126,
+   "w": 1131
   },
   "cards": null,
   "rows": {

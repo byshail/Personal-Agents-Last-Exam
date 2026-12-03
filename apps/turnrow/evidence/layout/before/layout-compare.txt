@@ -1,12 +1,12 @@
 
-checkout-summary   0.78  (similarity 0.752, ceiling 0.97)
-   more alike the reference page price-alert-set (0.85): check that this pair shows the same page
+checkout-summary   0.76  (similarity 0.734, ceiling 0.97)
+   more alike the reference page price-alert-set (0.87): check that this pair shows the same page
    fact                 candidate  reference  agree
    top bar height             113         88    78%  ################
    columns                      2          2   100%  ####################
    widest column              624        658    95%  ###################
-   content starts at          105         96    91%  ##################
-   content width             1152       1148   100%  ####################
+   content starts at          126         96    76%  ###############
+   content width             1131       1148    99%  ####################
    list row width             624        658    95%  ###################
    list row height            125         40    32%  ######
    cells per row                2          1    50%  ##########

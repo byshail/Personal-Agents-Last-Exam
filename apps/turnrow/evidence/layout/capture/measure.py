@@ -22,8 +22,9 @@ After measuring and before the picture, it blurs with one treatment (a CSS blur 
   - every third-party picture: each raster <img> or <video> at least MIN_PX on both sides (performer, team and event
     photos, seat-view and venue photos, listing photos, illustrations), and each raster CSS background picture of that
     size, through a blurred copy behind the element's content, so that text over a picture stays readable;
-  - the contributor's own data: explore-home's "Recently viewed" event (browsing history), the line naming the
-    contributor's area, and the "Viewed" badges StubHub puts on listings the contributor opened.
+  - the contributor's own data: the home page's "Recently viewed" event (browsing history), its "Recommended for you"
+    row, the filter bar with the location button, notices' "Popular events" titles, and the "Viewed" badges StubHub
+    puts on listings the contributor opened.
 SVG logos and icons, the interface text and the listing titles stay sharp. Blurring changes the picture, not the facts.
 
 app: Turnrow's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation
@@ -117,7 +118,9 @@ BLUR = r"""([name, px, min]) => {
   // The home page (explore-home, and notices, whose panel opens over it) shows the contributor's browsing and area.
   if (name === 'explore-home' || name === 'notices') {
     // "Recently viewed" and "Recommended for you": a heading with its row of cards (the smallest ancestor that also holds a picture).
-    for (const heading of [/^\s*Recently viewed\s*$/i, /^\s*Recommended for you\s*$/i]) {
+    // notices also blurs its "Popular events" titles.
+    const rows = [/^\s*Recently viewed\s*$/i, /^\s*Recommended for you\s*$/i, ...(name === 'notices' ? [/^\s*Popular events\s*$/i] : [])];
+    for (const heading of rows) {
       const rv = texts.find(t => heading.test(t.nodeValue));
       if (rv) {let n = rv.parentElement; while (n.parentElement && !n.querySelector('img')) n = n.parentElement; n.style.filter = blur; out.own.push(rv.nodeValue.trim().toLowerCase());}
     }
@@ -136,6 +139,15 @@ EAGER = "() => Promise.all([...document.images].map(i => {i.loading = 'eager'; r
 
 async def turnrow_idle(page):
     await page.wait_for_function("() => { const a = document.querySelector('#app'); return a && a.getAttribute('aria-busy') === 'false' && Number(a.dataset.renders) > 0; }", timeout=60000)
+    await page.wait_for_timeout(SETTLE)
+
+
+async def click_and_settle(page, selector):
+    # A click either opens a dialog or moves to another address. In the second case the page is measured only once
+    # it has rendered that address: right after the click it may still read as idle from the render before.
+    before = await page.evaluate("() => Number(document.querySelector('#app').dataset.renders)")
+    await page.click(selector)
+    await page.wait_for_function("n => { const a = document.querySelector('#app'); return !!document.querySelector('dialog[open]') || (Number(a.dataset.renders) > n && a.getAttribute('aria-busy') === 'false' && a.dataset.rendered === location.hash); }", arg=before, timeout=60000)
     await page.wait_for_timeout(SETTLE)
 
 
@@ -177,8 +189,7 @@ async def main(side, out, shots, source):
                     await load(page, url, SETTLE)
                     await turnrow_idle(page)
                     for sel in clicks:
-                        await page.click(sel)
-                        await turnrow_idle(page)
+                        await click_and_settle(page, sel)
                     note = "clicked " + " then ".join(clicks) if clicks else "as loaded"
                 facts = await measure_one(page)
                 # A file:// page is named by its file name only (no local path in the published facts).

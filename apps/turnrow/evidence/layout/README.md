@@ -27,7 +27,7 @@ The pair names are those of the GUI evidence's capture list. App pages are on th
 | event-quantity | StubHub event page, https://www.stubhub.com/new-york-knicks-new-york-tickets-2-13-2027/event/161658870/, "How many tickets?" open | `#/show/SC` after clicking "2 tickets", the "How many tickets?" dialog open | 0.62 | 0.61 | **0.61** |
 | event-listings | The same event, `?quantity=2`: the map and listing rows | `#/show/SC/2` | 0.67 | 0.66 | **0.67** |
 | event-section | The same event, quantity 2, Section 119 picked on the map | `#/show/SC/2/104`, Section 104 picked | 0.72 | 0.72 | **0.72** |
-| checkout-summary | StubHub checkout (checkout.stubhub.com; the session ID is withheld), reached by clicking the first listing: the order summary, nothing entered | `#/show/SC/2` after clicking the first (cheapest) listing: its order summary | 0.78 | 0.78 | **0.78** |
+| checkout-summary | StubHub checkout (checkout.stubhub.com; the session ID is withheld), reached by clicking the first listing: the order summary, nothing entered | `#/show/SC/2` after clicking the first (cheapest) listing: its order summary | 0.76 | 0.78 | **0.78** |
 | price-breakdown | The same checkout with "Price Breakdown" open | The same page with "Price breakdown" open | 0.76 | 0.78 | **0.78** |
 | sell-start | StubHub's "Sell your tickets" landing page, https://sell.stubhub.com/SellTickets | `#/sell`, the Sell page (`#/wallet` before `f517578`) | 0.43 | 0.43 | **0.72** |
 | sell-event-search | The same page with its "Find Your Event" dialog and `knicks` typed | `#/sell/find/saltjacks`, the "Find your event" dialog with "saltjacks" (`#/wallet` before) | 0.44 | 0.44 | **0.72** |
@@ -37,7 +37,7 @@ The pair names are those of the GUI evidence's capture list. App pages are on th
 | **Average** | | | 0.60 | 0.62 (12 pairs) | **0.67** |
 
 **Where the columns come from.**
-- The `851a60d` and `0fa1c62` columns are in this folder: `before/layout-compare.txt` and `layout-compare.txt`. Both were measured in one run on 2026-12-02, with the 13 references.
+- The `851a60d` and `0fa1c62` columns are in this folder: `before/layout-compare.txt` and `layout-compare.txt`. Both were measured in one run on 2026-12-02, with the 13 references. On 2026-12-03 the capture script's wait after a click was fixed: it now waits until the page has rendered the new address (or opened its dialog), not just a fixed time. Measured again with it, Turnrow's facts are byte-identical, and `851a60d`'s `checkout-summary` is now measured with its order summary open, as the other pairs are (0.76; it had been measured before the summary appeared).
 - The `8c80492` column comes from the measurement of that commit earlier on 2026-12-02, over the first 12 pairs. Its facts were replaced, so it is not in this folder.
 - **Measuring the saved pages again moves some facts slightly.** Six of the 12 earlier references gave slightly different facts: picture shares within 1.1 points, and content widths within 8 px. That is render variance of the saved pages in the same Chrome. Their scores moved by 0.008 at most. Turnrow's facts for the 12 pairs were byte-identical to the earlier measurement.
 
@@ -56,7 +56,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 | --- | ---: | --- | --- |
 | notices | 0.37 | cards none / 5 × 242, 0%; picture share none / 25%, 0%; cells per row 3 / none, 0%; list row height 110 / 354, 31%; content starts at 110 / 73, 66% | StubHub's signed-out Notifications is a small dropdown panel over its home page, with one message ("Never miss a show"). The skill measures the page under it: the home page's row of picture cards. Turnrow's Notices is a page of its own, a list of notice rows with links to the records, as the plan's Notices page asks; no other page shows a fan's notices. The list rows agree in width (1182 / 1200, 98%). |
 | explore-category | 0.46 | list rows 1150 × 284 / none, 0%; top bar 113 / 28, 25%; picture share 16% / 37%, 42%; content width 653 / 1123, 58%; cards across 3 / 5, 60% | StubHub's Explore shows a full grid of New York concerts. At the dataset's clock Turnrow has three upcoming concerts, in two cities: three cards, the same width (224 / 230 px, 97%), under the same category chips. With the city filter set as well (`#/explore//concert/Port%20Ellery`) there are two cards, too few for the skill to see a card grid. So the pair uses the category alone, and the gap is the dataset's, not the layout's. The month headings and the folded past-events list count as Turnrow's list rows. |
-| search-results | 0.55 | cards none / 3 × 395, 0%; top bar 113 / 28, 25%; cells per row 4 / 5, 80% | Turnrow's search shows the teams, artists and venues of the events found ("In these results", 3 across) above the event rows, as StubHub shows performers. The cards are 76 px tall, under the skill's 80 px minimum for a card, so they count as no card grid. The event rows agree with StubHub's at 96–98% for width and height. Before this round Turnrow's search was a card grid, which matched the performer cards rather than the rows (0.78). |
+| search-results | 0.55 | cards none / 3 × 395, 0%; top bar 113 / 28, 25%; cells per row 4 / 5, 80% | Turnrow's search shows the teams, artists and venues of the events found ("In these results", 3 across) above the event rows, as StubHub shows performers. The cards are 76 px tall, under the skill's 80 px minimum for a card, so they count as no card grid. The event rows agree with StubHub's at 96–98% for width and height. Before this round Turnrow's search was a card grid, which matched the performer cards rather than the rows (0.79). |
 | event-quantity | 0.61 | top bar 113 / none, 0%; content starts at 105 / 570, 18%; picture share 8% / 19%, 41% | StubHub's event page has no separate bar: the event row is its header. The saved page's seat map did not render from the file (the map is drawn live), so the page's text starts in the listing column. Turnrow's seat map is a canvas, which counts toward the picture share; StubHub's listing pictures are bigger. |
 | sell-events | 0.65 | picture share 10% / 44%, 23%; list row width 1184 / 552, 47%; card height 145 / 236, 61% | Both show the sell page with an event list over it. StubHub's hero picture covers more of the page, and its event list sits in a narrower dialog than Turnrow's page list of the same events, which the skill takes as the larger list. |
 | event-listings, event-section | 0.67, 0.72 | picture share 8–12% / 53%, 14–23%; cells per row 2 / 3–4; top bar 113 / none | StubHub's empty map area counts as a picture in the saved page, and StubHub's listing pictures are 150 × 100 px against Turnrow's 96 × 64 px seat views. |
@@ -68,7 +68,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 
 ## How the references were taken
 
-On 2026-12-02 between 07:14 and 07:24 UTC, the contributor saved 12 reference pages in their own Chrome as "Webpage, Single File" (MHTML), signed out of StubHub and SeatGeek. At 19:33 UTC they saved the 13th, StubHub's home page with the Notifications panel open. The window was 1360 px wide. StubHub's location was set to New York, NY. SeatGeek's event page was saved after passing SeatGeek's robot check by hand.
+On 2026-12-02 between 07:14 and 07:24 UTC, the contributor saved 12 reference pages in their own Chrome as "Webpage, Single File" (MHTML), signed out of StubHub and SeatGeek. At 19:33 UTC they saved the 13th, StubHub's home page with the Notifications panel open. The window was 1360 px wide. SeatGeek's event page was saved after passing SeatGeek's robot check by hand.
 
 - **Not published:** the MHTML files stay on the contributor's machine, outside the repository. They hold whole pages.
 - **Facts only:** `reference.json` names each file by its file name only.
@@ -86,15 +86,19 @@ After measuring, and only in the picture, it blurs with one treatment everywhere
   - a background picture is blurred through a copy behind the element's content, so that text over it stays sharp.
 - **The contributor's own data:**
   - the home page's "Recently viewed" event (browsing history) and "Recommended for you" row, on both home-page pairs (`explore-home`, `notices`);
-  - its filter bar with the location button, which shows the contributor's area, on both home-page pairs;
+  - its filter bar with the location button, on both home-page pairs;
+  - the "Popular events" titles on `notices`;
   - the "Viewed" badges StubHub puts on listings the contributor opened (`event-quantity`, `event-listings`).
+
+The `notices` picture was taken again on 2026-12-03 to blur its "Popular events" titles. It comes from a later render of the same saved file, in which the page sits 7 px further right; its facts and score are those measured on 2026-12-02.
 
 What stays readable: SVG logos and icons, the pages' interface text, and the names of teams, events and venues as they appear in the listings. The measuring log gives each page's count, from 2 pictures on the checkout to 41 on the event page (33 on `notices`). Every reference picture was checked whole and in zoomed crops.
 
 The blurring changes the pictures, not the facts: `reference.json`, `layout-compare.txt` and `before/layout-compare.txt` are byte-identical with and without it. Turnrow's own pictures are original artwork and are not blurred.
 
-**Two limits of the saved pages.**
+**Three limits of the saved pages.**
 - **The seat map:** StubHub's event pages draw their map live, so it does not render from the file (the map area is empty in the pictures).
+- **The search page's performer cards:** StubHub's search page renders its performer cards out of place from the saved file: empty boxes sit above them, and the pictures are offset from their text. The measured cards are 3 × 395 px, as the live page lays them out.
 - **The price-alert box is measured just below the fold.** SeatGeek's "Get notified if prices drop!" box is in the saved page, visible and counted in the facts. At 1360×900 it sits just below the window (at about 927 px), because it was pinned to the bottom of the contributor's shorter window. The picture shows the first window only, as the page does not scroll, so the box is not in it. A taller save was not possible on the contributor's display.
 
 ## N/A pairs
