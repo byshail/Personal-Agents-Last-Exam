@@ -6,17 +6,17 @@ The scores support layout review. They are a layout result, not App acceptance, 
 
 **Result: complete, and above the pass mark.**
 - **The pairs:** all 22 requested pairs are scored. `layout_compare.py --json` reports `status: pass`, `complete: true`, `expected_pairs: 22`, `unscored_pages: []`.
-- **The scores:** the average is **0.53** against the pass mark of 0.50, and 15 of the 22 pairs reach 0.50.
+- **The scores:** the average is **0.56** against the pass mark of 0.50, and 16 of the 22 pairs reach 0.50.
 - **The report page:** open [report/index.html](report/index.html) from a checkout to see each pair side by side; GitHub shows HTML files as source. The page loads nothing from elsewhere.
 
 **Before and after, against the same references in the same states:**
 
 | Package | Average | Pairs ≥ 0.50 | Where |
 | --- | ---: | ---: | --- |
-| `f01de08`, pushed before this round | 0.32 | 5 | [before/layout-compare.txt](before/layout-compare.txt) |
-| `5f55753` (pictures, full lists, address state, shared state, relative dates) | 0.32 | 5 | the first measurement of this round; it changed the content, not the frame the skill measures |
-| `85f7514` | 0.53 | 15 | the measurement before the audit fixes: History 0.30, Home 0.51, New Releases 0.84 |
-| **The final package** (covers on History rows and new-episode notices) | **0.53** | **15** | [layout-compare.txt](layout-compare.txt) |
+| `f01de08`, pushed before this round | 0.34 | 6 | [before/layout-compare.txt](before/layout-compare.txt) |
+| `5f55753` (pictures, full lists, address state, shared state, relative dates) | 0.34 | 6 | the first measurement of this round; it changed the content, not the frame the skill measures |
+| `85f7514` | 0.56 | 16 | the measurement before the audit fixes: History 0.30, Home 0.51, New Releases 0.84 |
+| **The final package** (covers on History rows and new-episode notices) | **0.56** | **16** | [layout-compare.txt](layout-compare.txt) |
 
 **What `85f7514` changed in the layout:**
 - the sidebar along the window's edge, a side rail, as on Spotify;
@@ -27,6 +27,8 @@ The scores support layout review. They are a layout result, not App acceptance, 
 - Family plan, a member and Change plan on an account site outside the player, as Spotify's account pages are.
 
 **What the final package changed.** The audit of this round found that History showed no pictures where Pocket Casts' history shows one per row. On the final package each History row and each new-episode notice shows its show's or album's cover, so the three pages that list them were measured again: History, Home (its "New for you" notices) and New Releases. The other 19 pages' facts came out byte-identical and are kept. New Releases moves from 0.84 to 0.79, because its rows now hold a picture and one text cell where they held two text cells; History and Home keep their scores.
+
+**The album pair (2026-12-03).** The audit of this round found the album pair in different states: Spotify's reference was a single (1 song) and Tidepool's album has 7 songs. Tidepool has no single, so the reference is now the same artist's release nearest in size, the 6-song EP "Broken Memories" (the artist has no 7-song release). Only that reference was measured again; the other 21 references and all 22 of Tidepool's pages kept their facts (checked with `cmp`). The album pair moves from 0.20 to 0.79, and every package's average in the table above is against the new reference.
 
 **On later packages.** Tidepool's pages were measured on `85f7514`, and History, Home and New Releases again on the final package. They were re-checked on the final package after it was committed; the GUI evidence index (`docs/validation/tidepool/evidence/README.md`) names that package and gives the comparison.
 
@@ -46,7 +48,7 @@ The scores support layout review. They are a layout result, not App acceptance, 
 | search-all | Spotify search, https://open.spotify.com/search/field%20recordings, All | `#/search/harbor`, All | 0.20 | 0.20 | **0.56** |
 | search-podcasts | The same search, Podcasts & Shows, 5 shows and more, https://open.spotify.com/search/field%20recordings/podcastAndEpisodes | `#/search/harbor/podcasts`, 1 show (**a different state**, below) | 0.15 | 0.15 | **0.14** |
 | playlist | Spotify playlist Today's Top Hits, https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M | `#/playlist/pl-family-car`, a collaborative playlist | 0.60 | 0.60 | **0.64** |
-| album | That playlist's first song's album (a single, 1 song), https://open.spotify.com/album/2FRSDXehsQLDy2rYnZ9Drq | `#/album/alb-marrow-2`, 7 songs (**a different state**, below) | 0.20 | 0.20 | **0.20** |
+| album | The same artist's 6-song EP "Broken Memories", the release nearest to Tidepool's 7 songs, https://open.spotify.com/album/7Exl3hREAY4tg3m06nkbys | `#/album/alb-marrow-2`, 7 songs | 0.71 | 0.71 | **0.79** |
 | artist | That album's artist, https://open.spotify.com/artist/2LkkwxA19J8C52wPQl5bG6 | `#/artist/art-marrow` | 0.28 | 0.25 | **0.69** |
 | track | That playlist's first song, https://open.spotify.com/track/1o9mAOmNm3wT2NdyGV1Ard | `#/track/tr-saltline-01` | 0.53 | 0.50 | **0.63** |
 | show | Apple Podcasts show page, https://podcasts.apple.com/us/podcast/the-daily/id1200361736 | `#/show/show-fieldnotes`, a followed show | 0.39 | 0.36 | **0.55** |
@@ -65,17 +67,17 @@ The scores support layout review. They are a layout result, not App acceptance, 
 | show-followed | Pocket Casts show page, 99% Invisible, followed | `#/show/show-harborhours`, followed | 0.50 | 0.53 | **0.84** |
 | new-releases | Pocket Casts New Releases of the followed shows | `#/notifications/episodes`, New episodes | 0.53 | 0.53 | **0.79** |
 | history | Pocket Casts History, one episode played | `#/history`, 50 of 391 sessions (**a different state**, below) | 0.07 | 0.07 | **0.30** |
-| **Average (22 scored)** | | | **0.32** | **0.32** | **0.53** |
+| **Average (22 scored)** | | | **0.34** | **0.34** | **0.56** |
 
-The `f01de08` and `5f55753` columns are those packages' facts compared with the same 22 references, `library-podcasts` included. Before that pair was added, the same two packages averaged 0.33 over 21 pairs. **Final** is `85f7514`'s facts with History, Home and New Releases measured on the final package.
+The `f01de08` and `5f55753` columns are those packages' facts compared with the same 22 references, `library-podcasts` included. Before that pair was added, the same two packages averaged 0.33 over 21 pairs, with the earlier album reference, a single. **Final** is `85f7514`'s facts with History, Home and New Releases measured on the final package.
 
-**Same state.** Each pair compares the two pages in the same state, except three, marked above, whose states differ:
-- **album:** the capture list's rule (the first song's album on the playlist pair) gave a Spotify single with one song, while every Tidepool album has several songs; Tidepool has no single to pair with it.
+**Same state.** Each pair compares the two pages in the same state, except two, marked above, whose states differ. The album pair is in the nearest state the originals offer: 6 songs against 7.
 - **search-podcasts:** one of Tidepool's 8 shows matches "harbor", and Spotify's catalogue has five or more shows matching "field recordings".
 - **history:** the Pocket Casts account had one played episode when it was saved, and Priya's history has 391 sessions.
 
 **Notes on the pairs.**
-- **Album, artist and song:** these are those of the first row of the playlist pair ("Babydoll"), as the capture list asks. They were read from that page on 2026-12-02.
+- **Artist and song:** these are those of the first row of the playlist pair ("Babydoll"), as the capture list asks. They were read from that page on 2026-12-02.
+- **Album:** that row's album is a single, so the pair uses the same artist's 6-song EP "Broken Memories", the release nearest to Tidepool's 7-song album. The artist's page lists singles, two 6-song EPs and a 14-song album; it was read on 2026-12-03.
 - **Premium plans (`plan`):** the page shows its sections as they scroll into view. The capture script scrolls through it and back to the top before measuring; unscrolled, the skill finds only the hero. Its first 2400 px, which the skill measures, hold the hero and the introduction. The plan cards come further down the page, so they are not in this pair's facts.
 - **Create playlist (`playlist-new`):** Spotify creates the playlist at once and opens it, empty, named "My Playlist #N". Tidepool asks for the name and sharing first, on Create playlist. Each is the page that "Create playlist" opens.
 - **Two pairs share `#/plan`:** `plan` and `plan-change`. Tidepool has one Change plan page, where Spotify has a marketing page (Premium plans) and an account page (Manage your subscription).
@@ -89,13 +91,10 @@ The `f01de08` and `5f55753` columns are those packages' facts compared with the 
 
 ## Where the pages differ
 
-These explain the pairs below 0.50, from the structure tables in [layout-compare.txt](layout-compare.txt). Three of them compare pages in different states (album, search-podcasts and history; see "Same state" above); the others differ in content or view. None is a layout Tidepool lacks.
+These explain the pairs below 0.50, from the structure tables in [layout-compare.txt](layout-compare.txt). Two of them compare pages in different states (search-podcasts and history; see "Same state" above); the others differ in content or view. None is a layout Tidepool lacks.
 
 - **search-podcasts (0.14), a different state:** one of Tidepool's 8 shows matches "harbor", Harbor Hours. Spotify finds five shows for its search, a card grid. Tidepool's single show card and its episode list are laid out as Spotify lays out the same kind of results.
 - **library-podcasts (0.15):** the reference is Pocket Casts' list view, one 1040 × 72 px row per show. Tidepool's Podcasts page is a cover grid, as in Pocket Casts' grid view, with four 154 × 211 px cards across. The list view was saved because the skill cannot score the grid's small tiles.
-- **album (0.20), a different state:**
-  - **Spotify's reference is a single:** one song, so no list of rows, then a row of five "More by" cards.
-  - **Tidepool's album has seven songs**, a list of rows, and its "More by Marrow & Finch" row holds the one other album the artist has, not a grid.
 - **upnext-empty (0.27):** Pocket Casts' empty Up Next is a small box over the page, with too little text for a content column; Tidepool's empty Up Next is the page itself with its note.
 - **plan (0.28):** Spotify's Premium plans is a marketing page, a hero and text. Tidepool has no marketing page; its Change plan is the account page that `plan-change` (0.70) compares with Spotify's own account page.
 - **history (0.30), a different state:**
@@ -128,13 +127,13 @@ These explain the pairs below 0.50, from the structure tables in [layout-compare
   - Pocket Casts' view, set back to the grid.
 
   **Where the files are:** the MHTML files hold the account's name. They are kept outside the repository and are not published or quoted. Each pair's file name is in `reference.json`.
-- **Public pages:** measured live, signed out, by the capture script on 2026-12-02 at 12:59 UTC (URLs above); `reference.json` holds those facts. No site showed a bot check or queue.
+- **Public pages:** measured live, signed out, by the capture script on 2026-12-02 at 12:59 UTC (URLs above), except the album, whose reference (the EP) was measured on 2026-12-03 at 17:53 UTC; `reference.json` holds those facts. No site showed a bot check or queue.
 - **The pictures, taken again with the final blur:** every original was measured again by the capture script on 2026-12-03 between 00:21 and 00:24 UTC, after the blur below was extended. A picture was replaced only where the new facts were byte-identical to the committed ones.
   - **The saved pages:** all 13 give the same facts. Their pictures came out byte-identical, except `show-followed`, which now blurs the host credit.
   - **The public pages:** 8 of the 9 gave byte-identical facts.
     - `search-all` and `search-podcasts` now blur the publisher credits, a playlist owner's name, and a person's name inside a show title. `search-all`'s live results had also moved on (a different top result), with the same layout. After the last two rules were added, these two pictures were taken once more, at 00:54 UTC, again with byte-identical facts.
     - On `playlist`, `artist`, `track` and `plan`, the live content had moved on with the same layout, so those pictures show the pages as they were then, at 00:21–00:24 UTC.
-    - `album` and `episode` came out byte-identical.
+    - `album` (then the single) and `episode` came out byte-identical. The album's reference was later replaced by the EP, measured and pictured together on 2026-12-03 at 17:53 UTC.
   - **The Apple Podcasts show page (`show`):** its facts had changed, so it keeps the picture taken with its facts on 2026-12-02.
 - **Removed before measuring** ([capture/measure.py](capture/measure.py), printed per pair as it runs):
   - a browser extension's overlay on the saved pages (an empty body-level `<div>` drawing through a shadow root: a pill at the bottom and a coloured edge);
@@ -187,6 +186,7 @@ python3 apps/tidepool/evidence/layout/capture/finish.py apps/tidepool/evidence/l
 **Run in steps.**
 - **`85f7514`:** only the second command was run again.
 - **`library-podcasts`:** the first command was run alone, with `LAYOUT_ONLY=library-podcasts`.
+- **The album (2026-12-03):** the first command was run alone, with `LAYOUT_ONLY=album`, after `measure.py` named the EP.
 - **The final package:** the second command was run again; the 3 pages whose facts changed (History, Home, New Releases) were merged with their pictures, and the other 19 kept their committed facts and pictures (their new facts were byte-identical).
 
 In both cases the pictures were first put back under their capture names (`shots-ref/<name>`, `shots-app/<name>`: the names the report was built from). Then the comparisons and `finish.py` ran as above.
@@ -203,11 +203,11 @@ In both cases the pictures were first put back under their capture names (`shots
   - `#/plan` in 2 pairs;
   - `#/search`, `#/library`, `#/show`, `#/upnext` and `#/notifications` in 2 states each.
 - **Averages now, over the 22 pairs:**
-  - 0.53 over the pairs;
-  - 0.54 averaging each original page's pairs first;
-  - 0.54 averaging each Tidepool route's pairs first.
+  - 0.56 over the pairs;
+  - 0.57 averaging each original page's pairs first;
+  - 0.57 averaging each Tidepool route's pairs first.
 
-  For `f01de08` the three are 0.32, 0.33 and 0.34.
+  For `f01de08` the three are 0.34, 0.35 and 0.37.
 
 ## Files
 

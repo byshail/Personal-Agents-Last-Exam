@@ -112,7 +112,7 @@
  },
  "album": {
   "facts_version": 9,
-  "url": "https://open.spotify.com/album/2FRSDXehsQLDy2rYnZ9Drq",
+  "url": "https://open.spotify.com/album/7Exl3hREAY4tg3m06nkbys",
   "viewport": 1360,
   "scroll_h": 900,
   "top": {
@@ -124,19 +124,19 @@
   },
   "columns": {
    "n": 1,
-   "w": 1229
+   "w": 1211
   },
   "content": {
-   "x": 28,
-   "w": 1229
+   "x": 32,
+   "w": 1211
   },
-  "cards": {
-   "cols": 5,
-   "w": 192,
-   "h": 268
+  "cards": null,
+  "rows": {
+   "w": 935,
+   "h": 56,
+   "cells": 3
   },
-  "rows": null,
-  "pictures": 0.17,
+  "pictures": 0.047,
   "type": {
    "body_px": 16,
    "heading_px": 16

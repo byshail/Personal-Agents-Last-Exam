@@ -51,8 +51,10 @@ SPOTIFY = "https://open.spotify.com"
 APPLE = "https://podcasts.apple.com/us/podcast"
 
 # Pair name -> (reference: a live URL or a saved file, Tidepool route, run). The names are the capture list's.
-# The album, artist and song are those of the first row of the Spotify playlist pair ("Babydoll"), as the capture list
-# asks; they were read from that page on 2026-12-02.
+# The artist and song are those of the first row of the Spotify playlist pair ("Babydoll"), as the capture list asks;
+# they were read from that page on 2026-12-02. That row's album is a single (1 song), so the album pair uses the same
+# artist's release nearest to Tidepool's 7-song album: the 6-song EP "Broken Memories". The artist has no 7-song release
+# (singles, two 6-song EPs and a 14-song album, read from the artist page on 2026-12-03).
 # Pocket Casts' empty Podcasts page (library-empty.mhtml) was saved too, but the skill cannot score it: it has no content
 # column, card grid or list. It was an optional row, so it is in neither list (see ../README.md).
 # library-podcasts (Pocket Casts' Podcasts page with shows followed) was saved again in Pocket Casts' list view: in the
@@ -61,7 +63,7 @@ PAIRS = [
     ("search-all", SPOTIFY + "/search/field%20recordings", "#/search/harbor", "main"),
     ("search-podcasts", SPOTIFY + "/search/field%20recordings/podcastAndEpisodes", "#/search/harbor/podcasts", "main"),
     ("playlist", SPOTIFY + "/playlist/37i9dQZF1DXcBWIGoYBM5M", "#/playlist/pl-family-car", "main"),
-    ("album", SPOTIFY + "/album/2FRSDXehsQLDy2rYnZ9Drq", "#/album/alb-marrow-2", "main"),
+    ("album", SPOTIFY + "/album/7Exl3hREAY4tg3m06nkbys", "#/album/alb-marrow-2", "main"),
     ("artist", SPOTIFY + "/artist/2LkkwxA19J8C52wPQl5bG6", "#/artist/art-marrow", "main"),
     ("track", SPOTIFY + "/track/1o9mAOmNm3wT2NdyGV1Ard", "#/track/tr-saltline-01", "main"),
     ("show", APPLE + "/the-daily/id1200361736", "#/show/show-fieldnotes", "main"),
