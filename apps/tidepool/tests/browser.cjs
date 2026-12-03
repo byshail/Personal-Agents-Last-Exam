@@ -7,7 +7,7 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root,
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR] [--port-base PORT]
+// Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome]
 // --port-base puts each Host on PORT, PORT+1, … in turn (the test starts 9); by default each takes a free port.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
@@ -21,6 +21,8 @@ const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tidepool-web'));
 const portIndex = process.argv.indexOf('--port-base');
+// --channel chrome runs installed Google Chrome instead of Playwright's Chromium (installed Chrome asks for the page's icon).
+const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const event = file => JSON.parse(fs.readFileSync(path.join(pkg, 'examples', file), 'utf8'));
@@ -30,34 +32,35 @@ const PRIYA = 'mem-priya', PHONE_ID = 'dev-priya-phone';
 const RECORD_ID = /\b(?:ep|tr|alb|art|show|pl|mem|person|dev|dl|ls|inv|invite|notice|fam|tidepool|web)-[a-z0-9][a-z0-9-]*\b/g;
 // UTC, a Z-suffixed time or a raw ISO date-time; and a time of day without the family's zone after it.
 const RAW_TIME = /\bUTC\b|\bGMT\b|\b\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?Z\b|\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g;
+// A check's text names what it found only when it found something: " (found: a, b)", never an empty "()".
+const foundList = (xs, sep = ', ') => xs.length ? ' (found: ' + xs.join(sep) + ')' : '';
+const EMPTY_VALUE = /\b(?:null|undefined|NaN)\b|\[object Object\]|,[ \t]+\./g;
 const BARE_TIME = /\b\d{1,2}:\d{2} (?:AM|PM)\b(?! (?:PST|PDT)\b)(?! – \d{1,2}:\d{2} (?:AM|PM) (?:PST|PDT)\b)/g;
-// The reference captures, named as they are filed beside the evidence (docs/validation/tidepool/evidence/, with each one's
-// URL, capture time and conditions in reference-provenance.txt). The .png files are public pages captured signed out; the
-// .jpg files are product screens captured signed in. Two help pages are kept only as the source of a rule that no
-// product screen can show (the explicit filter, automatic downloads). Each sequence names the captures its screens follow.
+// The original pages: each layout pair of apps/tidepool/evidence/layout/ (captured 2026-12-02; the address of a signed-in
+// page holds the account's state, so it is null), and two help pages kept beside the evidence as context only (the
+// explicit filter, automatic downloads), with their provenance in reference-provenance.txt.
 const CAP = {
-  playlist: {file: 'reference-w4-01.png', url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'},
-  explicit: {file: 'reference-w1-01.png', url: 'https://support.spotify.com/us/article/explicit-content/'},
-  searchAll: {file: 'reference-w1-02.jpg', url: 'https://open.spotify.com/search/field%20recordings'},
-  searchShows: {file: 'reference-w1-03.jpg', url: 'https://open.spotify.com/search/field%20recordings/podcastAndEpisodes'},
-  pcSearch: {file: 'reference-w1-04.jpg', url: 'https://pocketcasts.com/search?q=99%25%20Invisible'},
-  episode: {file: 'reference-w2-01.png', url: 'https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929'},
-  show: {file: 'reference-w3-01.png', url: 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'},
-  upnext: {file: 'reference-w3-02.jpg', url: 'https://pocketcasts.com/podcast/99-invisible/(id)'},
-  autodownload: {file: 'reference-w3-03.png', url: 'https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/'},
-  upnextEmpty: {file: 'reference-w3-04.jpg', url: 'https://pocketcasts.com/podcasts'},
-  followedShow: {file: 'reference-w3-05.jpg', url: 'https://pocketcasts.com/podcast/99-invisible/(id)'},
-  newReleases: {file: 'reference-w3-06.jpg', url: 'https://pocketcasts.com/new-releases'},
-  podcasts: {file: 'reference-w3-07.jpg', url: 'https://pocketcasts.com/podcasts'},
-  podcastsEmpty: {file: 'reference-w3-08.jpg', url: 'https://pocketcasts.com/podcasts'},
-  whatsNew: {file: 'reference-w3-09.jpg', url: 'https://open.spotify.com/content-feed'},
-  yourPlan: {file: 'reference-w5-01.jpg', url: 'https://www.spotify.com/us/account/overview/'},
-  plans: {file: 'reference-w5-02.jpg', url: 'https://www.spotify.com/us/premium/'}
+  playlist: {pair: 'playlist', url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'},
+  explicit: {help: 'reference-w1-01.jpg', url: 'https://support.spotify.com/us/article/explicit-content/'},
+  searchAll: {pair: 'search-all', url: 'https://open.spotify.com/search/field%20recordings'},
+  searchShows: {pair: 'search-podcasts', url: 'https://open.spotify.com/search/field%20recordings/podcastAndEpisodes'},
+  episode: {pair: 'episode', url: 'https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929'},
+  show: {pair: 'show', url: 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'},
+  upnext: {pair: 'upnext', url: null},
+  autodownload: {help: 'reference-w3-03.jpg', url: 'https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/'},
+  upnextEmpty: {pair: 'upnext-empty', url: null},
+  followedShow: {pair: 'show-followed', url: null},
+  newReleases: {pair: 'new-releases', url: null},
+  podcasts: {pair: 'library-podcasts', url: null},
+  whatsNew: {pair: 'notifications', url: null},
+  yourPlan: {pair: 'family', url: null},
+  plans: {pair: 'plan', url: 'https://www.spotify.com/us/premium/'}
 };
-const ref = (product, page, ...caps) => ({product, page, captures: caps.map(c => c.file), url: caps[0]?.url || null, urls: caps.map(c => c.url)});
+// Each sequence names the layout pairs its screens follow (apps/tidepool/evidence/layout/) and any help page kept as context.
+const ref = (product, page, ...caps) => ({product, page, pairs: caps.filter(c => c.pair).map(c => c.pair), help: caps.filter(c => c.help).map(c => c.help), url: caps[0]?.url || null, urls: caps.map(c => c.url)});
 const REF = {
   library: ref('Spotify and Pocket Casts', 'Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows\' covers', CAP.playlist, CAP.podcasts),
-  search: ref('Spotify and Pocket Casts', 'Search: filter chips, a top result, then results grouped by type; Podcasts & Shows lists shows, then episodes. The album page is laid out like the playlist page', CAP.searchAll, CAP.searchShows, CAP.pcSearch, CAP.playlist),
+  search: ref('Spotify and Pocket Casts', 'Search: filter chips, a top result, then results grouped by type; Podcasts & Shows lists shows, then episodes. The album page is laid out like the playlist page', CAP.searchAll, CAP.searchShows, CAP.playlist),
   playlistEdit: ref('Spotify and Pocket Casts', 'A playlist page with its track table and row menu; create, add, reorder and remove, and who added each track; the explicit tag; new releases and notifications', CAP.playlist, CAP.explicit, CAP.newReleases, CAP.whatsNew),
   filter: ref('Spotify', 'Explicit content settings (help page, the source of the rule): E tags, and the explicit filter for a family member; the playlist page', CAP.explicit, CAP.playlist),
   show: ref('Apple Podcasts and Pocket Casts', 'Show page: header, Latest episode and Follow, the episode list with date, queued marker, title, summary and length; the show\'s auto-download settings (help page, the source of the rule)', CAP.show, CAP.followedShow, CAP.autodownload),
@@ -66,7 +69,7 @@ const REF = {
   downloads: ref('Pocket Casts and Spotify', 'Automatic downloads (help page, the source of the rule: no web player has a downloads page), Up Next, and the plan cards', CAP.autodownload, CAP.upnext, CAP.plans),
   family: ref('Spotify', 'Account overview with "Your plan" beside the plan change, and the plan cards including Family (the Family management page needs a Family plan and could not be captured)', CAP.yourPlan, CAP.plans),
   plan: ref('Spotify', 'Account overview with "Your plan", and the plan cards: name, price a month, what each includes and a button', CAP.yourPlan, CAP.plans),
-  empty: ref('Pocket Casts and Spotify', 'Empty states: Up Next, the podcasts library and What\'s New', CAP.upnextEmpty, CAP.podcastsEmpty, CAP.whatsNew)
+  empty: ref('Pocket Casts and Spotify', 'Empty states: Up Next, the podcasts library and What\'s New', CAP.upnextEmpty, CAP.whatsNew)
 };
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 
@@ -74,21 +77,22 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   fs.mkdirSync(out, {recursive: true});
   // Earlier screenshots are replaced; reference captures kept in the same folder (reference-*) are not touched.
   for (const f of fs.readdirSync(out)) if (/\.png$/.test(f) && !/^reference-/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, ...(CHANNEL ? {channel: CHANNEL} : {})});
   const report = {
     schema: 'tidepool.browser-acceptance.v1', app_id: 'tidepool', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: (CHANNEL === 'chrome' ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], navigation_aborts: 0, stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, write_controls: {}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], requests: [], api_errors: [], recovered_requests: [], test_lock_retries: 0, expected_failures: [], navigation_aborts: 0, stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, write_controls: {}, passed: false
   };
   const hosts = [], clients = [], pages = [], clicked = new Set(), writesSeen = new Set();
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
   let requestsSeen = 0;
-  async function step(page, action, expected, observe, {shot = true} = {}) {
+  async function step(page, action, expected, observe, opts = {}) {
+    const {shot = true} = opts;
     const started = Date.now(), observed = await observe();
     // Each failure a step provokes on purpose (a dropped reply, a refused request) is kept with the message the page
     // showed and what the step observed afterwards, its recovery.
@@ -97,11 +101,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     report.navigation_aborts += fresh.length - provoked.length;
     requestsSeen = report.requests.length;
     if (provoked.length) report.expected_failures.push({sequence: seq.id, step: seq.steps.length + 1, action, requests: provoked.map(x => x.run + ': ' + x.text),
-      shown: await page.locator('#status').innerText().catch(() => ''), recovery: observed});
+      shown: opts.outsideControls ? 'none: sent outside the page\'s controls' : opts.shown ? opts.shown() : await page.locator('#status').innerText().catch(() => ''), recovery: observed});
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
-    // A value the page failed to format would read "null", "undefined" or "NaN", or leave ", ." where it was missing.
-    const stray = await page.evaluate(() => (document.body.innerText.match(/\b(null|undefined|NaN)\b|,[ \t]+\./) || [])[0]);
-    if (stray) report.stray_text.push({sequence: seq.id, step: n, text: stray});
     // Everything a person can read: the page text, typed values, the chosen option of each list, every option, and
     // placeholders, labels and tooltips. It must name no record ID and show no UTC, raw ISO or Z-suffixed time; every
     // time of day carries the family's zone (a range on one day shares it: "7:43 PM – 8:25 PM PST").
@@ -118,6 +119,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const where = {sequence: seq.id, step: n, view: seen.view};
     for (const m of seen.text.matchAll(RECORD_ID)) report.id_text.push({...where, text: m[0]});
     for (const m of seen.text.matchAll(RAW_TIME)) report.time_text.push({...where, text: m[0]});
+    // An empty value: one the page failed to format reads "null", "undefined", "NaN" or "[object Object]", or leaves ", ."
+    // where it was missing. Checked in the same readable text: page text, typed values, list options, labels and tooltips.
+    for (const m of seen.text.matchAll(EMPTY_VALUE)) report.stray_text.push({...where, text: m[0], near: seen.text.slice(Math.max(0, m.index - 40), m.index + 40)});
     for (const m of seen.body.matchAll(BARE_TIME)) report.unzoned_times.push({...where, text: seen.body.slice(Math.max(0, m.index - 30), m.index + 30)});
     // Pictures in view finish loading before the screenshot.
     if (shot) {
@@ -127,12 +131,25 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     }
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/', ms: Date.now() - started});
   }
+  // Core answers "App is locked; retry later. No write was committed." while the page's own session holds the App. The
+  // test's MCP and Infra calls send the same call again after a short pause, at most four times, and count each retry.
+  const LOCK_PAUSES = [200, 400, 800, 1600];
+  function lockRetry(c) {
+    const call = c.call.bind(c);
+    c.call = async (name, args) => {
+      for (let i = 0; ; i++) {
+        try { return await call(name, args); }
+        catch (e) { if (!/App is locked/.test(e.message) || i >= LOCK_PAUSES.length) throw e; report.test_lock_retries++; await new Promise(r => setTimeout(r, LOCK_PAUSES[i])); }
+      }
+    };
+  }
   async function host(run, opts = {}) {
     const h = await startTidepool({run, ...opts, ...(nextPort ? {port: nextPort++} : {})});
     hosts.push(h);
     const agent = new Client('tidepool', 'agent', run, h.stateDir, 'tidepool-browser-independent-agent', {registry: h.registry});
     const infra = new Client('tidepool', 'infra', run, h.stateDir, 'tidepool-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    for (const c of [agent, infra]) lockRetry(c);
     report.runs[run] = {account: opts.account || 'priya', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
     const version = async () => (await agent.call('tidepool.family.get')).version;
     let n = 0;
@@ -161,6 +178,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.on('console', m => { if (m.type() === 'debug' && m.text().startsWith('tp-click ')) clicked.add(m.text().slice(9)); });
     // A request that fails or returns an HTTP error, worded like the browser's console line so the same expected patterns apply.
     page.on('requestfailed', r => { const text = (r.failure()?.errorText || 'failed') + ' ' + r.method() + ' ' + new URL(r.url()).pathname; report.requests.push({run: h.run, text, expected: page.expected.some(x => x.test(text))}); });
+    // For a diagnosis: every /api/call that ends in an HTTP error, with the tool, the Host's answer, the step it fell in,
+    // and the page's next calls of the same tool (did the page retry, and with what result?).
+    page.on('response', async r => {
+      if (new URL(r.url()).pathname !== '/api/call') return;
+      const tool = (() => { try { return r.request().postDataJSON().name; } catch { return null; } })(), status = r.status();
+      const recent = page.apiCalls || (page.apiCalls = []);
+      recent.push({tool, status, at: Date.now()});
+      for (const e of report.api_errors) if (e.page === page && e.after.length < 3 && e.tool === tool && e.at < Date.now()) e.after.push({status, ms: Date.now() - e.at});
+      if (status < 400) return;
+      const answer = await r.text().catch(() => '');
+      report.api_errors.push({page, run: h.run, step: seq ? seq.id + '-' + (seq.steps.length + 1) : null, tool, status, answer: answer.slice(0, 200), at: Date.now(), after: []});
+    });
     page.on('response', r => { if (r.status() < 400) return; const text = 'Failed to load resource: the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') ' + r.request().method() + ' ' + new URL(r.url()).pathname;
       report.requests.push({run: h.run, text, expected: page.expected.some(x => x.test(text))}); });
     await page.goto(h.accessUrl);
@@ -234,7 +263,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await page.click('[data-action=account]'); await page.waitForSelector('dialog[open] [data-account-menu]');
       const listed = await ids(page, 'dialog[open] .who-list [data-member]', 'data-member');
       check('The account menu lists the family\'s active members from family.get, Priya first as the signed-in member', same(listed, famA.members.filter(m => m.status === 'active').map(m => m.member_id)));
-      return 'Your Library: ' + shown.length + ' items (' + shown.slice(0, 4).join(', ') + ', …); account menu: ' + (await text(page, 'dialog[open] .who-list'));
+      return 'Your Library: ' + shown.length + ' items, the same as the MCP reads playlists.list, library.list and follows.list; account menu: ' + (await text(page, 'dialog[open] .who-list'));
     });
     await step(page, 'Close the menu and click "Family car songs" in Your Library.', 'The playlist page: "Collaborative playlist", the name, the description, Priya with Sam, Noor and Kai, 6 songs and their length; the table shows #, title and artist, album, who added each track, date added and duration.', async () => {
       await page.keyboard.press('Escape');
@@ -402,7 +431,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await nav(page, 'upnext');
       staleQ = await queue(a);
       check('S1 setup: the page shows the queue upnext.get returns', same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), staleQ) && staleQ.length === 7);
-      return staleQ.join(', ');
+      return 'Up Next lists ' + staleQ.length + ' episodes, in the order of the MCP read upnext.get';
     }, {shot: false});
     const without053 = () => staleQ.filter(x => x !== 'ep-kettletheory-053');
     const shownQueue = () => ids(page, '[data-queue] [data-episode-id]', 'data-episode-id');
@@ -437,7 +466,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // As in Lyra, a write whose reply is lost is sent again once, at once, with the same request ID; Tidepool answers the
     // repeat from its stored receipt. If that reply is lost too, the page says so, and before it next reads Tidepool (its
     // 3-second check) it sends the same request once more, then shows the result.
-    sequence('s2', 'Retry after a lost response', null);
+    sequence('s2', 'Retry after a lost response, and a slow Host', null);
     const requestIds = [];
     let drop = 0;
     await route(page, '#/album/alb-saltline-2');
@@ -452,7 +481,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       drop = 1;
       await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “Low Ceiling Weather”');
       check('S2 a lost reply is retried at once with the same request ID, and the album is saved once', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves('alb-saltline-2')) === 1);
-      return 'Request IDs ' + requestIds.join(' = ') + '; status "' + await text(page, '#status') + '"';
+      return 'Status "' + await text(page, '#status') + '"; the retry carried the same request ID (' + requestIds.length + ' sends, 1 ID)';
     });
     await step(page, 'On "Paper Boats in March" (Juno Halvorsen-Pike) click "Save to Your Library"; the reply and the page\'s own retry are both lost.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await route(page, '#/album/alb-juno-1'); requestIds.length = 0; drop = 2;
@@ -464,14 +493,61 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(page, 'Wait, without clicking.', 'Before its next read the page sends the same request again; Tidepool returns the stored result; the page shows the album as saved, once.', async () => {
       await page.waitForSelector('[data-action=unsave-album]', {timeout: 10000}); await statusIs(page, 'Saved “Paper Boats in March”');
       check('S2 the page resends the same request ID before it reads again, and nothing is saved twice', requestIds.length === 3 && new Set(requestIds).size === 1 && (await albumSaves('alb-juno-1')) === 1);
-      return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one save; status "' + await text(page, '#status') + '"';
+      return 'Status "' + await text(page, '#status') + '"; the replay carried the same request ID (' + requestIds.length + ' sends, ' + new Set(requestIds).size + ' ID); MCP library.list: one save';
     });
+    await page.unroute('**/api/call');
+    // A slow Host: it answers 400 when its MCP request times out. A read is asked again, at most twice, after a short pause.
+    let failReads = 0, queueReads = 0, failChecks = false;
+    await page.route('**/api/call', async r => {
+      const name = r.request().postDataJSON().name;
+      if (failChecks && name === 'tidepool.family.get') return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/list'})});
+      if (name === 'tidepool.upnext.get') {
+        queueReads++;
+        if (failReads > 0) { failReads--; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/list'})}); }
+      }
+      return r.continue();
+    });
+    await step(page, 'Open Up Next while the Host answers the first read of the queue with HTTP 400, as it does when its MCP request times out.', 'The page asks again by itself and shows Up Next as upnext.get returns it, with no error.', async () => {
+      failReads = 1; queueReads = 0;
+      await route(page, '#/upnext');
+      const q = await queue(a);
+      check('S2 a read the Host fails once is asked again, and the page shows Up Next', queueReads === 2 && same(await shownQueue(), q) && (await page.locator('[data-load-error]').count()) === 0);
+      return 'Up Next lists ' + q.length + ' episodes, as the MCP read upnext.get does; the queue was read ' + queueReads + ' times, the first answered 400; status "' + await text(page, '#status') + '"';
+    });
+    await step(page, 'Open Home, then Up Next while every read of the queue is answered with HTTP 400; then click Retry once the Host answers again.', 'After three tries the page says Tidepool did not answer, with Retry, in place of a blank or stuck page. Retry shows Up Next.', async () => {
+      await route(page, '#/home');
+      failReads = 3; queueReads = 0;
+      await route(page, '#/upnext');
+      const panel = await text(page, '[data-load-error]');
+      check('S2 when every try of a read fails, the page shows that Tidepool did not answer, with Retry, and is not left busy',
+        queueReads === 3 && (await page.locator('[data-load-error]').count()) === 1 && (await page.locator('[data-action=retry-load]').count()) === 1
+          && (await page.getAttribute('#app', 'aria-busy')) === 'false' && (await page.getAttribute('#status', 'data-code')) === 'host_busy');
+      await click(page, '[data-action=retry-load]');
+      const q = await queue(a);
+      check('S2 Retry then shows Up Next as upnext.get returns it', same(await shownQueue(), q) && (await page.locator('[data-load-error]').count()) === 0);
+      return 'After three reads answered 400: "' + panel + '"; Retry showed Up Next with ' + q.length + ' episodes, as the MCP read upnext.get does';
+    });
+    // The page's own re-read every 3 seconds (a check of family.get) fails, with its retries, for a while; nobody touches the page.
+    let during = '';
+    await step(page, 'With Up Next open, the Host answers every re-read of the family with HTTP 400 for a while; nobody touches the page. Then it answers again.', 'While the re-reads fail, the status line says Tidepool is not answering and the page may be out of date, never "Up to date."; the page keeps what it shows. Once a re-read succeeds, the status line says Tidepool is answering again.', async () => {
+      const before = await shownQueue();
+      failChecks = true;
+      await page.waitForSelector('#status[data-code="check_failed"]', {timeout: 30000});
+      during = await text(page, '#status');
+      check('S2 when the background re-reads fail, the status line says so, never "Up to date.", and the page keeps what it shows',
+        !/up to date/i.test(during) && /isn’t answering/.test(during) && same(await shownQueue(), before) && (await page.locator('[data-load-error]').count()) === 0);
+      failChecks = false;
+      await page.waitForFunction(() => !document.querySelector('#status').dataset.code && /answering again/.test(document.querySelector('#status').textContent), null, {timeout: 30000});
+      const after = await text(page, '#status');
+      check('S2 once a re-read succeeds again, the status line says Tidepool is answering again', /answering again/.test(after));
+      return 'While the re-reads failed: "' + during + '"; after the next good re-read: "' + after + '"';
+    }, {shown: () => during});
     await page.unroute('**/api/call');
 
     // S3. Not found.
     sequence('s3', 'Links to records that do not exist', null);
     for (const [hash, what] of [['#/episode/ep-no-such-episode', 'episode'], ['#/playlist/pl-no-such-playlist', 'playlist']]) {
-      await step(page, 'Open a link to an ' + what + ' that does not exist (' + hash + ').', 'A not-found message and a way back Home.', async () => {
+      await step(page, 'Open a link to ' + (/^[aeiou]/.test(what) ? 'an ' : 'a ') + what + ' that does not exist (' + hash + ').', 'A not-found message and a way back Home.', async () => {
         await route(page, hash);
         check('S3 an unknown ' + what + ' shows a not-found message', (await page.locator('[data-not-found]').count()) === 1);
         return await text(page, '[data-not-found]');
@@ -570,7 +646,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     await step(pageB, 'Reload the browser tab on the playlist\'s link.', 'The same playlist page renders from the link.', async () => {
       const hash = new URL(pageB.url()).hash;
+      // A re-read in flight when the tab reloads is cancelled by the reload, as in the routes run: counted apart, not a failure.
+      pageB.expected.push(/net::ERR_ABORTED/);
       await pageB.reload(); await after(pageB, 0);
+      pageB.expected.pop();
       check('A deep link reloads to the same playlist page', new URL(pageB.url()).hash === hash && (await text(pageB, '.hero h2')) === 'Road trip');
       return hash + ': ' + await text(pageB, '.hero .kind');
     });
@@ -884,7 +963,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const d = await queued();
       check('W3 Download all then writes only the three not yet downloaded, each with a new request ID', allIds.length === 7 && new Set(allIds.slice(4)).size === 3 && !allIds.slice(4).some(x => allIds.slice(0, 4).includes(x)));
       check('W3 the whole queue is downloaded once', d.length === 5 && new Set(d.map(x => x.item_id)).size === 5);
-      return 'Request IDs: lost ' + allIds[1] + ' resent; then three new; status "' + await text(pageF, '#status') + '"';
+      return 'Status "' + await text(pageF, '#status') + '"; the lost request was resent with its own request ID, then three new requests';
     });
     await pageF.unroute('**/api/call');
     await step(pageF, 'Click "Clear Up Next", Cancel; again, and Clear.', 'Cancel keeps the queue; Clear empties it and the page says so.', async () => {
@@ -932,7 +1011,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageR, '#/playlist/pl-family-car');
       const tools = await pageR.evaluate(() => fetch('/api/tools').then(r => r.json()).then(x => x.tools.map(t => t.name)));
       check('S5 the read-only run exposes only the 16 read tools', tools.length === 16 && !tools.some(t => /\.(set|add|remove|update_settings|update_tracks|save|unsave|create|invite|update|confirm_change|revoke_change)$/.test(t)));
-      check('S5 no write controls are shown, and the view-only note is', (await pageR.locator(writeControls).count()) === 0 && (await pageR.locator('[data-read-only]').count()) === 1);
+      check('S5 no write controls are shown, and the view-only note is shown', (await pageR.locator(writeControls).count()) === 0 && (await pageR.locator('[data-read-only]').count()) === 1);
       await pageR.click('table.tracks tbody tr:first-child [data-track-menu]'); await pageR.waitForSelector('dialog[open]');
       const items = await pageR.locator('dialog[open] [data-action]').evaluateAll(xs => xs.map(x => x.dataset.action));
       check('S5 the song menu offers only navigation', items.every(x => /^go-/.test(x)));
@@ -950,7 +1029,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const r = await pageR.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'tidepool.library.save', arguments: {id: 'mem-priya', item_type: 'album', item_id: 'alb-kestrel-1', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
       check('S5 the Host refuses a write tool outside the policy', r.status === 403 && !(await ro.agent.call('tidepool.library.list', {id: PRIYA})).items.some(x => x.item_id === 'alb-kestrel-1'));
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP library.list unchanged';
-    }, {shot: false});
+    }, {shot: false, outsideControls: true});
 
     // ================= Run P: the GUI standard's part 4 on every route, then one core interaction per workflow =================
     // A run of its own: the sweep starts from the dataset, its clicks must change nothing in Tidepool, and the core
@@ -1060,12 +1139,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check('P4 ' + hash + ' reloads to the same page and state', (await pageG.getAttribute('#app', 'data-rendered')) === hash && (await pageText(pageG)) === first);
         snaps.set(hash, first);
         const pics = await pictures(pageG);
-        check('P4 ' + hash + ': all ' + pics.count + ' pictures load (' + pics.broken.join(', ') + '), each with alt text, and nothing is drawn on a canvas', pics.broken.length === 0 && pics.noAlt === 0 && pics.canvas === 0);
+        check('P4 ' + hash + ': all ' + pics.count + ' pictures load' + foundList(pics.broken) + ', each with alt text, and nothing is drawn on a canvas', pics.broken.length === 0 && pics.noAlt === 0 && pics.canvas === 0);
         const dead = await deadControls(pageG);
-        check('P4 ' + hash + ': no visible control without an action (' + dead.join('; ') + ')', dead.length === 0);
+        check('P4 ' + hash + ': no visible control without an action' + foundList(dead, '; '), dead.length === 0);
         const sweep = await clickSweep(pageG, hash);
         swept += sweep.clicked;
-        check('P4 ' + hash + ': each of the ' + sweep.clicked + ' buttons clicked acts (' + sweep.silent.join('; ') + ')', sweep.silent.length === 0);
+        check('P4 ' + hash + ': each of the ' + sweep.clicked + ' buttons clicked acts' + foundList(sweep.silent, '; '), sweep.silent.length === 0);
         return what + ': ' + pics.count + ' pictures (' + pics.distinct + ' different), ' + sweep.clicked + ' buttons clicked, all acted; the reload showed the same ' + first.length + ' characters of text';
       }, {shot: false});
     }
@@ -1084,7 +1163,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const same_ = async hash => (await pageG.getAttribute('#app', 'data-rendered')) === hash && (await pageText(pageG)) === snaps.get(hash);
       for (let i = ROUTES.length - 2; i >= 0; i--) { await act(pageG, () => pageG.goBack()); if (!(await same_(ROUTES[i][0]))) wrong.push('back to ' + ROUTES[i][0]); }
       for (let i = 1; i < ROUTES.length; i++) { await act(pageG, () => pageG.goForward()); if (!(await same_(ROUTES[i][0]))) wrong.push('forward to ' + ROUTES[i][0]); }
-      check('P4 back and forward return every route as it was (' + wrong.join(', ') + ')', wrong.length === 0);
+      check('P4 back and forward return every route as it was' + foundList(wrong), wrong.length === 0);
       check('P4 the sweep\'s ' + swept + ' clicks changed nothing in Tidepool', same(await gr.version(), versionBefore));
       return (ROUTES.length - 1) + ' steps back and ' + (ROUTES.length - 1) + ' forward, each to the same page; ' + swept + ' sweep clicks, Tidepool\'s version unchanged';
     }, {shot: false});
@@ -1094,7 +1173,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       pageZ.expected.push(/net::ERR_ABORTED/);
       const timed = ['#/home', '#/playlist/pl-family-car', '#/saved', '#/show/show-fieldnotes', '#/episode/ep-fieldnotes-112', '#/upnext', '#/downloads', '#/history', '#/notifications', '#/family', '#/plan/individual'];
       for (const hash of timed) { await direct(pageZ, hash); if ((await pageText(pageZ)) !== snaps.get(hash)) differ.push(hash); }
-      check('P4 the pages read the same in two browser time zones (' + differ.join(', ') + ')', differ.length === 0);
+      check('P4 the pages read the same in two browser time zones' + foundList(differ), differ.length === 0);
       return timed.length + ' pages identical in ' + TIMEZONE + ' and Pacific/Auckland';
     }, {shot: false});
 
@@ -1231,7 +1310,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       for (const hash of RELATIVE_PAGES) {
         await direct(pageG, hash);
         const r = await relativeLabels(pageG);
-        check('Relative dates on ' + hash + ' follow Tidepool\'s clock (' + r.wrong.slice(0, 3).join('; ') + ')', r.wrong.length === 0 && r.all > 0);
+        check('Relative dates on ' + hash + ' follow Tidepool\'s clock' + foundList(r.wrong.slice(0, 3), '; '), r.wrong.length === 0 && r.all > 0);
         relative += r.relative; found.push(hash + ': ' + r.texts.slice(0, 3).join(', '));
       }
       check('Some dates on these pages are relative (' + relative + ')', relative > 0);
@@ -1245,7 +1324,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Infra moves the clock', r.status === 'committed' || r.status === 'ok' || r.status === 'ready');
       await pageG.waitForFunction(n => Number(document.querySelector('#app').dataset.updates || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', updates0, {timeout: 15000});
       const after = await relativeLabels(pageG);
-      check('After the clock moves, every date on the open page counts from the new as_of (' + after.wrong.slice(0, 3).join('; ') + ')', after.wrong.length === 0 && Date.parse(after.asOf) === Date.parse(to));
+      check('After the clock moves, every date on the open page counts from the new as_of' + foundList(after.wrong.slice(0, 3), '; '), after.wrong.length === 0 && Date.parse(after.asOf) === Date.parse(to));
       check('The dates on the page changed with the clock', JSON.stringify(after.texts) !== JSON.stringify(before.texts));
       return 'as_of ' + before.asOf + ' -> ' + after.asOf + '; first dates ' + before.texts.slice(0, 3).join(', ') + ' -> ' + after.texts.slice(0, 3).join(', ');
     });
@@ -1263,26 +1342,56 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
-    check('No step shows "null", "undefined", "NaN" or an empty ", ."', report.stray_text.length === 0);
+    check('No step shows "null", "undefined", "NaN", "[object Object]" or an empty ", ." in its text, typed values, lists, labels or tooltips (' + report.stray_text.length + ' found)', report.stray_text.length === 0);
     check('No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (' + report.id_text.length + ' found)', report.id_text.length === 0);
     check('No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (' + report.time_text.length + ' found)', report.time_text.length === 0);
     check('Every time of day on every page carries the family\'s zone, PST or PDT (' + report.unzoned_times.length + ' without)', report.unzoned_times.length === 0);
     check('The scans covered the Notifications and History pages', report.scanned.notifications > 0 && report.scanned.history > 0);
+    // A page 400 counts as expected only when it is identified, recovered and listed (lesson 15): the Host's answer is
+    // Core's lock or the Host's own timeout, the page sent the same call again and that succeeded, and the step finished
+    // (the page went on). Failures a step provokes on purpose are counted there instead. Everything else stays unexpected.
+    const KNOWN = [['lock', /App is locked; retry later/], ['timeout', /MCP request timed out/]];
+    const provokedSteps = new Set(report.expected_failures.map(f => f.sequence + '-' + f.step));
+    // The page went on: the step finished, or (a quiet re-read after a sequence's last step) the run went on to the next sequence.
+    const wentOn = step => { const m = /^(.*)-(\d+)$/.exec(step || ''), i = m ? report.sequences.findIndex(s => s.id === m[1]) : -1; if (i < 0) return false;
+      const s = report.sequences[i], n = Number(m[2]); return s.steps.some(x => x.n === n) || (s.steps.length === n - 1 && i < report.sequences.length - 1); };
+    const recovered = report.api_errors.filter(e => e.status === 400 && !provokedSteps.has(e.step) && wentOn(e.step)
+      && KNOWN.some(([, re]) => re.test(e.answer)) && e.after.some(x => x.status < 400));
+    const byRun = new Map();
+    for (const e of recovered) byRun.set(e.run, (byRun.get(e.run) || 0) + 1);
+    const LINE = /status of 400 \(Bad Request\)/;
+    for (const [run, n] of byRun) {
+      for (const list of [report.requests, report.console]) {
+        let left = n;
+        for (const x of list) if (left > 0 && !x.expected && x.run === run && LINE.test(x.text)) { x.expected = true; x.recovered = true; left--; }
+      }
+    }
+    const groups = new Map();
+    for (const e of recovered) {
+      const kind = KNOWN.find(([, re]) => re.test(e.answer))[0], key = kind + ' ' + e.tool;
+      const g = groups.get(key) || {kind, tool: e.tool, count: 0, steps: []};
+      g.count++; if (!g.steps.includes(e.step)) g.steps.push(e.step); groups.set(key, g);
+    }
+    report.recovered_requests = [...groups.values()];
+    for (const g of report.recovered_requests) report.expected_failures.push({kind: 'recovered', count: g.count, tool: g.tool, answer: g.kind,
+      action: 'The Host answered ' + g.tool + ' with HTTP 400 (' + (g.kind === 'lock' ? 'Core: App is locked; retry later' : 'MCP request timed out') + ') ' + g.count + (g.count === 1 ? ' time' : ' times'),
+      requests: ['POST /api/call 400 × ' + g.count], shown: 'none: the page sent the same call again', recovery: 'the retry succeeded and the page rendered (' + g.steps.join(', ') + ')'});
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Each failure the steps provoke is recorded with the message shown and the recovery (' + report.expected_failures.length + ' steps)',
       report.expected_failures.length > 0 && report.expected_failures.every(x => x.shown && x.recovery));
     const failed = report.requests.filter(x => !x.expected);
-    check('No failed request or HTTP error on any page, apart from the refusals the steps provoke (' + failed.map(x => x.text).join('; ') + ')', failed.length === 0);
+    const nRecovered = report.recovered_requests.reduce((n, g) => n + g.count, 0);
+    check('No failed request or HTTP error on any page, apart from the refusals the steps provoke' + (nRecovered ? ' and ' + nRecovered + ' lock or timeout answers the page sent again and recovered from' : '') + foundList(failed.map(x => x.text), '; '), failed.length === 0);
     report.write_controls = {seen: [...writesSeen].sort(), clicked: [...clicked].sort()};
     const unclicked = [...writesSeen].filter(x => !clicked.has(x));
-    check('Every write control the pages showed (' + writesSeen.size + ' kinds) was clicked in some step (' + unclicked.join(', ') + ')', unclicked.length === 0);
+    check('Every write control the pages showed (' + writesSeen.size + ' kinds) was clicked in some step' + foundList(unclicked), unclicked.length === 0);
     // No list is cut at a fixed size without Show more, See all or "Showing N of M": every function of the page that
     // reads with a limit offers one of them, or pages on with until.
     const fns = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8').split(/\n(?=(?:async )?function )/).filter(f => /\blimit: /.test(f));
     const silentLimits = fns.filter(f => !/data-shown|'more-|all-episodes|'Show all'|until: /.test(f)).map(f => f.split('\n')[0]);
     report.limits = {functions: fns.map(f => f.split('(')[0].replace(/^(async )?function /, '')), silent: silentLimits};
-    check('Each of the ' + fns.length + ' page functions that read with a limit offers more, See all or Showing N of M (' + silentLimits.join('; ') + ')', silentLimits.length === 0);
+    check('Each of the ' + fns.length + ' page functions that read with a limit offers more, See all or Showing N of M' + foundList(silentLimits, '; '), silentLimits.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);
@@ -1299,6 +1408,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     for (const c of clients) await c.close().catch(() => {});
     await browser.close();
     for (const h of hosts) await h.close().catch(() => {});
+    const t0 = Date.parse(report.started_at);
+    report.api_errors = report.api_errors.map(({page, at, ...e}) => ({...e, at_s: Math.round((at - t0) / 100) / 10, retried: e.after.length > 0, recovered: e.after.some(x => x.status < 400)}));
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log((report.passed ? 'PASS' : 'FAIL') + ': ' + report.checks.length + ' checks, ' + report.sequences.reduce((n, s) => n + s.steps.length, 0) + ' steps in ' + report.sequences.length + ' sequences. Report: ' + path.join(out, 'report.json'));
     if (report.error) console.error(report.error);

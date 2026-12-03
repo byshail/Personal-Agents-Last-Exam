@@ -23,6 +23,8 @@ Every record comes from Tidepool's Agent tools through the Host; the page never 
 
   `dev/build-art.cjs` draws each one by hand for its record and writes `public/img/index.json`, which lists them and gives each song's cover (its album's, from the delivered datasets' shared catalog), so a playlist's cover needs no call per song. The page reads the index once, so it never asks for a file that does not exist; a record without a picture shows a plain note, and a person without a portrait shows their initials.
 
+- **The icon** is `public/favicon.svg`, Tidepool's mark (the same three circles as the page's top bar). `pale.web` `icon` names it, the Host serves it at `/favicon.svg`, and `index.html` links it, so a browser that asks for an icon gets one rather than a 404.
+
 **Routes.** Navigation uses hash routes, because the Host refuses query strings:
 - `#/home`
 - `#/search/<words>/<type>`

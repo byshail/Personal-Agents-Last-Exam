@@ -587,7 +587,9 @@ const MESSAGES = {
   list_version_mismatch: 'This list changed since the page was loaded, so nothing was changed. The page now shows the latest list; try again.',
   invalid_arguments: 'Tidepool couldn’t accept that: something is missing or not valid.',
   permission_denied: 'This page can read Tidepool but can’t make changes.',
-  idempotency_conflict: 'This request was already used for a different change. Try again.'
+  idempotency_conflict: 'This request was already used for a different change. Try again.',
+  host_busy: 'Tidepool is slow to answer right now, so this couldn’t be loaded. Nothing was changed. Try again in a moment.',
+  check_failed: 'Tidepool isn’t answering right now, so this page may be out of date. It checks again every few seconds.'
 };
 // The Host answers every call through one MCP session (and lists the tools first), so a burst of calls can time out
 // there: the page keeps at most four in flight and queues the rest.
@@ -598,8 +600,33 @@ async function slot(fn) {
   inFlight++;
   try { return await fn(); } finally { inFlight--; waiting.shift()?.(); }
 }
+// A slow Host answers 400 when its MCP request times out (it lists the tools before every call), and a busy machine can
+// drop a reply. A read changes nothing, so it is asked again, at most twice, after a short pause. A write is never
+// repeated here, because its own retry resends the same request ID (resend(), below). If every try of a read fails,
+// the page says so with Retry (loadError(), below) rather than stay blank or stuck.
+const READ_PAUSES = [400, 1200];
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function readAgain(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (error) {
+      if (!['http_400', 'connection_lost'].includes(error.code)) throw error;
+      if (i >= READ_PAUSES.length) throw Object.assign(Error(MESSAGES.host_busy), {code: 'host_busy', detail: error.message});
+      await pause(READ_PAUSES[i]);
+    }
+  }
+}
+// Core answers "App is locked; retry later. No write was committed." while another session holds the App, so a write it
+// refused is sent again, unchanged (the same request ID), after the same short pauses.
+async function lockAgain(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (error) { if (error.code !== 'http_400' || !/App is locked/.test(error.message) || i >= READ_PAUSES.length) throw error; await pause(READ_PAUSES[i]); }
+  }
+}
 async function call(name, args = {}) {
-  const r = await slot(() => request('/api/call', 'POST', {name, arguments: args}));
+  const once = () => slot(() => request('/api/call', 'POST', {name, arguments: args}));
+  const r = WRITES.includes(name) ? await lockAgain(once) : await readAgain(once);
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }
@@ -1747,7 +1774,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
         recovered = typeof w.done === 'function' ? w.done(res) : w.done || 'Saved.';
       } catch (error) { if (error.code !== 'connection_lost') { if (lost === w) lost = null; pending.delete(w.signature); } else throw error; }
     }
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    tools = new Set((await readAgain(() => request('/api/tools'))).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
     fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; asOf = f.as_of; homeZone = zoneFrom(f.billing?.period_start);
@@ -1772,8 +1799,21 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     root.dataset.view = VIEWS[r.view] ? r.view : r.view ? 'not-found' : 'home';
     if (recovered) say(recovered); else if (!keepStatus) say('Up to date.');
     rendered(quiet);
-  } catch (error) { if (mine === ticket) fail(error); }
+  } catch (error) {
+    if (mine !== ticket) return;
+    // A page someone asked for shows the failure where the page would be; a quiet re-read keeps the page and says so.
+    if (error.code === 'host_busy' && !quiet) loadError();
+    fail(error);
+  }
   finally { if (mine === ticket) { refreshing = false; loading(false); } }
+}
+// Every try of a read failed: the page says so in place of the page, with Retry, and counts as rendered, so nothing waits on it.
+function loadError() {
+  paint(el('h2', {class: 'page-title'}, 'Tidepool didn’t answer'),
+    el('div', {'data-load-error': ''}, empty('This page couldn’t load', MESSAGES.host_busy)),
+    el('p', {class: 'section'}, el('button', {type: 'button', class: 'pill', 'data-action': 'retry-load', onclick: () => refresh()}, 'Retry')));
+  root.dataset.view = 'load-error';
+  rendered(false);
 }
 // Shared state, as in Lyra: every 3 seconds while the page is idle, and when the window gets focus, the page reads
 // Tidepool's version and clock and re-reads the page if something changed elsewhere (the assistant, another device,
@@ -1786,6 +1826,9 @@ function idle() {
   return ![...page.querySelectorAll('input, textarea')].some(x => ['checkbox', 'radio'].includes(x.type) ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)
     && ![...page.querySelectorAll('select')].some(s => [...s.options].some(o => o.selected !== o.defaultSelected));
 }
+// If a check fails, after its own retries, the page keeps what it shows but the status line says the check failed and
+// will be tried again, never "Up to date."; the next good check says Tidepool is answering again.
+let checkFailed = false;
 async function check() {
   if (!idle()) return;
   try {
@@ -1793,7 +1836,11 @@ async function check() {
     root.dataset.checks = String(++checks);
     // Re-read after a change made elsewhere, or after the run's clock moved (relative dates and what is out depend on it).
     if ((lost || JSON.stringify(version) !== JSON.stringify(pageVersion) || as_of !== asOf) && idle()) await refresh({keepStatus: true, quiet: true});
-  } catch { /* the next check, or the next action, reports a lost connection */ }
+    if (checkFailed) { checkFailed = false; if (status.dataset.code === 'check_failed') say('Tidepool is answering again. The page shows its latest.'); }
+  } catch {
+    checkFailed = true;
+    fail(Object.assign(Error(MESSAGES.check_failed), {code: 'check_failed'}));
+  }
 }
 setInterval(check, 3000);
 window.addEventListener('focus', check);
