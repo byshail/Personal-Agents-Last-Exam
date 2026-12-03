@@ -458,6 +458,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W5 a future date is refused with invalid_date in plain words and nothing is logged', (await text(page, 'form .inline-error')).includes('after today, Tue, Dec 1, 2026') && (await entriesOn(a.agent, PELL)).length === n);
       return 'Form error: "' + (await text(page, 'form .inline-error')) + '"';
     });
+    // A date before the title's first release: refused with the same code, in a plain sentence that names the release
+    // date as the page shows dates, with no field name or ISO date.
+    await step(page, 'Log Pellmoor Junction again dated the day before its first release and click Save.', 'Refused in plain words: Pellmoor Junction was released on that date, so choose it or later; nothing logged.', async () => {
+      const n = (await entriesOn(a.agent, PELL)).length;
+      const first = (await a.agent.call('kinodex.titles.get', {title_id: PELL})).title.releases.map(r => r.date).sort()[0];
+      const before = new Date(Date.parse(first + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+      await logWatch(page, {title: PELL, date: before, rating: 3});
+      await page.click('[data-action=save-log]'); await refused(page, 'invalid_date');
+      const msg = await text(page, 'form .inline-error'), line = await status(page);
+      check('W5 a date before the first release is refused with invalid_date in a plain sentence (the title and its release date, no field name or ISO date) and nothing is logged',
+        /^Pellmoor Junction was released on .+; choose that date or later\.$/.test(msg) && !/watched_on|\d{4}-\d{2}-\d{2}/.test(msg + line) && (await entriesOn(a.agent, PELL)).length === n);
+      return 'Form error: "' + msg + '"';
+    });
     const pell = (await entriesOn(a.agent, PELL))[0];
     await step(page, 'Open the Pellmoor Junction entry and click "Edit".', 'The "Edit diary entry" form, in the order of the "I watched…" dialog: the watched-on date and rewatch, the review, who it was watched with and the rating, filled from the entry; Save at the foot.', async () => {
       await route(page, '#/entry/' + pell.entry_id);

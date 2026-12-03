@@ -759,27 +759,47 @@ function say(text, {quiet = false} = {}) { status.textContent = text; status.tog
 const plainError = error => /timed out|App is locked/i.test(error.message || '') ? 'Kinodex did not answer in time. Kinodex may be busy.' : scrub(error.message);
 function fail(error, box) {
   status.textContent = plainError(error); status.removeAttribute('data-quiet'); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = plainError(error); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
+  if (box) { box.textContent = plainError(error); box.dataset.code = error.code || 'error'; box.removeAttribute('title'); }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
 }
 // Adds what Kinodex reported to the plain wording: today's date for a future watch, the offer that already matches.
+// Kinodex's detail in plain words: what the person can do, with dates as the page shows them and no field names, ISO
+// dates or IDs. A detail with no plain wording here, and still holding one of those, is left out: the code's own
+// sentence stands alone.
+function plainDetail(d) {
+  let m;
+  if ((m = /is before (.+?)'s earliest release \((\d{4}-\d{2}-\d{2})\)/.exec(d))) return m[1] + ' was released on ' + day(m[2]) + '; choose that date or later.';
+  if ((m = /before the episode aired \((\d{4}-\d{2}-\d{2})\)/.exec(d))) return 'That episode aired on ' + day(m[1]) + '; choose that date or later.';
+  if (/must be a real YYYY-MM-DD date/.test(d)) return 'Choose a real date.';
+  if (/expires_at must be after the current time/.test(d)) return 'The end date must be later than now.';
+  if (/Only price_below rules take/.test(d)) return 'Only a price alert takes a price.';
+  if (/price_below rules need offer_type/.test(d)) return 'A price alert needs rent or buy, and a price.';
+  if (/threshold must be a positive amount/.test(d)) return 'The price must be a positive amount with at most two decimals.';
+  if (/need at least one episode_id/.test(d)) return 'Choose at least one episode.';
+  if (/watched_with lists other people/.test(d)) return '"Watched with" lists other people, not you.';
+  if (/new_season rules need a series/.test(d)) return 'A new-season alert needs a series.';
+  if (/as_of_person must be/.test(d)) return 'Choose yourself or someone you have watched with.';
+  if (/is not in the task binding/.test(d)) return 'That person is not in this household.';
+  const s = scrub(d).trim();
+  return /\b[a-z]+_[a-z_]+\b|\d{4}-\d{2}-\d{2}|YYYY/.test(s) || new RegExp(ID_SHAPE).test(s) ? '' : s;
+}
 function explain(error) {
   const d = error.detail || '';
   let text = error.message;
   if (error.code === 'invalid_date') {
-    const m = /\((\d{4}-\d{2}-\d{2})\) is after today \((\d{4}-\d{2}-\d{2}) in (.+?)\)/.exec(d);
-    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + ' (' + m[3] + ').' : text + ' ' + d;
+    const m = /\((\d{4}-\d{2}-\d{2})\) is after today \((\d{4}-\d{2}-\d{2}) in (.+?)\)/.exec(d), p = plainDetail(d);
+    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + ' (' + m[3] + ').' : p || text;
   } else if (error.code === 'already_true') {
     const m = /offer \S+ \(([^,]+), (subscription|rent|buy|free_with_ads), ([A-Z]{2})(.*?)\) matches now/.exec(d);
     if (m) {
       const until = /until (\S+?)$/.exec(m[4].trim().replace(/^,\s*/, ''));
       text = 'That is already true now: ' + (m[2] === 'subscription' ? 'it is included with ' + m[1] : 'it is on ' + m[1] + ' (' + label(m[2]) + (/[$£]|\d/.test(m[4]) ? ', ' + m[4].replace(/^,\s*/, '').replace(/,?\s*until .*/, '') : '') + ')') +
         ' in the ' + m[3] + (until ? ' until ' + when(until[1]) : '') + '. No alert was saved.';
-    } else text += ' ' + d;
-  } else if (DETAIL.has(error.code) && d) text += ' ' + d;
+    } else { const p = plainDetail(d); if (p) text += ' ' + p; }
+  } else if (DETAIL.has(error.code) && d) { const p = plainDetail(d); if (p) text += ' ' + p; }
   return Object.assign(Error(text), {code: error.code, detail: d});
 }
 // One write: the version from the read that rendered the page (or the form's own base version), and a request
@@ -2006,7 +2026,7 @@ async function refresh({keepStatus = false, background = false} = {}) {
       if (error.code !== 'not_found' && error.code !== 'invalid_arguments') throw error;
       if (mine !== ticket) return;
       root.dataset.view = 'not-found';
-      const why = error.code === 'invalid_arguments' ? 'Kinodex has no page at this address.' : scrub(error.message + (error.detail ? ' ' + error.detail : ''));
+      const why = error.code === 'invalid_arguments' ? 'Kinodex has no page at this address.' : scrub(error.message) + (plainDetail(error.detail || '') ? ' ' + plainDetail(error.detail || '') : '');
       paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', why + ' Check the link, or search for the title.')),
         el('p', {class: 'section'}, link(['titles'], {class: 'btn primary'}, 'Browse titles')));
     }
