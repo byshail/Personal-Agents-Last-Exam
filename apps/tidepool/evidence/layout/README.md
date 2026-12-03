@@ -114,7 +114,7 @@ These explain the pairs below 0.50, from the structure tables in [layout-compare
 
 ## How the references were taken
 
-- **Signed-in pages:** saved by the contributor in their own Chrome ("Save as, Webpage, Single File"):
+- **Signed-in pages:** saved by hand in the contributor's Brave browser (Chromium), with "Save as, Webpage, Single File". Brave's built-in ad blocking may have removed ad slots from these pages:
   - **Spotify**, signed in on a Spotify Free account, on 2026-12-02 between 08:48 and 09:23 UTC: home, saved-tracks, library, playlist-new, notifications, family, plan-change;
   - **Pocket Casts**, signed in, on 2026-12-02 between 08:48 and 09:23 UTC: upnext-empty, upnext, show-followed, new-releases, history;
   - **Pocket Casts' Podcasts page** (`library-podcasts`), saved again in list view on 2026-12-02 between 19:26 and 19:33 UTC; the first save, a grid, is not used.
@@ -221,4 +221,4 @@ In both cases the pictures were first put back under their capture names (`shots
 | `capture/measure.py` | Reaches each state, removes what is not the page, blurs, and measures with the skill's own functions |
 | `capture/slim.sh` | The lossless picture optimisation |
 | `capture/finish.py` | Stores each picture once (points `shot` at the report's copy, removes the capture folders) |
-| `capture/refpics.py` | Makes the reference pictures that are not pairs (Apple Podcasts for Mac's Downloaded library, Spotify's desktop Settings), blurred in fixed rectangles, for the GUI evidence index |
+| `capture/refpics.py` | Makes the reference pictures that are not pairs, for the GUI evidence index: Spotify's delete-playlist confirmation (a saved page, cleaned and blurred as `measure.py` does), and Apple Podcasts for Mac's Downloaded library and Spotify's desktop Settings (screenshots, blurred in fixed rectangles) |

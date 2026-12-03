@@ -11,9 +11,9 @@ evidence. It writes the JSON shape of layout_facts.py: each pair's facts, or a m
 picture relative to OUT.json.
 
 ref: the original pages. The public ones (Spotify signed out, Apple Podcasts) are loaded live; the signed-in ones
-(Spotify, Pocket Casts) are the MHTML files the contributor saved in their own Chrome (MHTML_DIR, outside the
-repository). Before measuring, the script removes what is not the page, and prints what it removed:
-  - the overlay a browser extension of the contributor's Chrome adds to every page it saved from Pocket Casts: a
+(Spotify, Pocket Casts) are the MHTML files saved by hand in the contributor's Brave browser (Chromium), in MHTML_DIR,
+outside the repository. Before measuring, the script removes what is not the page, and prints what it removed:
+  - the overlay a browser extension of the contributor's Brave browser adds to every page it saved from Pocket Casts: a
     body-level <div> with no attributes and no child elements, drawn through a shadow root (a pill at the bottom and a
     coloured edge);
   - Pocket Casts' cookie banner (form.a8c-cookie-banner), still open in the saved pages;

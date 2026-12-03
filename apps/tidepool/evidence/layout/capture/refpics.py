@@ -24,6 +24,7 @@ from measure import BLUR, CLEAN, SETTLE, VIEW, load, async_playwright  # noqa: E
 # name -> source under MHTML_DIR, what it shows, and for a screenshot the blurred rectangles and the part kept, each
 # (left, top, width, height) as fractions of the picture.
 PICTURES = {
+    "spotify-delete-confirm": {"src": "spotify-delete-confirm.mhtml", "what": "Spotify's web player on the Free account: deleting a playlist asks to confirm (\"Delete from Your Library?\", Cancel and Delete), saved with the confirmation open"},
     "app-podcasts-downloaded": {"src": "app/podcasts-mac-downloaded.png", "what": "Apple Podcasts for Mac, Library, Downloaded, with nothing downloaded",
                                 # the account's avatar and name (bottom of the sidebar); the strip below the window is cut off
                                 "blur": [(0.0, 0.905, 0.215, 0.075)], "keep": (0.0, 0.0, 1.0, 0.984)},
