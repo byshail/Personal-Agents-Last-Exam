@@ -115,8 +115,9 @@ const EMBLEMS = [[/popcorn/, 'popcorn'], [/owl/, 'owl'], [/clapper/, 'clapper'],
   [/frame|secondreel|oldmovie/, 'filmreel'], [/wren/, 'bird'], [/halfstar|twopointfive/, 'star'], [/quietcar/, 'steamtrain'], [/rainyday/, 'umbrella'], [/rewind|vhs/, 'tapedeck'], [/kat_/, 'cat'],
   [/dvdshelf|filmfolder/, 'books'], [/idlewild/, 'birds'], [/orchard/, 'fruitTree'], [/voiceover/, 'microphone'], [/matinee/, 'ticket'], [/tallgrass/, 'wheat'], [/monster/, 'eyes'], [/noir/, 'crescent'], [/zoetrope/, 'clock']];
 const EMBLEM_BG = ['#1e2a3a', '#f2c14e', '#7ac7c4', '#3a2a4a', '#f28b82', '#2a4a3a', '#a7c7e7', '#c84a3a', '#e8e0cc', '#4a3a2a'];
-function avatar(handle) {
-  const hit = EMBLEMS.find(([re]) => re.test(handle)), r = rng('avatar', handle);
+// salt: a later draw for a handle whose first draw repeats another author's avatar (build-art keeps each one distinct)
+function avatar(handle, salt = 0) {
+  const hit = EMBLEMS.find(([re]) => re.test(handle)), r = rng('avatar', salt ? handle + '~' + salt : handle);
   if (!hit) return portrait('avatar:' + handle, handle, {w: 160, h: 160, round: false, style: 'flat'});
   const bg = r.pick(EMBLEM_BG), dark = ['#1e2a3a', '#3a2a4a', '#2a4a3a', '#4a3a2a', '#c84a3a'].includes(bg);
   const c = {ink: dark ? '#f4efe4' : '#1a1a1a', mid: dark ? '#c8c0b0' : '#5a5a5a', dark: dark ? '#e8e0d0' : '#2a2a2a', accent: r.pick(['#f26b4f', '#2e8fcf', '#f2c230', '#5ab88a']), light: dark ? '#ffffff' : '#7a7a7a', glow: '#ffd27a', paper: dark ? '#f8f4ea' : '#ffffff'};

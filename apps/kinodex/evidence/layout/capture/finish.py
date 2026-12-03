@@ -26,11 +26,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from skill import SCRIPTS  # noqa: E402
+from skill import SCRIPTS, PICTURES  # noqa: E402
 
 TITLE = "Kinodex and IMDb, JustWatch and Letterboxd"
 # A local file-system path (a home, temporary or volume folder), a file URL, or a saved page's name.
-LOCAL = re.compile(r"/(?:Users|home|private|var|tmp|Volumes)/|file://|\.mhtml|layout-mhtml")
+LOCAL = re.compile(r"/(?:Users|home|private|var|tmp|Volumes)/|file://|\.mhtml|layout-mhtml|privaterelay|[\w.+-]+@[\w-]+\.[a-z]{2,}")
 
 
 def dedupe(d):
@@ -96,6 +96,10 @@ def proof(d):
         p = os.path.join(d, name)
         if os.path.isfile(p) and name.endswith((".json", ".txt", ".html")) and LOCAL.search(open(p, encoding="utf-8").read()):
             raise SystemExit(f"proof: {name} holds a local path or an MHTML file name")
+    for name, *_ in PICTURES:
+        for side in ("original", "kinodex"):
+            if not os.path.isfile(os.path.join(d, "pictures", name + "-" + side + ".jpg")):
+                raise SystemExit(f"proof: pictures/{name}-{side}.jpg is missing")
     print("proof: every shot resolves in the folder; the report's pictures exist and nothing loads from elsewhere;"
           " no local path or MHTML name in the facts, the text or the report")
 

@@ -3,7 +3,7 @@
   "facts_version": 9,
   "url": "http://127.0.0.1/#/titles",
   "viewport": 1360,
-  "scroll_h": 3177,
+  "scroll_h": 3023,
   "top": {
    "h": 101,
    "bg": "rgb(36, 34, 106)"
@@ -12,16 +12,16 @@
    "w": 0
   },
   "columns": {
-   "n": 1,
-   "w": 194
+   "n": 2,
+   "w": 958
   },
   "content": {
-   "x": 151,
-   "w": 194
+   "x": 98,
+   "w": 510
   },
   "cards": null,
   "rows": {
-   "w": 1230,
+   "w": 956,
    "h": 109,
    "cells": 4
   },
@@ -40,7 +40,7 @@
   "facts_version": 9,
   "url": "http://127.0.0.1/#/titles/night",
   "viewport": 1360,
-  "scroll_h": 2143,
+  "scroll_h": 1989,
   "top": {
    "h": 101,
    "bg": "rgb(36, 34, 106)"
@@ -49,16 +49,16 @@
    "w": 0
   },
   "columns": {
-   "n": 1,
-   "w": 189
+   "n": 2,
+   "w": 958
   },
   "content": {
-   "x": 151,
-   "w": 189
+   "x": 81,
+   "w": 503
   },
   "cards": null,
   "rows": {
-   "w": 1230,
+   "w": 956,
    "h": 109,
    "cells": 3
   },
@@ -151,25 +151,25 @@
   "facts_version": 9,
   "url": "http://127.0.0.1/#/title/tt-lantern-hill/credits",
   "viewport": 1360,
-  "scroll_h": 1389,
+  "scroll_h": 1490,
   "top": {
-   "h": 101,
+   "h": 297,
    "bg": "rgb(36, 34, 106)"
   },
   "side": {
    "w": 0
   },
   "columns": {
-   "n": 1,
-   "w": 1031
+   "n": 2,
+   "w": 820
   },
   "content": {
-   "x": 64,
-   "w": 1031
+   "x": 75,
+   "w": 1189
   },
   "cards": null,
   "rows": {
-   "w": 1231,
+   "w": 819,
    "h": 61,
    "cells": 3
   },
@@ -229,25 +229,25 @@
   "facts_version": 9,
   "url": "http://127.0.0.1/#/title/tt-lantern-hill/guide",
   "viewport": 1360,
-  "scroll_h": 1454,
+  "scroll_h": 1522,
   "top": {
-   "h": 101,
+   "h": 297,
    "bg": "rgb(36, 34, 106)"
   },
   "side": {
    "w": 0
   },
   "columns": {
-   "n": 1,
-   "w": 406
+   "n": 2,
+   "w": 820
   },
   "content": {
-   "x": 64,
-   "w": 406
+   "x": 74,
+   "w": 1104
   },
   "cards": null,
   "rows": {
-   "w": 1232,
+   "w": 820,
    "h": 131,
    "cells": 1
   },
@@ -266,25 +266,25 @@
   "facts_version": 9,
   "url": "http://127.0.0.1/#/title/tt-harbor-lights/episodes/1",
   "viewport": 1360,
-  "scroll_h": 1277,
+  "scroll_h": 1378,
   "top": {
-   "h": 101,
+   "h": 297,
    "bg": "rgb(36, 34, 106)"
   },
   "side": {
    "w": 0
   },
   "columns": {
-   "n": 1,
-   "w": 1196
+   "n": 2,
+   "w": 820
   },
   "content": {
-   "x": 64,
-   "w": 1196
+   "x": 81,
+   "w": 1183
   },
   "cards": null,
   "rows": {
-   "w": 1194,
+   "w": 782,
    "h": 119,
    "cells": 2
   },
@@ -301,9 +301,9 @@
  },
  "watch": {
   "facts_version": 9,
-  "url": "http://127.0.0.1/#/watch",
+  "url": "http://127.0.0.1/#/watch/night/~mine:0,wl:0",
   "viewport": 1360,
-  "scroll_h": 4675,
+  "scroll_h": 5628,
   "top": {
    "h": 101,
    "bg": "rgb(36, 34, 106)"
@@ -313,19 +313,19 @@
   },
   "columns": {
    "n": 1,
-   "w": 498
+   "w": 392
   },
   "content": {
-   "x": 78,
-   "w": 498
+   "x": 179,
+   "w": 392
   },
   "cards": null,
   "rows": {
    "w": 1230,
-   "h": 271,
-   "cells": 5
+   "h": 370,
+   "cells": 6
   },
-  "pictures": 0.045,
+  "pictures": 0.04,
   "type": {
    "body_px": 14,
    "heading_px": 21
@@ -335,6 +335,39 @@
    "text": "rgb(27, 30, 44)"
   },
   "shot": "report/shots/app-20ae9dcec67006d8a61f48f893fdbb5e426980e34ef6f1558d4b1e026434dcb0.jpg"
+ },
+ "alerts": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/alerts",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 515
+  },
+  "content": {
+   "x": 64,
+   "w": 515
+  },
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-079547b08f67b091f649d9af044700b59c1c9c26dfd8bf47ce756c72eae16f21.jpg"
  },
  "watchlist": {
   "facts_version": 9,
@@ -586,6 +619,36 @@
    "text": "rgb(27, 30, 44)"
   },
   "shot": "report/shots/app-5140c542363df2e77ddad2911459484fa357ffe8293e64a108e8912f220f9c1f.jpg"
+ },
+ "corrections": {
+  "facts_version": 9,
+  "url": "http://127.0.0.1/#/corrections",
+  "viewport": 1360,
+  "scroll_h": 900,
+  "top": {
+   "h": 101,
+   "bg": "rgb(36, 34, 106)"
+  },
+  "side": {
+   "w": 0
+  },
+  "columns": {
+   "n": 1,
+   "w": 0
+  },
+  "content": null,
+  "cards": null,
+  "rows": null,
+  "pictures": 0,
+  "type": {
+   "body_px": 14,
+   "heading_px": 21
+  },
+  "palette": {
+   "page_bg": "rgb(246, 246, 249)",
+   "text": "rgb(27, 30, 44)"
+  },
+  "shot": "report/shots/app-68c978117b8e28b1270345c3228c3c756db25896523314c73cced97bb8a42745.jpg"
  },
  "list-new": {
   "facts_version": 9,

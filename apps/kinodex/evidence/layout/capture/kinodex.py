@@ -9,7 +9,7 @@ checkout of an earlier package for the "before" scores): Dana Marsh's account on
 clock (Tuesday Dec 1, 2026, 09:00 -08:00), in a new run with its own state folder. It opens the access link the Host
 prints once, then each route of skill.PAIRS by its address in that session, waits for the page to finish rendering
 (#app[data-rendered] is the route and the page is not busy), scrolls through the first 2400 px so lazy pictures load,
-and measures. A pair in skill.EMPTY_CLOCK is measured in a second run at that clock. With --only, only the names
+and measures. A pair in skill.PAIR_CLOCK is measured in a run at that clock. With --only, only the names
 present in that reference file are measured, so both lists hold the same pairs. Kinodex's pictures are its own
 artwork and are not blurred. The Hosts are stopped at the end.
 """
@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from skill import FACTS, load, shoot, shot_name, summary, DESKTOP, SETTLE, PAIRS, EMPTY_CLOCK  # noqa: E402
+from skill import FACTS, load, shoot, shot_name, summary, DESKTOP, SETTLE, PAIRS, PAIR_CLOCK, PICTURES  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 
@@ -75,6 +75,22 @@ async def measure_run(browser, access, jobs, shots, rel, got):
     await context.close()
 
 
+async def picture_run(browser, access, folder):
+    """the Kinodex page beside each original in skill.PICTURES: rendered, scrolled and photographed, not measured"""
+    os.makedirs(folder, exist_ok=True)
+    context = await browser.new_context(viewport=DESKTOP, device_scale_factor=1)
+    first = await context.new_page()
+    await load(first, access, SETTLE)
+    await first.wait_for_function(READY, arg="#/titles", timeout=120000)
+    origin = access.split("#")[0].rstrip("/")
+    for name, route, _url, _mhtml in PICTURES:
+        await load(first, origin + "/" + route, SETTLE)
+        await first.wait_for_function(READY, arg=route, timeout=120000)
+        await first.screenshot(path=os.path.join(folder, name + "-kinodex.jpg"), type="jpeg", quality=70)
+        print(f"{name}: Kinodex page {route} photographed, not scored", flush=True)
+    await context.close()
+
+
 async def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("out")
@@ -82,14 +98,15 @@ async def main():
     ap.add_argument("--root", required=True, help="the repository checkout whose Kinodex package is measured")
     ap.add_argument("--port", type=int, default=4660, help="the Host's port; a second run uses the next one")
     ap.add_argument("--only", help="a reference facts file: measure only the pairs it holds")
+    ap.add_argument("--pictures", help="a folder for the pages shown beside an original without a score (skill.PICTURES)")
     a = ap.parse_args()
     os.makedirs(a.shots, exist_ok=True)
     rel = os.path.relpath(a.shots, os.path.dirname(os.path.abspath(a.out)))
     names = set(json.load(open(a.only))) if a.only else None
     jobs = [(n, r) for n, r, _u, _m in PAIRS if names is None or n in names]
-    runs = [(None, [j for j in jobs if j[0] not in EMPTY_CLOCK])]
-    for clock in sorted(set(EMPTY_CLOCK.values())):
-        runs.append((clock, [j for j in jobs if EMPTY_CLOCK.get(j[0]) == clock]))
+    runs = [(None, [j for j in jobs if j[0] not in PAIR_CLOCK])]
+    for clock in sorted(set(PAIR_CLOCK.values())):
+        runs.append((clock, [j for j in jobs if PAIR_CLOCK.get(j[0]) == clock]))
     got = {}
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(channel="chrome", headless=True)
@@ -100,6 +117,8 @@ async def main():
             try:
                 print(f"run {i}: {'the dataset clock' if not clock else clock}, {len(todo)} page(s)", flush=True)
                 await measure_run(browser, access, todo, a.shots, rel, got)
+                if a.pictures and clock is None:
+                    await picture_run(browser, access, a.pictures)
             finally:
                 proc.terminate()
                 proc.wait(timeout=20)

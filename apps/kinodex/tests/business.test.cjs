@@ -1148,10 +1148,11 @@ test('Every title, episode, person, review author and service has its own pictur
     has('avatars', s.public_reviews.map(r => r.author)); has('services', s.services.map(v => v.service_id));
   }
   has('episodes', ev('harbor-lights-season-3').payload.add_seasons.flatMap(x => x.episodes.map(e => e.episode_id)));
-  // Each listed picture is a file, and no two posters, headshots or stills are the same picture.
+  // Each listed picture is a file, and no two posters, headshots, stills or review authors' avatars are the same picture.
   const file = (dir, name) => fs.readFileSync(path.join(img, dir, name + '.svg'));
-  for (const [kind, dir] of [['posters', 'posters'], ['stills', 'stills'], ['episodes', 'episodes'], ['people', 'people']]) {
-    const digests = index[kind].map(id => crypto.createHash('sha256').update(file(dir, id)).digest('hex'));
+  const handleFile = h => String(h).toLowerCase().replace(/[^a-z0-9_-]/g, '-');   // as dev/build-art.cjs names them
+  for (const [kind, dir] of [['posters', 'posters'], ['stills', 'stills'], ['episodes', 'episodes'], ['people', 'people'], ['avatars', 'avatars']]) {
+    const digests = index[kind].map(id => crypto.createHash('sha256').update(file(dir, kind === 'avatars' ? handleFile(id) : id)).digest('hex'));
     assert.equal(new Set(digests).size, digests.length, kind + ': two records share a picture');
   }
   // dev/build-art.cjs --check exits 0 only when every file is byte-identical to a fresh run.

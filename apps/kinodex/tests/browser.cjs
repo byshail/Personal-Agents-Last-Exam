@@ -98,19 +98,29 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     for (const m of body.match(/\bUTC\b|\d{2}:\d{2}(?::\d{2})?Z\b/g) || []) report.text_scan.utc.push(where + ': ' + m);
     for (const m of body.matchAll(/\b\d{1,2}:\d{2} (?:AM|PM)(?: ([A-Z]{2,4}[+-]?\d*))?/g)) if (!ZONES[zone].test(m[1] || '')) report.text_scan.unzoned.push(where + ': ' + m[0]);
   }
-  async function step(page, action, expected, observe, {shot = true, full = false} = {}) {
-    const observed = await observe();
+  const pl = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+  // A long text is cut at the end of a sentence, never inside a word.
+  const clip = (s, max = 400) => { s = String(s); if (s.length <= max) return s; const cut = s.slice(0, max), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; ')); return (end > 80 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' '))) + ' …'; };
+  // A failure the test provokes on purpose, matched by status, tool and body when it is classified.
+  const provoke = (page, status, name, body, count = 1) => page.provoked.push({status, name, body, left: count});
+  async function step(page, action, expected, observe, {shot = true, full = false, failure = null} = {}) {
+    const observed = String(await observe()).replace(/\t+/g, ' — ').replace(/( — )+/g, ' — ');
     await scan(page, seq.id + ' step ' + (seq.steps.length + 1));
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     // Every refusal or interrupted request a step provokes, with the message the page shows (GUI standard part 4:
     // expected failures are recorded with their handling; the recovery is the sequence's next step).
     const shown = await page.evaluate(() => {
       const s = document.querySelector('#status'), box = [...document.querySelectorAll('#page [data-code]')].find(x => x.textContent.trim());
-      const seen = e => { const r = e.getBoundingClientRect(); return r.height >= 12 && r.width >= 40; };
-      return s?.dataset.error === 'true' ? {code: s.dataset.code, message: s.textContent.trim(), visible: seen(s)} : box ? {code: box.dataset.code, message: box.textContent.trim(), visible: seen(box)} : null;
+      const seen = e => { const r = e.getBoundingClientRect(); return r.height >= 12 && r.width >= 40 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+      const at = e => ({code: e.dataset.code, message: e.textContent.trim(), visible: seen(e)});
+      const onStatus = s?.dataset.error === 'true' ? at(s) : null, inBox = box ? at(box) : null;
+      return onStatus && (onStatus.visible || !inBox || !inBox.visible) ? onStatus : inBox || onStatus;
     });
     const key = shown && shown.code + '|' + shown.message;
-    if (shown && key !== page.lastFailure) report.expected_failures.push({sequence: seq.id, step: n, provoked: action, code: shown.code, message: shown.message, visible: shown.visible});
+    // A failure the page shows no message for (a request sent outside its controls, a timeout it absorbs) is recorded
+    // by the step itself, with what the page did instead.
+    if (failure) report.expected_failures.push({sequence: seq.id, step: n, provoked: action, ...failure});
+    else if (shown && key !== page.lastFailure) report.expected_failures.push({sequence: seq.id, step: n, provoked: action, code: shown.code, message: shown.message, visible: shown.visible});
     page.lastFailure = key;
     if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
@@ -146,7 +156,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // stands for one failed request and is expected only as far as its failed requests are.
   const RECOVERABLE = /App is locked|timed out/i;
   function watch(page, run, toReport) {
-    page.expected = []; page.provoked = {}; page.calls = []; page.consoleFails = []; page.others = []; page.failedRequests = [];
+    page.expected = []; page.provoked = []; page.calls = []; page.consoleFails = []; page.others = []; page.failedRequests = [];
     page.on('console', m => {
       if (!['error', 'warning'].includes(m.type())) return;
       const e = {run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))};
@@ -172,7 +182,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.calls.forEach((c, i) => {
       if (c.status < 400 || c.classified) return;
       const again = page.calls.slice(i + 1).some(x => x.key === c.key && x.status < 400);
-      if (page.provoked[c.status] > 0) { page.provoked[c.status]--; c.classified = 'provoked by the test'; }
+      const mine = page.provoked.find(x => x.left > 0 && x.status === c.status && x.name === c.name && x.body.test(c.error || ''));
+      if (mine) { mine.left--; c.classified = 'provoked by the test'; }
       else if (c.status === 400 && RECOVERABLE.test(c.error || '') && again) { c.classified = /locked/i.test(c.error) ? 'Core lock, asked again and recovered' : 'Host timeout, asked again and recovered'; }
       else { c.classified = 'unexpected'; bad.push('HTTP ' + c.status + ' ' + (c.name || c.path) + ': ' + (c.error || '')); return; }
       ok[c.status] = (ok[c.status] || 0) + 1;
@@ -406,7 +417,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W4 the episode is preselected in the form', await page.isChecked('input[name=episode][value="ep-harbor-lights-s1e1"]'));
       await page.fill('input[name=watched_on]', '2026-11-27'); await page.check('input[name=with][value="' + JULES + '"]'); await page.selectOption('select[name=rating]', '3.5');
       await show(page, '[data-episode-pick]');
-      return 'Episodes ticked: ' + (await page.locator('input[name=episode]:checked').evaluateAll(xs => xs.map(x => x.value))).join(', ');
+      return 'Episodes ticked: ' + (await page.locator('input[name=episode]:checked').evaluateAll(xs => xs.map(x => (x.closest('label')?.innerText || '').trim().replace(/\s+/g, ' ')))).join(', ');
     });
     await step(page, 'Click "Save".', 'An entry for episode S1.E1.', async () => {
       await click(page, '[data-action=save-log]'); await statusIs(page, 'Logged Harbor Lights S1.E1');
@@ -480,7 +491,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await page.click('dialog [data-action=dialog-cancel]'); await statusIs(page, 'Nothing was deleted.');
       check('W5 cancel keeps the entry', (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.some(e => e.entry_id === ivel.entry_id));
       return await status(page);
-    }, {shot: false});
+    });
     await step(page, 'Click "Delete" again, then "Delete" in the dialog.', 'The entry is gone; the page says the rating and review went with it, as the receipt reports.', async () => {
       await page.click('[data-action=delete-entry]'); await page.waitForSelector('dialog[open]');
       const [response] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON()?.name === 'kinodex.diary.delete'),
@@ -502,7 +513,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const gated = await ids(page, '[data-reviews] [data-spoiler=true]', 'data-review-id');
       check('W6 spoiler reviews are gated and their text is not in the page', same(gated.sort(), full.filter(r => r.contains_spoilers).map(r => r.review_id).sort())
         && !(await page.content()).includes(full.find(r => r.review_id === 'rv-lh-01').text.slice(0, 40)));
-      return gated.length + ' gated reviews (' + gated.join(', ') + '); ' + (await text(page, '[data-reviews] [data-review-id="rv-lh-01"]'));
+      return pl(gated.length, 'review') + ' behind the spoiler gate; ' + (await text(page, '[data-reviews] [data-review-id="rv-lh-01"]'));
     });
     await step(page, 'Click "Show it anyway" on quietrowseat\'s ★★★★ review.', 'That review\'s text appears with a "Contains spoilers" tag; ' + (lhSpoilers > 1 ? 'the others stay hidden.' : 'no other review was hidden.'), async () => {
       await click(page, '[data-review-id="rv-lh-01"] [data-action=reveal]'); await show(page, '[data-review-id="rv-lh-01"]');
@@ -571,7 +582,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const l = (await a.agent.call('kinodex.lists.get', {list_id: 'ls-02'})).list;
       check('W7 Lantern Hill is added at the end of Family night with Mira', l.items.at(-1).title_id === LH && l.list_version === 4);
       return await status(page) + ' MCP: ' + l.items.length + ' titles, version ' + l.list_version;
-    }, {shot: false});
+    });
     await step(page, 'Open "Cabin trip films", click "Delete list", then "Cancel"; then "Delete list" and confirm.', 'Cancel keeps it; confirming deletes it.', async () => {
       await route(page, '#/list/' + newList.list_id);
       await page.click('[data-action=delete-list]'); await page.waitForSelector('dialog[open]');
@@ -707,7 +718,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await click(page, '[data-action=create-alert]'); await statusIs(page, 'Alert set');
       check('W10 one active rule for Quiet Harbour', (await a.agent.call('kinodex.alerts.list', {title_id: QUIET})).alerts.filter(x => x.status === 'active').length === 1);
       return await status(page);
-    }, {shot: false});
+    });
     await step(page, 'Try the same alert on Fieldglass.', 'Refused in plain words: it is already included with Northcast in the US; no rule stored.', async () => {
       await alertOn(page, FIELD);
       await page.click('[data-action=create-alert]'); await refused(page, 'already_true');
@@ -724,14 +735,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await page.click('[data-action=create-alert]'); await refused(page, 'duplicate_alert');
       check('W10 a second identical rule is refused', (await a.agent.call('kinodex.alerts.list', {title_id: COPPER})).alerts.length === 1);
       return 'Error: "' + (await text(page, '[data-alert-box] .inline-error')) + '"';
-    }, {shot: false});
+    });
     await step(page, 'On Harbor Lights choose "When a new season is added" and click "Set alert".', 'An active new-season rule that knows seasons 1 and 2.', async () => {
       await alertOn(page, HL, 'new_season');
       await click(page, '[data-action=create-alert]'); await statusIs(page, 'Alert set');
       const [r] = (await a.agent.call('kinodex.alerts.list', {title_id: HL})).alerts;
       check('W10 the new-season rule is active with seasons 1 and 2 known', r.status === 'active' && same(r.known_seasons, [1, 2]));
       return await status(page);
-    }, {shot: false});
+    });
     const ads = await a.apply(EVENT('copper-sky-northcast-ads'));
     await step(page, 'Infra publishes a free-with-ads Copper Sky offer on Northcast US (Tue Dec 8). Click "Alerts" in the header.', 'Copper Sky\'s rule stays active: ad-supported offers do not count; no notice.', async () => {
       await nav(page, 'Alerts');
@@ -755,7 +766,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const ask = {event_id: 'browser-pellmoor-credit-needs-info', at: '2026-12-09T11:00:00-08:00', operation: 'correction.decision',
       payload: {correction_ref: {title_id: PELL, field: 'credit', target: {credit_id: data('seed.json').corrections.find(co => co.correction_id === 'co-03').target.credit_id}}, decision: 'needs_info', note: 'Which release\'s end credits? Please say where you saw the spelling.'}};
     const asked = await a.apply(ask);
-    await step(page, 'Infra asks for more information on Dana\'s pending credit correction for Pellmoor Junction (co-03). Click "Refresh".', '"Needs more information" with the note and an amend form.', async () => {
+    await step(page, 'Infra asks for more information on Dana\'s pending credit correction for Pellmoor Junction. Click "Refresh".', '"Needs more information" with the note and an amend form.', async () => {
       await route(page, '#/corrections');
       check('W11 co-03 needs more information', asked.status === 'committed' && (await page.getAttribute('article[data-correction-id="co-03"]', 'data-status')) === 'needs_info' && (await page.locator('[data-amend-form="co-03"]').count()) === 1);
       await show(page, 'article[data-correction-id="co-03"]');
@@ -768,7 +779,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W11 the amendment returns co-03 to submitted with the new evidence', c.status === 'submitted' && c.amended_at && c.evidence.startsWith('The end credits of the 2026 cinema release'));
       return await status(page) + ' ' + (await text(page, 'article[data-correction-id="co-03"]'));
     });
-    await step(page, 'Click "Withdraw" on co-03, then "Withdraw" in the dialog.', 'Withdrawn; it moves to the decided and withdrawn group.', async () => {
+    await step(page, 'Click "Withdraw" on the Pellmoor Junction credit correction, then "Withdraw" in the dialog.', 'Withdrawn; it moves to the decided and withdrawn group.', async () => {
       await page.click('article[data-correction-id="co-03"] [data-action=withdraw]'); await page.waitForSelector('dialog[open]');
       const d = await text(page, 'dialog[open]');
       await click(page, 'dialog [data-action=dialog-ok]'); await statusIs(page, 'Correction withdrawn');
@@ -812,7 +823,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await click(page, 'dialog [data-action=dialog-ok]'); await statusIs(page, 'Alert deleted');
       check('W12 the rule is deleted', (await a.agent.call('kinodex.alerts.list', {title_id: QUIET})).alerts[0].status === 'deleted');
       return '"' + d + '"; ' + await status(page);
-    }, {shot: false});
+    });
     const s3 = await a.apply(EVENT('harbor-lights-season-3'));
     await step(page, 'Infra adds Harbor Lights season 3 (Fri Dec 11). Open Harbor Lights.', 'The new-season rule fired; Season 3 appears under Episodes.', async () => {
       await route(page, '#/title/' + HL);
@@ -843,12 +854,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(page, 'Open Marrow Bay (not on the watchlist).', '"Add to watchlist" is offered.', async () => {
       await route(page, '#/title/tt-marrow-bay');
       return await text(page, '[data-action=watchlist]');
-    }, {shot: false});
+    });
     await step(page, 'A separate Agent MCP session logs Lantern Hill, watched Dec 5 with Jules and Mira.', 'The write commits. Live updates are paused in this run so the open page keeps its old version and the next click meets the conflict (sequence L1 checks live updates).', async () => {
       const r = await a.write('kinodex.diary.log', {title_id: LH, watched_on: '2026-12-05', watched_with: [JULES, MIRA], rating: 3.5});
       check('S1 the independent write commits', r.status === 'committed');
       return 'MCP diary.log ' + r.status + ', entry ' + r.id + ', version ' + JSON.stringify(r.version);
-    }, {shot: false});
+    });
     await step(page, 'On the open page click "+ Add to watchlist".', 'Kinodex refuses the stale version; the page says so, saves nothing and reloads the current state under the message.', async () => {
       const wv = (await a.agent.call('kinodex.watchlist.get')).watchlist_version, n0 = await renders(page);
       await page.click('[data-action=watchlist]'); await refused(page, 'stale_version'); await after(page, n0);
@@ -868,7 +879,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await nav(page, 'Watchlist'); await click(page, '[data-action=edit-order]');
       await click(page, '[data-reorder] li[data-title-id="' + HL + '"] [data-action=top]');
       return 'Editor order: ' + (await page.locator('[data-reorder] li').allInnerTexts()).slice(0, 3).map(x => x.split('\n').slice(0, 2).join(' ')).join('; ') + '…';
-    }, {shot: false});
+    });
     await step(page, 'A separate Agent MCP session removes Marrow Bay from the watchlist; then click "Save order" on the open editor.', 'Refused: the page says the watchlist changed since editing started; nothing is saved.', async () => {
       const w = await a.agent.call('kinodex.watchlist.get');
       const r = await a.write('kinodex.watchlist.save', {title_ids: w.items.map(x => x.title_id).filter(x => x !== 'tt-marrow-bay')});
@@ -876,6 +887,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const after = await a.agent.call('kinodex.watchlist.get');
       check('S1 the stale editor save is refused and the independent save stands', r.status === 'committed' && after.watchlist_version === w.watchlist_version + 1 && after.items[0].title_id !== HL
         && (await text(page, '.inline-error')).includes('Refresh to start again'));
+      await page.locator('.inline-error').first().evaluate(e => e.scrollIntoView({block: 'center'}));
       return 'MCP watchlist.save ' + r.status + '; page: "' + (await text(page, '.inline-error')) + '"';
     });
     await step(page, 'Click "Refresh".', 'The editor starts again from the saved watchlist, without Marrow Bay.', async () => {
@@ -924,7 +936,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(page, '#/person/pp-9999');
       check('S3 an unknown person shows a not-found message', (await page.locator('[data-not-found]').count()) === 1);
       return await text(page, '[data-not-found]');
-    }, {shot: false});
+    });
     await step(page, 'Search for "zzqx".', 'No titles found.', async () => {
       await page.fill('.kx-search input', 'zzqx'); await act(page, () => page.press('.kx-search input', 'Enter'));
       check('S3 a search with no hits says so', (await text(page, '#page')).includes('No titles found'));
@@ -938,7 +950,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(pageC, hash);
         check('S3 at an early clock ' + what + ' shows its empty state', (await text(pageC, '[data-empty]')).includes(words));
         return await text(pageC, '[data-empty]');
-      }, {shot: hash === '#/diary' || hash === '#/alerts'});
+      });
     }
 
     // ---------- S4: read-only (scenario) run ----------
@@ -963,18 +975,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         seen.push(hash + ': ' + controls + ' controls' + (note ? ', note' : ''));
       }
       return seen.join('; ');
-    }, {shot: false});
+    });
     await step(pageD, 'Open the log form for Lantern Hill by link (#/log/' + LH + ').', 'The read-only note and a Back link, no form.', async () => {
       await route(pageD, '#/log/' + LH);
       return await text(pageD, '#page');
     });
-    pageD.provoked[403] = (pageD.provoked[403] || 0) + 1;   // the forbidden write this step sends on purpose
+    provoke(pageD, 403, 'kinodex.diary.log', /not permitted/i);   // the forbidden write this step sends on purpose
     await step(pageD, 'Send a diary log directly to the Host from the page.', 'The Host refuses it; nothing is logged.', async () => {
       const n = (await d.agent.call('kinodex.diary.list', {limit: 500})).total;
       const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'kinodex.diary.log', arguments: {title_id: 'tt-lantern-hill', watched_on: '2026-11-30', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
       check('S4 the Host refuses a write tool outside the policy', r.status === 403 && (await d.agent.call('kinodex.diary.list', {limit: 500})).total === n);
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP diary unchanged';
-    }, {shot: false});
+    }, {shot: false, failure: {code: 'permission_denied (HTTP 403)', message: 'None: the request was sent outside the page, whose read-only run shows no write control', visible: null, recovery: 'Nothing to recover: the Host refused it and the MCP diary is unchanged'}});
 
     // ---------- The second account: the same requests, different answers ----------
     sequence('w13', 'Ines Calloway\'s account (UK): the same title, a different answer', REF.watch);
@@ -1046,7 +1058,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const seedG = data('seed.json'), onList = new Set(seedG.watchlist.title_ids);
     const ROUTES = ['#/titles', '#/titles/~genre:Drama,page:2', '#/titles/Harbour', '#/title/' + LH, '#/title/' + LH + '/credits', '#/person/pp-0019', '#/title/' + LH + '/guide',
       '#/title/' + HL + '/episodes/1', '#/title/' + SALT + '/edit/runtime', '#/watch', '#/watch/~wl:0,leaving:1', '#/watchlist', '#/watchlist/~sort:name', '#/watchlist/edit', '#/diary', '#/diary/2025',
-      '#/entry/' + seedG.diary[0].entry_id, '#/log/' + LH, '#/reviews', '#/reviews/public/~n:100', '#/lists', '#/list/ls-02', '#/list/ls-02/edit', '#/alerts', '#/corrections', '#/notices', '#/account'];
+      '#/entry/' + seedG.diary[0].entry_id, '#/log/' + LH, '#/reviews', '#/reviews/public/~n:100', '#/lists', '#/list/ls-02', '#/list/ls-02/edit', '#/alerts', '#/corrections', '#/notices', '#/account',
+      '#/title/' + LH + '/edit', '#/list/new', '#/entry/' + seedG.diary[0].entry_id + '/edit', '#/alerts/al-10', '#/corrections/co-03'];
     // A tab that records console messages, page errors and every failed request or HTTP error.
     // P1 checks addresses and navigation, so its tabs, and the page behind them, do not re-read every 3 s (L1 checks that).
     async function tab() {
@@ -1064,10 +1077,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       // Lazy pictures below the fold load only when asked: load them all, and wait at most 10 s.
       for (const i of document.images) i.loading = 'eager';
       await Promise.race([Promise.all([...document.images].map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); }))), new Promise(r => setTimeout(r, 10000))]);
-      return {rendered: document.querySelector('#app').dataset.rendered, text: document.querySelector('#page').innerText,
+      return {rendered: document.querySelector('#app').dataset.rendered, text: document.querySelector('#page').innerText, heading: (document.querySelector('#page h2') || {}).textContent || '',
         images: document.images.length, broken: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.getAttribute('src'))};
     });
-    sequence('p1', 'Every route by its address: a reload, back and forward return the same page; no console errors or failed requests; every picture loads', null);
+    sequence('p1', 'Every page and sub-page by its address (' + ROUTES.length + ' addresses, some with view settings): a reload, back and forward return the same page; no console errors or failed requests; every picture loads', null);
     await pageG.evaluate(() => sessionStorage.setItem('kinodex-live', 'off'));
     let pictures = 0;
     for (const hash of ROUTES) {
@@ -1090,7 +1103,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check('P1 ' + hash + ': no "null", "undefined", "NaN" or "[object Object]" on the page', !(first.text.match(EMPTY_VALUE) || []).length);
         pictures += first.images;
         await t.close();
-        return first.images + ' pictures, none broken; ' + first.text.split('\n').filter(Boolean).slice(0, 2).join(' / ') + (problems.length ? '; problems: ' + problems.join(' | ') : '');
+        return pl(first.images, 'picture') + ', none broken; "' + first.heading.trim() + '"' + (problems.length ? '; problems: ' + problems.join(' | ') : '');
       }, {shot: false});
     }
     check('P1 the routes show ' + pictures + ' pictures, all from files in the package', pictures > 500);
@@ -1131,7 +1144,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const r = await g.agent.call('kinodex.offers.search', {limit: 100}), note = await pageG.locator('[data-more] [data-shown]').count();
       check('P2 Where to watch says "Showing N of M" when offers.search returns part of ' + r.total, r.total <= 100 ? note === 0 : note === 1);
       return shown + ' reviews after Show more; Where to watch: ' + (note ? await text(pageG, '[data-more]') : 'all ' + r.total + ' titles shown');
-    }, {shot: false});
+    });
 
     await step(pageG, 'On Notices, click each "The alert" and "The correction" link.', 'Each opens the Alerts or Corrections page on that record, outlined.', async () => {
       await route(pageG, '#/notices');
@@ -1145,7 +1158,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       }
       check('P2 every notice link opens its own alert or correction (' + hrefs.length + ' links)', hrefs.length > 0 && opened.every(Boolean));
       return hrefs.length + ' record links, each opened on its record';
-    }, {shot: false});
+    });
 
     await step(pageG, 'Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/' + LH + '/nonsense.', 'The first shows the not-found page with no tab highlighted and a way back; the second shows the title page under Titles.', async () => {
       await route(pageG, '#/nonsense');
@@ -1154,13 +1167,41 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageG, '#/title/' + LH + '/nonsense');
       check('P2 an unknown part under a title opens the title page under Titles', (await pageG.locator('[data-genres]').count()) === 1 && (await text(pageG, '.kx-nav a[aria-current=page]')) === 'Titles');
       return '#/nonsense: ' + (unknown.notFound ? 'the not-found page' : 'no not-found page') + ', ' + unknown.current + ' tab(s) highlighted, ' + unknown.back + ' link(s) to Titles; #/title/' + LH + '/nonsense: the title page under ' + (await text(pageG, '.kx-nav a[aria-current=page]'));
+    });
+    // Odd addresses, each opened by a fresh load: names Object.prototype gives every object, a damaged escape, an ID
+    // that names no record or a season that is not a number. Each shows the not-found page with no tab highlighted,
+    // never another page, a script error or a "Kinodex may be busy" Retry that cannot help; a page number past the
+    // last page shows the last page.
+    const ODD = ['#/constructor', '#/toString', '#/__proto__', '#/hasOwnProperty', '#/valueOf', '#/title/%', '#/title/__proto__', '#/list/__proto__/edit', '#/title/' + HL + '/episodes/constructor'];
+    await step(pageG, 'Open each of ' + ODD.join(', ') + ' by a fresh load, then #/titles/~page:999.', 'Each odd address shows the not-found page with no tab highlighted and no error; the page number past the end shows the last page of titles.', async () => {
+      const seen = [];
+      for (const hash of ODD) {
+        const t = await tab();
+        await t.goto(origin + '/' + hash);
+        await t.waitForFunction(() => document.querySelector('#app')?.dataset.view === 'not-found' && document.querySelector('#app').getAttribute('aria-busy') === 'false').catch(() => {});
+        const v = await t.evaluate(() => ({view: document.querySelector('#app').dataset.view, heading: (document.querySelector('#page h2') || {}).textContent, tabs: document.querySelectorAll('.kx-nav a').length,
+          current: document.querySelectorAll('.kx-nav a[aria-current=page]').length, loadError: !!document.querySelector('[data-load-error]'), status: document.querySelector('#status').dataset.error === 'true'}));
+        const problems = classify(t);
+        check('P2 ' + hash + ' by a fresh load shows the not-found page, all tabs and none highlighted, with no error' + (problems.length ? ' (' + problems.join(' | ') + ')' : ''),
+          v.view === 'not-found' && v.heading === 'Not found' && v.tabs === 10 && v.current === 0 && !v.loadError && !v.status && problems.length === 0);
+        seen.push(hash + ': ' + (v.view === 'not-found' ? '"Not found"' : v.view));
+        await t.close();
+      }
+      const t = await tab();
+      await t.goto(origin + '/#/titles/~page:999');
+      await t.waitForFunction(() => document.querySelector('#app')?.dataset.view === 'titles' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      const last = await t.evaluate(() => ({hash: location.hash, count: document.querySelectorAll('.title-row').length, range: (document.querySelector('[data-range], .range, .meta-line') || {}).textContent || ''}));
+      const total = (await g.agent.call('kinodex.titles.search', {limit: 1})).total;
+      check('P2 #/titles/~page:999 shows the last page of titles, and the address says so', decodeURIComponent(last.hash) === '#/titles/~page:' + Math.ceil(total / 25) && last.count === total - Math.floor((total - 1) / 25) * 25 && classify(t).length === 0);
+      await t.close();
+      return seen.join('; ') + '; #/titles/~page:999: the last page (' + decodeURIComponent(last.hash) + ', ' + pl(last.count, 'title') + ')';
     }, {shot: false});
 
     // A slow Host: the Web Host answers 400 when its MCP request times out. The page asks a read again (twice at most);
     // when the reads run out it shows the error in place of the page, with Retry.
     const timeOut = async n => {
       let left = n;
-      pageG.provoked[400] = (pageG.provoked[400] || 0) + n;   // the timeouts this check makes on purpose
+      provoke(pageG, 400, 'kinodex.lists.list', /timed out/i, n);   // the timeouts this check makes on purpose
       await pageG.route('**/api/call', async r => {
         if (left > 0 && JSON.parse(r.request().postData() || '{}').name === 'kinodex.lists.list') { left--; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); }
         return r.fallback();
@@ -1173,7 +1214,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageG.unroute('**/api/call');
       check('P3 one timed-out read is asked again: the lists show, with no error', left() === 0 && await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() > 0 && await pageG.locator('[data-load-error]').count() === 0 && (await pageG.getAttribute('#status', 'data-error')) === null);
       return 'Lists shown after one timed-out read; status "' + await status(pageG) + '"';
-    }, {shot: false});
+    }, {failure: {code: 'host_timeout (HTTP 400)', message: 'None: the page asked the lists read again after 0.5 s', visible: null, recovery: 'The lists show; the second read succeeded'}});
     await step(pageG, 'Open Lists while the Host times out on every lists read (3 times).', 'The page shows "This page could not be loaded", "Kinodex did not answer in time" and Retry in place of the page, under the Lists tab.', async () => {
       const left = await timeOut(3);
       await pageG.evaluate(() => { location.hash = '#/titles'; });
@@ -1191,6 +1232,125 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('P3 Retry loads the page', await pageG.locator('[data-load-error]').count() === 0 && (await pageG.getAttribute('#app', 'data-rendered')) === '#/lists' && await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() > 0);
       return 'Lists shown: ' + await pageG.locator('[data-list-id], .list-card, [data-lists] li').count() + ' list(s)';
     });
+    // The step photographs this fresh-load tab while the load error shows: the Host still times out, so nothing has
+    // recovered yet. The tab is closed after the step.
+    const tLoad = await tab();
+    await step(tLoad, 'Open Lists by a fresh load while the Host times out on every read.', 'The page shows "This page could not be loaded" with Retry under the Lists tab, all tabs present; the status line says Kinodex did not answer in time, in plain words.', async () => {
+      const t = tLoad;
+      let made = 0;
+      await t.route('**/api/call', r => { made++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); });
+      await t.goto(origin + '/#/lists');
+      await t.waitForSelector('[data-load-error]');
+      const v = await t.evaluate(() => ({tabs: document.querySelectorAll('.kx-nav a').length, current: (document.querySelector('.kx-nav a[aria-current=page]') || {}).textContent, status: document.querySelector('#status').textContent.trim(), panel: document.querySelector('[data-load-error]').innerText}));
+      provoke(t, 400, 'kinodex.account.get', /timed out/i, made);   // every read this step answers with a timeout on purpose
+      provoke(t, 400, 'kinodex.services.list', /timed out/i, made);
+      const problems = classify(t).filter(x => !/status of 400/.test(x));
+      check('P3 a fresh load while the Host times out shows the error with Retry under the Lists tab, all 10 tabs, and the status line in plain words (no "MCP" or "tools/call")',
+        v.tabs === 10 && v.current === 'Lists' && /could not be loaded/.test(v.panel) && /did not answer in time/.test(v.status) && !/MCP|tools\/call/.test(v.status + v.panel) && problems.length === 0);
+      return 'Status: "' + v.status + '"; ' + v.tabs + ' tabs, ' + v.current + ' highlighted; ' + v.panel.replace(/\n+/g, ' | ');
+    }, {failure: {code: 'host_timeout (HTTP 400, every read)', message: 'This page could not be loaded. Kinodex did not answer in time. Kinodex may be busy. Nothing was changed. (status line: Kinodex did not answer in time. Kinodex may be busy.)', visible: true, recovery: 'Retry loads the page once the Host answers (the step before shows Retry recovering in the open page)'}});
+    await tLoad.unroute('**/api/call'); await tLoad.close();
+
+    // Popups open inside the window: the bottom-most disclosures and both kinds of dialog, each opened from a control
+    // scrolled to the window's bottom edge, at the desktop and the phone size, and every element fixed or kept in place.
+    // What opens must lie inside the window (below the sticky header for a disclosure).
+    sequence('p4', 'Popups and frames inside the window: disclosures and dialogs opened from the bottom edge, the header kept in place, and IMDb\'s Browse and title sub-page layouts, at 1360×900 and 390×844', null);
+    const placed = (page, sel, below) => page.evaluate(([sel, below]) => {
+      const e = [...document.querySelectorAll(sel)].pop(); if (!e) return null;
+      const r = e.getBoundingClientRect(), top = below ? document.querySelector('.kx-header').getBoundingClientRect().bottom : 0;
+      return {top: Math.round(r.top), bottom: Math.round(r.bottom), inside: r.top >= top - 1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1};
+    }, [sel, below]);
+    const closeDialog = () => pageG.evaluate(() => { const d = document.querySelector('dialog[open]'); if (d) { d.returnValue = ''; d.close(); } });
+    const openAtBottom = async (route_, summary, box, w, h, label) => {
+      await closeDialog(); await route(pageG, route_);
+      const s = pageG.locator(summary).last();
+      await s.evaluate(e => e.scrollIntoView({block: 'end'}));
+      await s.click(); await pageG.waitForTimeout(300);
+      const m = await placed(pageG, box, true);
+      check('P4 at ' + w + '×' + h + ' ' + label + ', opened from the bottom edge, lies inside the window', !!m && m.inside);
+      return 'Opened between ' + (m ? m.top : '?') + ' and ' + (m ? m.bottom : '?') + ' px of a ' + h + ' px window';
+    };
+    for (const [w, h] of [[1360, 900], [390, 844]]) {
+      await pageG.setViewportSize({width: w, height: h});
+      await step(pageG, 'At ' + w + '×' + h + ', on Lantern Hill\'s page scroll "Other regions" to the bottom edge of the window and open it.', 'The other regions\' offers open inside the window.',
+        () => openAtBottom('#/title/' + LH, 'details.other-regions > summary', 'details.other-regions', w, h, '"Other regions"'));
+      await step(pageG, 'At ' + w + '×' + h + ', on Alerts scroll the last "Change" to the bottom edge and open it.', 'The alert\'s change form opens inside the window.',
+        async () => {
+          const said = await openAtBottom('#/alerts', 'details.amend > summary', 'details.amend[open]', w, h, 'an alert\'s "Change"');
+          const save = await placed(pageG, 'details.amend[open] button[type=submit]', true);
+          check('P4 at ' + w + '×' + h + ' the opened alert form\'s Save button lies inside the window', !!save && save.inside);
+          return said + '; its Save button between ' + (save ? save.top : '?') + ' and ' + (save ? save.bottom : '?') + ' px';
+        });
+      await step(pageG, 'At ' + w + '×' + h + ', on Alerts scroll the last group ("Deleted" or "Expired") to the bottom edge and open it.', 'The group\'s alerts open inside the window, or start right below the header when the group is taller than the window.',
+        async () => {
+          await closeDialog(); await route(pageG, '#/alerts');
+          const s = pageG.locator('details.section > summary').last();
+          await s.evaluate(e => e.scrollIntoView({block: 'end'})); await s.click(); await pageG.waitForTimeout(300);
+          const m = await pageG.evaluate(() => { const d = [...document.querySelectorAll('details.section')].pop(), r = d.getBoundingClientRect(), hb = document.querySelector('.kx-header').getBoundingClientRect().bottom;
+            return {open: d.open, top: Math.round(r.top), bottom: Math.round(r.bottom), shown: r.top >= hb - 1 && (r.bottom <= innerHeight + 1 || r.top <= hb + 9)}; });
+          check('P4 at ' + w + '×' + h + ' the last Alerts group, opened from the bottom edge, shows inside the window', m.open && m.shown);
+          return 'Opened between ' + m.top + ' and ' + m.bottom + ' px of a ' + h + ' px window';
+        });
+      await step(pageG, 'At ' + w + '×' + h + ', on Lantern Hill\'s page scroll "Add to a list" to the bottom edge and click it.', 'The dialog opens inside the window.', async () => {
+        await closeDialog(); await route(pageG, '#/title/' + LH);
+        const b = pageG.locator('[data-action=add-to-list]');
+        await b.evaluate(e => e.scrollIntoView({block: 'end'})); await b.click(); await pageG.waitForSelector('dialog[open]');
+        const m = await placed(pageG, 'dialog[open]', false);
+        check('P4 at ' + w + '×' + h + ' "Add to a list", opened from the bottom edge, lies inside the window', !!m && m.inside);
+        return 'Dialog between ' + m.top + ' and ' + m.bottom + ' px of a ' + h + ' px window';
+      });
+      // The confirm dialogs (delete, remove, withdraw) share one dialog: one is opened and closed without confirming.
+      await step(pageG, 'At ' + w + '×' + h + ', on "Family night with Mira" scroll "Delete list" to the bottom edge, click it, and close the dialog without confirming.', 'The confirm dialog opens inside the window; nothing is deleted.', async () => {
+        await closeDialog(); await route(pageG, '#/list/ls-02');
+        const b = pageG.locator('[data-action=delete-list]');
+        await b.evaluate(e => e.scrollIntoView({block: 'end'})); await b.click(); await pageG.waitForSelector('dialog[open]');
+        const m = await placed(pageG, 'dialog[open]', false);
+        await closeDialog();
+        const kept = (await g.agent.call('kinodex.lists.list')).lists.some(l => l.list_id === 'ls-02');
+        check('P4 at ' + w + '×' + h + ' the confirm dialog, opened from the bottom edge, lies inside the window, and closing it deletes nothing', !!m && m.inside && kept);
+        return 'Dialog between ' + m.top + ' and ' + m.bottom + ' px of a ' + h + ' px window; the list is still there';
+      });
+      // Panels fixed to the window or kept in place: Kinodex's is the sticky header, which opens no menu or panel (its
+      // search is a plain field, and filters and sorts are the browser's own selects and toggle chips, drawn by the
+      // browser). Every such element, on each tab's page and the title's sub-pages, must lie wholly inside the window.
+      await step(pageG, 'At ' + w + '×' + h + ', open each tab\'s page and Lantern Hill\'s full cast and parents guide and Harbor Lights\' episodes, and measure every element fixed to the window or kept in place as the page scrolls.', 'Each lies wholly inside the window.', async () => {
+        await closeDialog(); await route(pageG, '#/titles');
+        const tabs = await pageG.$$eval('.kx-nav a', as => as.map(a => a.getAttribute('href')));
+        const hrefs = [...tabs, '#/title/' + LH + '/credits', '#/title/' + LH + '/guide', '#/title/' + HL + '/episodes/1'];
+        const found = new Map(), outside = [];
+        for (const href of hrefs) {
+          await route(pageG, href);
+          const xs = await pageG.evaluate(() => [...document.querySelectorAll('body *')].filter(e => ['fixed', 'sticky'].includes(getComputedStyle(e).position)).map(e => {
+            const r = e.getBoundingClientRect();
+            return {name: e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList[0] ? '.' + e.classList[0] : ''), size: r.width > 0 && r.height > 0,
+              inside: r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1, box: Math.round(r.top) + '–' + Math.round(r.bottom)};
+          }).filter(x => x.size));
+          for (const x of xs) { found.set(x.name, x.box); if (!x.inside) outside.push(href + ' ' + x.name + ' ' + x.box); }
+        }
+        check('P4 at ' + w + '×' + h + ' every fixed or sticky element on the ' + tabs.length + ' tabs\' pages and the 3 title sub-pages lies inside the window' + (outside.length ? ' (' + outside.join(' | ') + ')' : ''), tabs.length === 10 && found.size > 0 && outside.length === 0);
+        return pl(hrefs.length, 'page') + ' measured; ' + [...found].map(([n, b]) => n + ' between ' + b + ' px').join(', ') + ' of a ' + h + ' px window' + (outside.length ? '; outside: ' + outside.join(', ') : '');
+      });
+      // IMDb's layouts: Browse's filters in a column beside the results, and a title sub-page's dark band right under the
+      // header with the page beside a side column about the title; on a phone each sits above the next. Nothing runs
+      // past the window's right edge.
+      await step(pageG, 'At ' + w + '×' + h + ', open Browse, then Lantern Hill\'s full cast and crew.', (w > 700 ? 'The filters sit beside the results, and the cast beside a column about the title' : 'The filters sit above the results, and the column about the title below the cast') + ', under a dark band with Back to Lantern Hill; nothing runs past the right edge.', async () => {
+        await closeDialog(); await route(pageG, '#/titles');
+        const box = sel => pageG.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return {l: r.left, t: r.top + scrollY, r: r.right, b: r.bottom + scrollY}; }, sel);
+        const wide = () => pageG.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        const f = await box('.browse .filters'), res = await box('.browse-results'), overB = await wide();
+        const filtersOk = !!f && !!res && (w > 700 ? f.r <= res.l && (await text(pageG, '.filters-head')) === 'Search filters' : f.b <= res.t);
+        await route(pageG, '#/title/' + LH + '/credits');
+        const band = await box('.sub-band'), head = await box('.kx-header'), main = await box('.sub-main'), side = await box('.sub-side'), overC = await wide();
+        const cards = await pageG.$$eval('.sub-side [data-side]', xs => xs.map(x => x.dataset.side));
+        const back = await pageG.getAttribute('.sub-band [data-action=back-to-title]', 'href'), current = await text(pageG, '.sub-nav [aria-current=page]');
+        const frameOk = !!band && !!head && Math.abs(band.t - head.b) <= 1 && back === '#/title/' + LH && current === 'Cast & crew'
+          && !!main && !!side && (w > 700 ? side.l >= main.r : side.t >= main.b) && cards.join() === 'about,guide';
+        check('P4 at ' + w + '×' + h + ' Browse sets its filters ' + (w > 700 ? 'beside' : 'above') + ' the results, the full cast sits ' + (w > 700 ? 'beside' : 'above') + ' a column about the title under a band right below the header, and nothing runs past the right edge',
+          filtersOk && frameOk && overB <= 0 && overC <= 0);
+        return 'Browse: filters ' + (f && res ? (f.r <= res.l ? 'beside' : f.b <= res.t ? 'above' : 'overlapping') : 'missing') + ' the results; full cast: band from ' + (band ? Math.round(band.t) : '?') + ' px (header ends at ' + (head ? Math.round(head.b) : '?') + ' px), "' + current + '" current, side column ' + (main && side ? (side.l >= main.r ? 'beside' : side.t >= main.b ? 'below' : 'overlapping') : 'missing') + ' the cast with ' + cards.join(' and ') + '; ' + (Math.max(overB, overC) > 0 ? Math.max(overB, overC) + ' px past the right edge' : 'nothing past the right edge');
+      });
+    }
+    await closeDialog(); await pageG.setViewportSize({width: 1360, height: 900});
 
     // The ordered core interaction of each workflow: the action, its visible result, a reload that still shows it, the MCP read that agrees.
     // A reload starts the page again, so its render count starts again too: wait for the route to settle instead.
@@ -1260,7 +1420,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await alertOn(pageG, alertTitle.title_id); await click(pageG, '[data-action=create-alert]'); await statusIs(pageG, 'Alert set');
       return await status(pageG);
     });
-    await step(pageG, 'Reload, then open Alerts.', 'The Copper Sky rule is listed as active.', async () => {
+    await step(pageG, 'Reload, then open Alerts.', 'The ' + alertTitle.name + ' rule is listed as active.', async () => {
       await reloadAt(pageG, '#/title/' + alertTitle.title_id); await route(pageG, '#/alerts');
       const [x] = (await g.agent.call('kinodex.alerts.list', {title_id: alertTitle.title_id})).alerts;
       check('C3 the Alerts page lists the rule after a reload', await pageG.locator('[data-alert-id="' + x.alert_id + '"]').count() === 1);
@@ -1329,23 +1489,27 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // ---------- A background re-read that fails is said so; an error is never replaced by the idle message ----------
-    await step(pageG, 'With Watchlist open, make every account read time out (the Host answers 400 "MCP request timed out"); wait for the page\'s own re-read, then let the Host answer again.', 'While the reads fail, the status line says Kinodex did not answer and the page keeps the watchlist; never "Up to date.". When the Host answers again, the next re-read clears the message.', async () => {
+    let rereadsMade = 0;
+    await step(pageG, 'With Watchlist open, make every account read time out (the Host answers 400 "MCP request timed out"), and wait for the page\'s own re-read.', 'The status line says Kinodex did not answer and the page keeps the watchlist; never "Up to date.".', async () => {
       await route(pageG, '#/watchlist');
-      let made = 0;
       await pageG.route('**/api/call', async r => {
-        if (JSON.parse(r.request().postData() || '{}').name === 'kinodex.account.get') { made++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); }
+        if (JSON.parse(r.request().postData() || '{}').name === 'kinodex.account.get') { rereadsMade++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); }
         return r.fallback();
       });
       await pageG.waitForFunction(() => document.querySelector('#status').dataset.code === 'reread_failed', null, {timeout: 40000});
-      const during = {text: await status(pageG), visible: await pageG.evaluate(() => document.querySelector('#status').getBoundingClientRect().height >= 12), grid: await pageG.locator('[data-watchlist] li').count()};
+      await pageG.evaluate(() => window.scrollTo(0, 0));
+      const during = {text: await status(pageG), visible: await pageG.evaluate(() => { const r = document.querySelector('#status').getBoundingClientRect(); return r.height >= 12 && r.top >= 0 && r.bottom <= innerHeight; }), grid: await pageG.locator('[data-watchlist] li').count()};
       await pageG.waitForTimeout(4000);
       const later = await status(pageG);
-      await pageG.unroute('**/api/call');
-      pageG.provoked[400] = (pageG.provoked[400] || 0) + made;   // the timeouts this step makes on purpose
       check('L2 a failed background re-read is said, visibly, and the page keeps the watchlist; the status never says "Up to date."', /did not answer/.test(during.text) && during.visible && during.grid > 0 && /did not answer/.test(later) && !/Up to date/.test(during.text + later));
+      return 'During: "' + during.text + '" (' + rereadsMade + ' account reads timed out so far); 4 s later: "' + later + '"';
+    });
+    await step(pageG, 'Let the Host answer again, and wait for the next re-read.', 'The next re-read clears the message; the watchlist is unchanged.', async () => {
+      await pageG.unroute('**/api/call');
+      provoke(pageG, 400, 'kinodex.account.get', /timed out/i, rereadsMade);   // the timeouts the step before made on purpose
       await pageG.waitForFunction(() => document.querySelector('#status').dataset.code !== 'reread_failed', null, {timeout: 40000});
       check('L2 when the Host answers again, the next re-read clears the message', !/did not answer/.test(await status(pageG)) && (await pageG.getAttribute('#status', 'data-error')) === null);
-      return 'During: "' + during.text + '" (' + made + ' account reads timed out); after: the message is cleared';
+      return 'The message is cleared; ' + pl(await pageG.locator('[data-watchlist] li').count(), 'title') + ' on the watchlist (' + rereadsMade + ' account reads had timed out)';
     });
     await step(pageG, 'On Fieldglass, set "When it is on my services" (it already is), then wait for two of the page\'s re-reads.', 'The refusal stays on the status line; the idle message never replaces it.', async () => {
       await alertOn(pageG, FIELD);
@@ -1354,7 +1518,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageG.waitForTimeout(7000);
       check('L2 an error on the status line is not replaced by "Up to date." while the page keeps re-reading', (await status(pageG)) === before && (await pageG.getAttribute('#status', 'data-code')) === 'already_true');
       return 'Status after 7 s: "' + before + '"';
-    }, {shot: false});
+    });
 
     // ---------- Dates come from Kinodex in the account's zone, whatever the browser's zone ----------
     sequence('z1', 'The same pages in a browser set to Los Angeles and one set to Kolkata read the same', null);
@@ -1381,10 +1545,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     for (const f of report.expected_failures) {
       if (f.sequence === 'any') continue;
       const next = report.sequences.find(x => x.id === f.sequence).steps.find(x => x.n === f.step + 1);
-      f.recovery = next ? next.action + ' → ' + String(next.observed).slice(0, 200) : 'The sequence ends here; the page stays usable.';
+      if (!f.recovery) f.recovery = next ? next.action + ' → ' + clip(next.observed) : 'The sequence ends here; the page stays usable.';
     }
-    check(report.expected_failures.length + ' provoked failures each show a visible message in plain words, with no internal ID', report.expected_failures.length > 0
-      && report.expected_failures.every(f => f.message && f.visible && !(f.message.match(ID_PATTERN) || []).length));
+    // A provoked failure the page reports must be in view, in plain words; one it never sees (a request sent from outside
+    // the page) or answers by asking again shows nothing by design, and says why and how it recovered.
+    const shownF = report.expected_failures.filter(f => f.visible !== null), silentF = report.expected_failures.filter(f => f.visible === null);
+    check(shownF.length + ' provoked failures the page reports each show a visible message in plain words, with no internal ID', shownF.length > 0
+      && shownF.every(f => f.message && f.visible && !(f.message.match(ID_PATTERN) || []).length));
+    check(silentF.length + ' provoked failures the page shows nothing for each say why and how it recovered', silentF.every(f => /^None: /.test(f.message || '') && f.recovery));
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);

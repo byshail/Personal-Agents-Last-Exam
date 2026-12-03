@@ -7,7 +7,7 @@
 # PY: Python 3.9+ with Playwright 1.56 (the skill's CI pin) and Google Chrome installed.
 # MHTML_DIR: the saved reference pages (outside the repository; see the README).
 # BEFORE_ROOT: a checkout of the pushed head 1307769 (package 7808750), for the "before" scores; optional.
-# Ports 4690-4691 (after) and 4695-4696 (before).
+# Ports 4690-4692 (after) and 4695-4697 (before): one Host per clock.
 set -eu
 PY=${PY:-python3}
 : "${MHTML_DIR:?set MHTML_DIR to the folder with the saved reference pages}"
@@ -16,9 +16,9 @@ L="$ROOT/apps/kinodex/evidence/layout"
 C="$ROOT/skills/env/skills/gui-layout-compare/scripts/layout_compare.py"
 TITLE="Kinodex and IMDb, JustWatch and Letterboxd"
 cd "$L"
-rm -rf shots report
-"$PY" capture/references.py reference.json shots/ref --mhtml-dir "$MHTML_DIR"
-"$PY" capture/kinodex.py candidate.json shots/app --root "$ROOT" --port 4690 --only reference.json
+rm -rf shots report pictures
+"$PY" capture/references.py reference.json shots/ref --mhtml-dir "$MHTML_DIR" --pictures pictures
+"$PY" capture/kinodex.py candidate.json shots/app --root "$ROOT" --port 4690 --only reference.json --pictures pictures
 if [ -n "${BEFORE_ROOT:-}" ]; then
   "$PY" capture/kinodex.py candidate-before.json shots/before --root "$BEFORE_ROOT" --port 4695 --only reference.json
   "$PY" "$C" reference.json candidate-before.json --title "$TITLE" --no-report > layout-compare-before.txt

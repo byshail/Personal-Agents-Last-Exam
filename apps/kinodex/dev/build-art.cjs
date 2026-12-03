@@ -107,7 +107,13 @@ for (const [id, name] of [...people.entries()].sort((a, b) => a[0].localeCompare
   files.set('people/' + id + '.svg', portrait(id, name));
   index.people.push(id);
 }
-for (const h of [...authors].sort()) { files.set('avatars/' + handleFile(h) + '.svg', avatar(h)); index.avatars.push(h); }
+// Every author has an avatar of their own: a draw that repeats an earlier author's is drawn again with a salt.
+const drawn = new Set();
+for (const h of [...authors].sort()) {
+  let a = avatar(h);
+  for (let salt = 1; drawn.has(a); salt++) a = avatar(h, salt);
+  drawn.add(a); files.set('avatars/' + handleFile(h) + '.svg', a); index.avatars.push(h);
+}
 for (const id of [...services].sort()) { const mark = serviceMark(id); if (mark) { files.set('services/' + id + '.svg', mark); index.services.push(id); } }
 for (const id of Object.keys(TABLE)) if (!titles.has('tt-' + id)) throw Error('Artwork row without a title: ' + id);
 files.set('index.json', JSON.stringify(index) + '\n');

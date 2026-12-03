@@ -211,8 +211,19 @@ const CSS2 = `
 .hbars{display:flex;align-items:flex-end;gap:2px;height:48px;flex:1}
 .hbars i{flex:1;background:#b9bcd0;border-radius:2px 2px 0 0;min-height:2px}
 .avg{font-size:24px;font-weight:600;color:#454a5c}
-.page-head{display:flex;align-items:center;gap:18px;margin:6px 0 16px}
-.page-head-title{font-weight:600;color:#454a5c}
+.sub-band{margin:-16px 0 4px;padding:14px 0 18px;background:#1a1950;color:#fff;box-shadow:0 0 0 100vmax #1a1950;clip-path:inset(0 -100vmax)}
+.sub-back{color:#cfd0f5;font-size:13.5px;text-decoration:none}.sub-back:hover{color:#fff;text-decoration:underline}
+.sub-head{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 18px;margin-top:10px}
+.sub-head .poster{width:88px}
+.sub-title{margin:0;color:#cfd0f5;font-weight:600}
+.sub-band .title-xl{color:#fff;margin:2px 0 0}
+.sub-nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-left:auto;font-size:14px}
+.sub-nav a{color:#e4e4fb;text-decoration:none}.sub-nav a:hover{color:#fff;text-decoration:underline}
+.sub-nav [aria-current=page]{color:#fff;font-weight:700;box-shadow:inset 0 -2px 0 #6fd3c6}
+.sub-side{display:flex;flex-direction:column;gap:16px}
+.side-card h3{font-size:16px;margin:0 0 8px}
+.side-card .prose{font-size:14.5px;margin:8px 0 12px}
+.side-card .guide-sum{grid-template-columns:minmax(0,1fr)}
 .cert-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 4px;color:#454a5c}
 .cert-box{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border:2px solid var(--ink);border-radius:4px;font-weight:800;color:var(--ink)}
 .sevbar{display:inline-block;min-width:160px;padding:2px 12px;margin-bottom:8px;font-size:12px;font-weight:800;letter-spacing:.1em;color:#1b1e2c;clip-path:polygon(0 0,100% 0,95% 100%,0 100%)}
@@ -265,6 +276,9 @@ const CSS2 = `
 .filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;padding:14px 16px;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:12px}
 .filters .field{font-size:12px}
 .filters .form-actions{grid-column:1/-1;margin-top:0}
+.browse{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start;margin-top:8px}
+.browse .filters{grid-template-columns:minmax(0,1fr);margin:0;padding:16px}
+.filters-head{grid-column:1/-1;font-size:16px;margin:0}
 .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
 .poster-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 16px}
 .poster-grid a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:var(--ink)}
@@ -386,6 +400,9 @@ form .sec-head{margin-top:22px}
 .kx-account .who{display:none}
 .page{padding:12px 14px 48px}
 .title-xl{font-size:30px}
+.sub-band{margin-top:-12px}
+.browse{grid-template-columns:minmax(0,1fr);gap:12px}
+.browse .filters{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .hero{grid-template-columns:84px minmax(0,1fr);gap:14px}
 .hero .poster.lg{width:84px}
 .credit-block>div{grid-template-columns:70px minmax(0,1fr)}
@@ -704,26 +721,45 @@ const header = el('header', {class: 'kx-header'},
     el('button', {type: 'button', class: 'kx-refresh', 'data-action': 'refresh', onclick: () => { ui.order = null; ui.listEdit = null; refresh(); }}, '↻ Refresh')),
   nav);
 root.replaceChildren(header, status, page, dialog);
+// A disclosure opened near the bottom of the window shows what it opened: the page scrolls just enough to bring it
+// into view, never past the sticky header. Only a click on its summary does this, so a re-read never moves the page.
+page.addEventListener('click', e => {
+  const d = e.target.closest('summary')?.parentElement;
+  if (!d || d.tagName !== 'DETAILS') return;
+  requestAnimationFrame(() => {
+    if (!d.open) return;
+    const r = d.getBoundingClientRect(), top = header.getBoundingClientRect().bottom + 8, bottom = innerHeight - 8;
+    if (r.bottom > bottom) scrollBy(0, Math.min(r.bottom - bottom, r.top - top));
+  });
+});
 const SECTIONS = [['titles', 'Titles'], ['watch', 'Where to watch'], ['watchlist', 'Watchlist'], ['diary', 'Diary'], ['reviews', 'Reviews'], ['lists', 'Lists'],
   ['alerts', 'Alerts'], ['corrections', 'Corrections'], ['notices', 'Notices'], ['account', 'Account']];
 const SECTION_OF = {title: 'titles', person: 'titles', entry: 'diary', log: 'diary', list: 'lists'};
-function renderHeader(r) {
-  const current = SECTION_OF[r.view] || r.view;
+// The nav needs no account, so a page that could not be read still shows its tabs; the account box needs one.
+function renderNav(r) {
+  // the not-found page belongs to no section, whatever the address began with, so no tab is highlighted on it
+  const current = root.dataset.view === 'not-found' ? null : Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view;
   nav.replaceChildren(...SECTIONS.map(([view, text]) => link([view], {'aria-current': view === current ? 'page' : false}, text)));
+  const on = nav.querySelector('[aria-current=page]');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+function renderHeader(r) {
+  renderNav(r);
+  if (!account) return;
   const owner = people.find(p => p.owner) || {name: account.owner_person_id};
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, owner.name),
     el('small', {}, account.region + ' · ' + (account.service_ids.map(serviceName).join(', ') || 'no services'))),
   face(owner.person_id, owner.name, 'avatar-dot'));
   who.dataset.account = account.account_id;
-  const on = nav.querySelector('[aria-current=page]');
-  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
 // The status line speaks every result to assistive tools; an idle "Up to date." is not shown on screen.
 function say(text, {quiet = false} = {}) { status.textContent = text; status.toggleAttribute('data-quiet', quiet); delete status.dataset.error; delete status.dataset.code; }
+// A read the Host gave up on, or that Core answered with its lock, is said in plain words, not the Host's message.
+const plainError = error => /timed out|App is locked/i.test(error.message || '') ? 'Kinodex did not answer in time. Kinodex may be busy.' : scrub(error.message);
 function fail(error, box) {
-  status.textContent = scrub(error.message); status.removeAttribute('data-quiet'); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
+  status.textContent = plainError(error); status.removeAttribute('data-quiet'); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  if (box) { box.textContent = plainError(error); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
@@ -986,19 +1022,25 @@ function readOnlyPage(title, back) {
 
 // ---------- Titles: search and browse ----------
 async function showTitles(r) {
-  const query = r.args[0] || '', f = r.state, page = Math.max(1, Number(f.page) || 1);
+  const query = r.args[0] || '', f = r.state, page = Math.max(1, Math.floor(Number(f.page)) || 1);
   searchBox.value = query;
-  const args = {limit: 25, offset: (page - 1) * 25};
+  const args = {limit: 25, offset: Math.min((page - 1) * 25, 5000)};
   if (query) args.query = query;
   for (const k of ['kind', 'genre']) if (f[k]) args[k] = f[k];
   for (const k of ['year_from', 'year_to']) if (f[k]) args[k] = Number(f[k]);
   if (f.on_watchlist) args.on_watchlist = true;
   const [result, all] = await Promise.all([call(T.search, args), catalog()]);
+  // An address past the last page ("~page:999") shows the last page, and the address says so.
+  if (page > 1 && !result.titles.length && result.total) {
+    history.replaceState(null, '', hashOf(r.view, ...r.args, stateSeg({...f, page: String(Math.ceil(result.total / 25))})));
+    return showTitles(route());
+  }
   const genres = [...new Set([...all.values()].flatMap(t => t.genres))].sort();
   const form = el('form', {class: 'filters', 'aria-label': 'Title filters', onsubmit: e => {
     e.preventDefault(); const v = Object.fromEntries(new FormData(form));
     setView({kind: v.kind, genre: v.genre, year_from: v.year_from, year_to: v.year_to, on_watchlist: v.on_watchlist ? '1' : '', page: ''});
   }},
+    el('h3', {class: 'filters-head'}, 'Search filters'),
     field('Type', select('kind', [['', 'Films and series'], ['film', 'Films'], ['series', 'Series']], f.kind)),
     field('Genre', select('genre', [['', 'Any genre'], ...genres.map(g => [g, g])], f.genre)),
     field('Released from', el('input', {name: 'year_from', type: 'number', min: 1900, max: 2100, value: f.year_from || ''})),
@@ -1008,9 +1050,10 @@ async function showTitles(r) {
       el('button', {type: 'button', 'data-action': 'clear', onclick: () => go(['titles', query])}, 'Clear')));
   const from = args.offset + 1, to = args.offset + result.titles.length;
   const page_ = d => setView({page: String(Math.max(1, page + Math.sign(d)))});
+  // IMDb's advanced title search: the filters in a column at the left, the results beside them (above them on a phone).
   paint(
     el('h2', {class: 'title-l'}, query ? 'Results for “' + query + '”' : 'Browse titles'),
-    form,
+    el('div', {class: 'browse'}, form, el('div', {class: 'browse-results'},
     el('p', {class: 'muted', 'data-count': result.total}, result.total ? plural(result.total, 'title') + ' · ' + from + '–' + to : ''),
     result.titles.length ? el('ol', {class: 'card title-list', start: from}, ...result.titles.map((t, i) => el('li', {class: 'title-row', 'data-title-id': t.title_id},
       link(['title', t.title_id], {'aria-label': t.name}, poster(t, 'sm')),
@@ -1019,7 +1062,7 @@ async function showTitles(r) {
         el('small', {class: 'muted'}, t.genres.join(', '))),
       t.on_watchlist ? badge('On your watchlist', 'ok') : el('span')))) : empty('No titles found', 'Try other words, or clear a filter.'),
     result.total > 25 ? el('div', {class: 'pager'}, el('button', {type: 'button', disabled: !args.offset, 'data-action': 'prev', onclick: () => page_(-25)}, '‹ Previous'),
-      el('span', {class: 'muted'}, from + '–' + to + ' of ' + result.total), el('button', {type: 'button', disabled: to >= result.total, 'data-action': 'next', onclick: () => page_(25)}, 'Next ›')) : null);
+      el('span', {class: 'muted'}, from + '–' + to + ' of ' + result.total), el('button', {type: 'button', disabled: to >= result.total, 'data-action': 'next', onclick: () => page_(25)}, 'Next ›')) : null)));
 }
 
 // ---------- Title page (IMDb), with JustWatch's where to watch and Letterboxd's reviews and ratings ----------
@@ -1167,10 +1210,41 @@ async function listDialog(t) {
 }
 
 // ---------- Full credits ----------
+// IMDb's title sub-pages (full cast and crew, parents guide, episodes) share one frame: a dark band under the header
+// with Back to the title, its poster, its name, the page's name and the title's other pages; then the page in a main
+// column beside a side column about the title, built from the title read the page already makes.
+function subPage(t, current, name, side, ...main) {
+  const id = t.title_id;
+  const pages = [['credits', 'Cast & crew', ['title', id, 'credits']], ['guide', 'Parents guide', ['title', id, 'guide']],
+    ...(t.kind === 'series' ? [['episodes', 'Episodes', ['title', id, 'episodes', 1]]] : []),
+    ...(can(T.submit) ? [['edit', 'Suggest an edit', ['title', id, 'edit']]] : [])];
+  paint(el('div', {class: 'sub-band', 'data-sub-band': current},
+      link(['title', id], {class: 'sub-back', 'data-action': 'back-to-title'}, '‹ Back to ' + t.name),
+      el('div', {class: 'sub-head'}, link(['title', id], {'aria-label': t.name, tabindex: '-1'}, poster(t, 'md')),
+        el('div', {}, el('p', {class: 'sub-title'}, t.name + ' (' + yearOf(t) + ')'), el('h2', {class: 'title-xl'}, name)),
+        el('nav', {class: 'sub-nav', 'aria-label': 'More on ' + t.name},
+          ...pages.map(([k, text, path]) => k === current ? el('span', {'aria-current': 'page'}, text) : link(path, {'data-sub-link': k}, text))))),
+    el('div', {class: 'cols sub-cols'}, el('div', {class: 'sub-main'}, ...main), el('aside', {class: 'sub-side', 'aria-label': 'About ' + t.name}, ...side)));
+}
+// The side column's cards: what the title is, its parents guide at a glance, its release dates.
+const aboutCard = t => el('section', {class: 'card pad side-card', 'data-side': 'about'}, el('h3', {}, 'About ' + t.name),
+  el('div', {class: 'chips'}, ...t.genres.map(g => el('span', {class: 'chip'}, g))),
+  el('p', {class: 'prose'}, t.synopsis),
+  el('dl', {class: 'kv'}, ...[[t.kind === 'series' ? 'First aired' : 'Released', yearOf(t)], ['Certification', t.certification + ' in ' + account.region],
+    ['Runtime', t.editions.map(e => runtime(e.runtime_minutes) + (t.editions.length > 1 ? ' (' + e.label + ')' : '')).join(', ')],
+    t.kind === 'series' ? ['Seasons', plural(t.seasons.length, 'season') + ' · ' + plural(t.seasons.reduce((n, x) => n + x.episode_count, 0), 'episode')] : null]
+    .filter(Boolean).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])));
+const guideCard = t => el('section', {class: 'card pad side-card', 'data-side': 'guide'}, el('h3', {}, 'Parents guide'),
+  el('p', {class: 'muted'}, 'Certified ' + t.certification + ' in ' + account.region + ' · guide version ' + t.guide.version),
+  el('div', {class: 'guide-sum'}, ...CATEGORIES.map(([k, text]) => el('div', {'data-side-category': k, title: t.guide.categories[k].summary}, el('span', {}, text), sevEl(t.guide.categories[k].severity)))),
+  el('p', {}, link(['title', t.title_id, 'guide'], {}, 'View the full guide ›')));
+const releasesCard = t => el('section', {class: 'card pad side-card', 'data-side': 'releases'}, el('h3', {}, 'Release dates'),
+  el('table', {class: 'table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Region'), el('th', {}, 'Released'), el('th', {}, 'Certification'))),
+    el('tbody', {}, ...t.releases.map(x => el('tr', {'data-side-region': x.region}, el('td', {}, x.region), el('td', {}, dateEl(x.date)), el('td', {}, x.certification))))));
+
 async function showCredits(id) {
   const [{title: t}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Full cast & crew'}),
-    el('h2', {class: 'title-l'}, 'Full cast & crew'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ')'),
+  subPage(t, 'credits', 'Full cast & crew', [aboutCard(t), guideCard(t)],
     ...ROLES.map(([role, heading]) => {
       const xs = credits.filter(c => c.role === role);
       return xs.length ? el('section', {class: 'section', 'data-role': role}, head(heading + ' (' + xs.length + ')'),
@@ -1178,7 +1252,7 @@ async function showCredits(id) {
           el('td', {}, role === 'actor' ? el('span', {class: 'cast-row'}, face(c.person_id, c.person_name), link(['person', c.person_id], {}, c.person_name)) : link(['person', c.person_id], {}, c.person_name)),
           el('td', {class: 'muted'}, role === 'actor' ? c.character : ROLES.find(x => x[0] === role)[2]),
           role === 'actor' ? el('td', {class: 'muted'}, 'billed #' + c.billing_order) : null))))) : null;
-    }));
+    }).filter(Boolean));
 }
 
 // ---------- People: a filmography from the credits ----------
@@ -1209,9 +1283,7 @@ async function showGuide(id, version) {
   const toggle = on => { if (on) ui.guideSpoilers.add(id); else ui.guideSpoilers.delete(id); refresh(); };
   const here = t.releases.find(x => x.region === account.region) || t.releases[0], elsewhere = t.releases.filter(x => x !== here);
   const worst = CATEGORIES.map(([k, text]) => [text, g.categories[k].severity]).filter(([, s]) => s === 'moderate' || s === 'severe');
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
-    el('div', {class: 'page-head'}, link(['title', id], {'aria-label': t.name}, poster(t, 'sm')),
-      el('div', {}, el('p', {class: 'page-head-title'}, t.name + ' (' + yearOf(t) + ')'), el('h2', {class: 'title-xl'}, 'Parents guide'))),
+  subPage(t, 'guide', 'Parents guide', [aboutCard(t), releasesCard(t)],
     el('p', {class: 'cert-line', 'data-certifications': ''},
       el('span', {class: 'cert-box', 'data-region': here.region, title: 'Certification in ' + here.region}, here.certification),
       el('span', {}, 'Certified ' + here.certification + ' in ' + here.region),
@@ -1250,8 +1322,7 @@ async function showEpisodes(id, season, person) {
   const b = ep.spoiler_boundary;
   const pick = select('as_of_person', people.map(p => [p.person_id, p.owner ? p.name + ' (you)' : p.name]), person || people.find(p => p.owner)?.person_id);
   pick.addEventListener('change', () => { location.hash = hashOf('title', id, 'episodes', s, pick.value === people.find(p => p.owner)?.person_id ? null : pick.value); });
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Episodes'}),
-    el('h2', {class: 'title-l'}, 'Episodes'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ') · ' + plural(t.seasons.length, 'season')),
+  subPage(t, 'episodes', 'Episodes', [aboutCard(t), guideCard(t)],
     el('div', {class: 'chips', 'aria-label': 'Seasons'}, ...t.seasons.map(x => link(['title', id, 'episodes', x.season_number, person], {class: 'chip', 'aria-current': x.season_number === s ? 'page' : false, 'data-season': x.season_number}, x.name))),
     el('div', {class: 'filters'}, field('Spoiler-safe for', pick),
       el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': all ? 'hide-synopses' : 'show-synopses', onclick: () => { if (all) ui.allSynopses.delete(id); else ui.allSynopses.add(id); refresh(); }},
@@ -1288,7 +1359,7 @@ async function showEdit(id, fieldName) {
   const fields = Object.entries(FIELD_LABEL);
   const items = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.map(i => ({...i, category: text})));
   let form = null;
-  if (fieldName && FIELD_LABEL[fieldName]) {
+  if (fieldName && Object.hasOwn(FIELD_LABEL, fieldName)) {
     const targets = {
       runtime: t.editions.map(e => [e.edition_id, e.label + ' · ' + e.runtime_minutes + ' min', e.runtime_minutes]),
       release_date: t.releases.map(x => [x.region, x.region + ' · ' + day(x.date), x.date]),
@@ -1832,18 +1903,21 @@ async function showCorrections(r) {
       amend, open && can(T.withdraw) ? el('div', {class: 'form-actions'}, button('Withdraw', {class: 'btn danger', 'data-action': 'withdraw'}, withdraw)) : null, box);
   };
   const openOnes = corrections.filter(c => c.status === 'submitted' || c.status === 'needs_info'), decided = corrections.filter(c => !openOnes.includes(c));
-  paint(el('h2', {class: 'title-l'}, 'Your corrections'),
+  // IMDb's contribution pages (its history among them) sit in one centred column, as "Suggest an edit" does here; the
+  // two groups keep their headings when they are empty, as the history keeps its sections when it has no updates.
+  paint(el('div', {class: 'narrow'}, el('h2', {class: 'title-l'}, 'Your corrections'),
     el('p', {class: 'muted'}, 'Edits you suggested, with Kinodex’s decision and note. Suggest an edit from any title page.'),
     readOnlyNote(),
-    corrections.length ? [el('section', {class: 'section', 'data-group': 'open'}, head('Open (' + openOnes.length + ')'), openOnes.length ? openOnes.map(card) : el('p', {class: 'muted'}, 'Nothing waiting for a decision.')),
-      decided.length ? el('section', {class: 'section', 'data-group': 'decided'}, head('Decided and withdrawn (' + decided.length + ')'), ...decided.map(card)) : null]
-      : empty('No corrections yet', 'Use “Suggest an edit” on a title page when something is wrong.'));
+    el('section', {class: 'section', 'data-group': 'open'}, head('Open (' + openOnes.length + ')'), openOnes.length ? openOnes.map(card)
+      : corrections.length ? el('p', {class: 'muted'}, 'Nothing waiting for a decision.') : empty('No corrections yet', 'Use “Suggest an edit” on a title page when something is wrong.')),
+    el('section', {class: 'section', 'data-group': 'decided'}, head('Decided and withdrawn (' + decided.length + ')'), decided.length ? decided.map(card) : el('p', {class: 'muted'}, 'No decisions yet.'))));
 }
 
 // ---------- Notices ----------
 async function showNotices(r) {
   const n = Math.max(50, Number(r.state.n) || 50);
-  const [{notices: got}, {as_of}, cat] = await Promise.all([call(T.notices, {limit: Math.min(500, n + 1)}), call(T.offers, {limit: 1}), catalog()]), notices = got.slice(0, n);
+  // notices.list has no total, so the page reads up to the 500 it allows and counts them
+  const [{notices: got}, {as_of}, cat] = await Promise.all([call(T.notices, {limit: 500}), call(T.offers, {limit: 1}), catalog()]), notices = got.slice(0, n);
   const KIND = {alert_triggered: ['Alert', 'ok'], correction_decided: ['Correction', 'info'], guide_updated: ['Parents guide', 'warn']};
   paint(el('h2', {class: 'title-l'}, 'Notices'),
     el('p', {class: 'muted'}, 'Alerts that fired, decisions on your corrections and parents guide updates for titles on your watchlist, newest first.'),
@@ -1853,7 +1927,9 @@ async function showNotices(r) {
       el('small', {}, ...[link(['title', n.title_id], {}, 'Title page'), n.alert_id ? link(['alerts', n.alert_id], {}, 'The alert') : null, n.correction_id ? link(['corrections', n.correction_id], {}, 'The correction') : null,
         n.guide_version ? link(['title', n.title_id, 'guide', n.guide_version], {}, 'Guide version ' + n.guide_version) : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])))))
       : empty('No notices', 'Nothing has fired or been decided yet.'),
-    got.length > n ? moreButton(notices.length, 50, 'notice') : got.length >= 500 ? capNote(notices.length, 'notice', 'Older notices stay with their alerts and corrections.') : null);
+    got.length > n ? moreButton(notices.length, 50, 'notice', got.length >= 500 ? null : got.length)
+      : got.length >= 500 ? capNote(notices.length, 'notice', 'Older notices stay with their alerts and corrections.')
+      : notices.length ? el('p', {class: 'muted', 'data-shown': notices.length}, 'Showing ' + notices.length + ' of ' + plural(got.length, 'notice')) : null);
 }
 
 // ---------- Account: region and services ----------
@@ -1902,7 +1978,7 @@ function rendered() {
 // A page that could not be read: the error in place of the page, with Retry, so it is never blank or stale.
 function loadError(error) {
   root.dataset.view = 'load-error';
-  if (account) renderHeader(route());   // the tab of the page that was asked for, not the last one shown
+  renderHeader(route());   // the tabs, with the tab of the page that was asked for, even before the account is read
   paint(el('div', {class: 'load-error', role: 'alert', 'data-load-error': error.code || 'error'},
     el('h2', {class: 'title-l'}, 'This page could not be loaded'),
     el('p', {}, /timed out|App is locked/i.test(error.message) ? 'Kinodex did not answer in time.' : scrub(error.message)),
@@ -1918,15 +1994,20 @@ async function refresh({keepStatus = false, background = false} = {}) {
     const [acc, svc] = await Promise.all([call(T.account), services.length ? {services} : call(T.services)]);
     if (mine !== ticket) return;
     account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
-    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
+    const known = Object.hasOwn(VIEWS, r.view);   // own names only: "#/constructor" is not a page
+    root.dataset.view = known ? r.view : 'not-found';
     if (r.view !== 'titles') searchBox.value = '';
     // An address Kinodex has no page for shows a not-found page, never another page under no highlighted tab.
-    const view = VIEWS[r.view] || (() => { throw Object.assign(Error('Kinodex has no page at this address.'), {code: 'not_found'}); });
+    const view = known ? VIEWS[r.view] : () => { throw Object.assign(Error('Kinodex has no page at this address.'), {code: 'not_found'}); };
     try { await view(r); }
     catch (error) {
-      if (error.code !== 'not_found') throw error;
+      // A read refused for an argument taken from the address (a damaged or unknown ID, a season that is not a number)
+      // means there is no such page: say so, as for an unknown record, rather than offer a Retry that cannot help.
+      if (error.code !== 'not_found' && error.code !== 'invalid_arguments') throw error;
       if (mine !== ticket) return;
-      paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', scrub(error.message + (error.detail ? ' ' + error.detail : '')) + ' Check the link, or search for the title.')),
+      root.dataset.view = 'not-found';
+      const why = error.code === 'invalid_arguments' ? 'Kinodex has no page at this address.' : scrub(error.message + (error.detail ? ' ' + error.detail : ''));
+      paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', why + ' Check the link, or search for the title.')),
         el('p', {class: 'section'}, link(['titles'], {class: 'btn primary'}, 'Browse titles')));
     }
     if (mine !== ticket) return;

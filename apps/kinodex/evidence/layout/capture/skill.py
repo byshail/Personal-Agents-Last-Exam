@@ -28,7 +28,11 @@ PAIRS = [
     ("person", "#/person/pp-0019", "https://www.imdb.com/name/nm0000209/", "person.mhtml"),
     ("guide", "#/title/tt-lantern-hill/guide", "https://www.imdb.com/title/tt0111161/parentalguide/", "guide.mhtml"),
     ("episodes", "#/title/tt-harbor-lights/episodes/1", "https://www.imdb.com/title/tt0903747/episodes/?season=1", "episodes.mhtml"),
-    ("watch", "#/watch", "https://www.justwatch.com/us/search?q=shawshank", "watch.mhtml"),
+    # both sides search for "night": JustWatch signed in with no filter, Kinodex with its "My services" and "My
+    # watchlist" filters off
+    ("watch", "#/watch/night/~mine:0,wl:0", "https://www.justwatch.com/us/search?q=night", "justwatch-search-night.mhtml"),
+    # JustWatch notifies about the titles on its Watchlist; Kinodex's alert rules are its counterpart
+    ("alerts", "#/alerts", "https://www.justwatch.com/us/lists/my-lists (My Lists, Watchlist: 2 titles)", "justwatch-watchlist.mhtml"),
     ("watchlist", "#/watchlist", "https://letterboxd.com/<member>/watchlist/", "watchlist.mhtml"),
     ("log", "#/log/tt-lantern-hill", "https://letterboxd.com/film/the-shawshank-redemption/ (the I watched… dialog open)", "log.mhtml"),
     ("reviews", "#/reviews", "https://letterboxd.com/reviews/popular/this/week/", "reviews.mhtml"),
@@ -36,11 +40,18 @@ PAIRS = [
     ("list", "#/list/ls-02", "https://letterboxd.com/official/list/letterboxds-top-500-films/", "list.mhtml"),
     ("edit", "#/title/tt-lantern-hill/edit", "https://contribute.imdb.com/updates/edit?edit=legacy/title/tt0111161/", "edit.mhtml"),
     ("edit-runtime", "#/title/tt-lantern-hill/edit/runtime", "https://contribute.imdb.com/updates/edit (the Running Times form, reached with “Correct / Delete” and “Continue »”)", "edit-runtime.mhtml"),
+    ("corrections", "#/corrections", "https://contribute.imdb.com/updates/history/", "imdb-contribution-history.mhtml"),
     # Letterboxd's New list form, saved once and empty, is the original of both Kinodex list forms
     ("list-new", "#/list/new", "https://letterboxd.com/list/new/", "list-new.mhtml"),
     ("list-edit", "#/list/ls-02/edit", "https://letterboxd.com/list/new/", "list-new.mhtml"),
     ("notices", "#/notices", "https://letterboxd.com/activity/incoming/", "notices.mhtml"),
 ]
-# Both sides are empty on this pair: the contributor's new Letterboxd account has no incoming activity, so Kinodex is
-# measured in its own empty state, a run of the same dataset at the start of its history, before any notice.
-EMPTY_CLOCK = {"notices": "2025-01-01T09:00:00-08:00"}
+# Pairs measured in a run of the same dataset at another clock, so that Kinodex is in the original's state:
+# - notices and corrections: both originals are empty (a new Letterboxd account; an IMDb account with no
+#   contributions), and Kinodex is empty before any of Dana's history;
+# - alerts: JustWatch's Watchlist holds 2 titles, and Dana has exactly two alert rules on May 1, 2025.
+PAIR_CLOCK = {"notices": "2025-01-01T09:00:00-08:00", "corrections": "2025-01-01T09:00:00-08:00", "alerts": "2025-05-01T09:00:00-07:00"}
+
+# Pages shown side by side but not scored: JustWatch's account settings are a panel over My Lists, not a page, so the
+# skill would measure My Lists underneath. Both pictures are kept in ../pictures/, the original blurred.
+PICTURES = [("account", "#/account", "https://www.justwatch.com/us/lists/my-lists (the account settings panel open)", "justwatch-account.mhtml")]

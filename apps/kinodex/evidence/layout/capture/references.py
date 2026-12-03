@@ -33,7 +33,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from skill import FACTS, CHALLENGE, load, shoot, shot_name, summary, DESKTOP, SETTLE, PAIRS  # noqa: E402
+from skill import FACTS, CHALLENGE, load, shoot, shot_name, summary, DESKTOP, SETTLE, PAIRS, PICTURES  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 # The skill's CHALLENGE catches a bot-check page; these also catch one drawn over the real page, and a refusal.
@@ -96,7 +96,10 @@ BLUR = r"""original => {
   // the account: the signed-in menu and avatar, the profile bar of the contributor's own pages, and anything in the
   // top bar named for a user, account, profile or avatar
   document.querySelectorAll('li.nav-account, .profile-mini-person, .profile-header .avatar, #nav-right-bottom, #nav-right-top,'
-    + ' [data-testid*="user" i], [class*="navbar__user"], label[for="navUserMenu"]').forEach(n => mark(n, 'account', '20'));
+    + ' [data-testid*="user" i], [class*="navbar__user"], label[for="navUserMenu"],'
+    // JustWatch's account panel: the greeting with the account's name, its e-mail, and its current settings; and its
+    // signed-in account button in the top bar
+    + ' .user-info, .user-info__name, .user-info__details-email, .user-settings__current-settings, .navbar__button .logged-in').forEach(n => mark(n, 'account', '20'));
   for (const e of document.querySelectorAll('header *, nav *, #nav-bar *, [role=banner] *')) {
     const r = e.getBoundingClientRect(), id = (e.id || '') + ' ' + (typeof e.className === 'string' ? e.className : '') + ' ' + (e.getAttribute('aria-label') || '');
     // a signed-out page's "Sign in" and "Create account" are interface text, not an account
@@ -178,6 +181,7 @@ async def main():
     ap.add_argument("out")
     ap.add_argument("shots")
     ap.add_argument("--mhtml-dir", required=True, help="the folder with the saved MHTML files (outside the repository)")
+    ap.add_argument("--pictures", help="a folder for the originals shown beside a Kinodex page without a score (skill.PICTURES)")
     a = ap.parse_args()
     os.makedirs(a.shots, exist_ok=True)
     rel = os.path.relpath(a.shots, os.path.dirname(os.path.abspath(a.out)))
@@ -200,6 +204,18 @@ async def main():
                 got[name] = {"facts_version": 9, "url": url, "measurement_error": f"{type(e).__name__} {e}"[:200]}
                 print(f"{name}: not measured: {got[name]['measurement_error']}", flush=True)
             await page.close()
+        if a.pictures:
+            os.makedirs(a.pictures, exist_ok=True)
+            for name, _route, url, mhtml in PICTURES:
+                page = await context.new_page()
+                await load(page, "file://" + os.path.abspath(os.path.join(a.mhtml_dir, mhtml)), SETTLE)
+                if CHALLENGE.search(await page.evaluate(SEEN)) or REFUSED.search(await page.evaluate(SEEN)):
+                    raise SystemExit(name + ": the saved page is a bot check or a refusal")
+                marks = await page.evaluate(BLUR, url.split(" ")[0])
+                await page.wait_for_timeout(400)
+                await page.screenshot(path=os.path.join(a.pictures, name + "-original.jpg"), type="jpeg", quality=70)
+                print(f"{name}: original photographed from {mhtml}, not scored; blurred {marks}", flush=True)
+                await page.close()
         await browser.close()
     with open(a.out, "w") as fh:
         json.dump(got, fh, indent=1)
