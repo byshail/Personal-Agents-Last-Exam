@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "package_sha256": "fafad6af91c5b76b2a0d31230d62a1dcb6447fa590d8091f59f6a802acf12cd5",
-  "package_commit": "319b29dc9289caa6fea238633f185076bae9f2a4",
+  "package_sha256": "fcbc8461ecd0fe6051fda198f7596a025c1c28d2827ecbeccef411f991ee72a1",
+  "package_commit": "8333fee123eded675dca91d224816d0943f4cdd6",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -23,48 +23,48 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-03T21:25:29.514Z",
+  "started_at": "2026-12-03T23:48:17.746Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-cqQqKt",
+      "state_dir": "kinodex-web-yVA3EZ",
       "live_updates": "paused"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-79b6DF",
+      "state_dir": "kinodex-web-Roe1pw",
       "live_updates": "paused"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-hnt7vd",
+      "state_dir": "kinodex-web-IGcplj",
       "live_updates": "paused"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-8oxPbL",
+      "state_dir": "kinodex-web-vtEMxo",
       "live_updates": "paused"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-efaF28",
+      "state_dir": "kinodex-web-B1bqLL",
       "live_updates": "paused"
     },
     "browser-kinodex-part4": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-29W18p",
+      "state_dir": "kinodex-web-u69c7J",
       "live_updates": "on, except in the P1 address sweep"
     }
   },
@@ -445,9 +445,9 @@
     "14 provoked failures the page reports each show a visible message in plain words, with no internal ID",
     "2 provoked failures the page shows nothing for each say why and how it recovered",
     "No unexpected console errors, CSP warnings or page errors",
-    "Across 216 pages: no Kinodex ID in visible text, fields, labels or tooltips",
-    "Across 216 pages: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs",
-    "Across 216 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation"
+    "Across 217 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 217 pages: no \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs",
+    "Across 217 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation"
   ],
   "sequences": [
     {
@@ -1301,7 +1301,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-e7c295c8-2cd6-45e8-9e67-a57881563124 = web-e7c295c8-2cd6-45e8-9e67-a57881563124; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-519b0a91-869f-4d79-aafa-e53c4c3d9ce8 = web-519b0a91-869f-4d79-aafa-e53c4c3d9ce8; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-pocket-comets"
         }
@@ -2092,50 +2092,58 @@
         },
         {
           "n": 35,
-          "action": "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
-          "expected": "The first shows the not-found page with no tab highlighted and a way back; the second shows the title page under Titles.",
-          "observed": "#/nonsense: the not-found page, 0 tab(s) highlighted, 1 link(s) to Titles; #/title/tt-lantern-hill/nonsense: the title page under Titles",
+          "action": "Open an address Kinodex has no page for, #/nonsense.",
+          "expected": "The not-found page with no tab highlighted and a way back to Titles.",
+          "observed": "#/nonsense: the not-found page, 0 tab(s) highlighted, 1 link(s) to Titles",
           "screenshot": "p2-35.jpg",
-          "url_route": "#/title/tt-lantern-hill/nonsense"
+          "url_route": "#/nonsense"
         },
         {
           "n": 36,
-          "action": "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
-          "expected": "Each odd address shows the not-found page with no tab highlighted and no error; the page number past the end shows the last page of titles.",
-          "observed": "#/constructor: \"Not found\"; #/toString: \"Not found\"; #/__proto__: \"Not found\"; #/hasOwnProperty: \"Not found\"; #/valueOf: \"Not found\"; #/title/%: \"Not found\"; #/title/__proto__: \"Not found\"; #/list/__proto__/edit: \"Not found\"; #/title/tt-harbor-lights/episodes/constructor: \"Not found\"; #/titles/~page:999: the last page (#/titles/~page:8, 9 titles)",
-          "screenshot": null,
+          "action": "Open an unknown part under a real page, #/title/tt-lantern-hill/nonsense.",
+          "expected": "The title page, under Titles.",
+          "observed": "#/title/tt-lantern-hill/nonsense: the title page under Titles",
+          "screenshot": "p2-36.jpg",
           "url_route": "#/title/tt-lantern-hill/nonsense"
         },
         {
           "n": 37,
-          "action": "Open Lists while the Host times out once on the lists read.",
-          "expected": "The page asks again and shows the lists; no error is shown.",
-          "observed": "Lists shown after one timed-out read; status \"Up to date.\"",
+          "action": "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
+          "expected": "Each odd address shows the not-found page with no tab highlighted and no error; the page number past the end shows the last page of titles.",
+          "observed": "#/constructor: \"Not found\"; #/toString: \"Not found\"; #/__proto__: \"Not found\"; #/hasOwnProperty: \"Not found\"; #/valueOf: \"Not found\"; #/title/%: \"Not found\"; #/title/__proto__: \"Not found\"; #/list/__proto__/edit: \"Not found\"; #/title/tt-harbor-lights/episodes/constructor: \"Not found\"; #/titles/~page:999: the last page (#/titles/~page:8, 9 titles). The picture shows #/constructor.",
           "screenshot": "p2-37.jpg",
-          "url_route": "#/lists"
+          "url_route": "#/constructor"
         },
         {
           "n": 38,
-          "action": "Open Lists while the Host times out on every lists read (3 times).",
-          "expected": "The page shows \"This page could not be loaded\", \"Kinodex did not answer in time\" and Retry in place of the page, under the Lists tab.",
-          "observed": "This page could not be loaded | Kinodex did not answer in time. | Kinodex may be busy. Nothing was changed. | Retry",
+          "action": "Open Lists while the Host times out once on the lists read.",
+          "expected": "The page asks again and shows the lists; no error is shown.",
+          "observed": "Lists shown after one timed-out read; status \"Up to date.\"",
           "screenshot": "p2-38.jpg",
           "url_route": "#/lists"
         },
         {
           "n": 39,
-          "action": "The Host answers again; click Retry.",
-          "expected": "The Lists page shows.",
-          "observed": "Lists shown: 6 list(s)",
+          "action": "Open Lists while the Host times out on every lists read (3 times).",
+          "expected": "The page shows \"This page could not be loaded\", \"Kinodex did not answer in time\" and Retry in place of the page, under the Lists tab.",
+          "observed": "This page could not be loaded | Kinodex did not answer in time. | Kinodex may be busy. Nothing was changed. | Retry",
           "screenshot": "p2-39.jpg",
           "url_route": "#/lists"
         },
         {
           "n": 40,
+          "action": "The Host answers again; click Retry.",
+          "expected": "The Lists page shows.",
+          "observed": "Lists shown: 6 list(s)",
+          "screenshot": "p2-40.jpg",
+          "url_route": "#/lists"
+        },
+        {
+          "n": 41,
           "action": "Open Lists by a fresh load while the Host times out on every read.",
           "expected": "The page shows \"This page could not be loaded\" with Retry under the Lists tab, all tabs present; the status line says Kinodex did not answer in time, in plain words.",
           "observed": "Status: \"Kinodex did not answer in time. Kinodex may be busy.\"; 10 tabs, Lists highlighted; This page could not be loaded | Kinodex did not answer in time. | Kinodex may be busy. Nothing was changed. | Retry",
-          "screenshot": "p2-40.jpg",
+          "screenshot": "p2-41.jpg",
           "url_route": "#/lists"
         }
       ]
@@ -2579,6 +2587,42 @@
       "expected": true
     },
     {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
       "run": "browser-kinodex-part4",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
@@ -2663,6 +2707,60 @@
       "path": "/api/call",
       "name": "kinodex.lists.list",
       "key": "kinodex.lists.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "path": "/api/call",
+      "name": "kinodex.services.list",
+      "key": "kinodex.services.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "path": "/api/call",
+      "name": "kinodex.services.list",
+      "key": "kinodex.services.list {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "path": "/api/call",
+      "name": "kinodex.account.get",
+      "key": "kinodex.account.get {}",
+      "status": 400,
+      "error": "MCP request timed out: tools/call",
+      "classified": "provoked by the test"
+    },
+    {
+      "run": "browser-kinodex-part4 (address sweep)",
+      "path": "/api/call",
+      "name": "kinodex.services.list",
+      "key": "kinodex.services.list {}",
       "status": 400,
       "error": "MCP request timed out: tools/call",
       "classified": "provoked by the test"
@@ -2820,7 +2918,7 @@
       "code": "connection_lost",
       "message": "The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.",
       "visible": true,
-      "recovery": "Click \"Save\" again. → Request IDs web-e7c295c8-2cd6-45e8-9e67-a57881563124 = web-e7c295c8-2cd6-45e8-9e67-a57881563124; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026."
+      "recovery": "Click \"Save\" again. → Request IDs web-519b0a91-869f-4d79-aafa-e53c4c3d9ce8 = web-519b0a91-869f-4d79-aafa-e53c4c3d9ce8; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026."
     },
     {
       "sequence": "s4",
@@ -2833,7 +2931,7 @@
     },
     {
       "sequence": "p2",
-      "step": 37,
+      "step": 38,
       "provoked": "Open Lists while the Host times out once on the lists read.",
       "code": "host_timeout (HTTP 400)",
       "message": "None: the page asked the lists read again after 0.5 s",
@@ -2842,7 +2940,7 @@
     },
     {
       "sequence": "p2",
-      "step": 38,
+      "step": 39,
       "provoked": "Open Lists while the Host times out on every lists read (3 times).",
       "code": "http_400",
       "message": "Kinodex did not answer in time. Kinodex may be busy.",
@@ -2851,7 +2949,7 @@
     },
     {
       "sequence": "p2",
-      "step": 40,
+      "step": 41,
       "provoked": "Open Lists by a fresh load while the Host times out on every read.",
       "code": "host_timeout (HTTP 400, every read)",
       "message": "This page could not be loaded. Kinodex did not answer in time. Kinodex may be busy. Nothing was changed. (status line: Kinodex did not answer in time. Kinodex may be busy.)",
@@ -2879,11 +2977,11 @@
   ],
   "passed": true,
   "text_scan": {
-    "pages": 216,
+    "pages": 217,
     "ids": [],
     "utc": [],
     "unzoned": [],
     "empty_values": []
   },
-  "finished_at": "2026-12-03T21:41:01.266Z"
+  "finished_at": "2026-12-04T00:00:56.039Z"
 }

@@ -1,6 +1,6 @@
 {
   "schema": "kinodex.v1-evidence-index",
-  "recorded_at": "2026-12-03T21:48:57Z",
+  "recorded_at": "2026-12-04T00:02:06Z",
   "app_id": "kinodex",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -48,10 +48,10 @@
     "note": "every check in this index ran on the merged tree; no separate merge test is needed"
   },
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "319b29dc9289caa6fea238633f185076bae9f2a4",
-  "app_package_sha256": "fafad6af91c5b76b2a0d31230d62a1dcb6447fa590d8091f59f6a802acf12cd5",
-  "app_package_git_tree": "dd5c798a7d219d035328321454323d6dee5ef75c",
-  "app_package_bytes": 16096273,
+  "app_package_commit": "8333fee123eded675dca91d224816d0943f4cdd6",
+  "app_package_sha256": "fcbc8461ecd0fe6051fda198f7596a025c1c28d2827ecbeccef411f991ee72a1",
+  "app_package_git_tree": "413b9b342ddc6470cf8671fdd10670d780d6230e",
+  "app_package_bytes": 16097675,
   "app_package_files": 1788,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
@@ -300,10 +300,10 @@
       "browser_timezone": "Asia/Kolkata",
       "node22": {
         "checks": 379,
-        "steps": 216,
+        "steps": 217,
         "sequences": 30,
         "passed": true,
-        "pages_scanned": 216,
+        "pages_scanned": 217,
         "scan_hits": {
           "ids": 0,
           "utc": 0,
@@ -311,9 +311,9 @@
           "empty_values": 0
         },
         "unexpected_console": 0,
-        "failed_requests": 12,
+        "failed_requests": 18,
         "failed_requests_by_class": {
-          "provoked by the test": 12
+          "provoked by the test": 18
         },
         "provoked_failures_recorded": 16,
         "provoked_failures": {
@@ -329,7 +329,7 @@
           "message_shown_recorded_by_step": [
             {
               "sequence": "p2",
-              "step": 40,
+              "step": 41,
               "code": "host_timeout (HTTP 400, every read)"
             }
           ],
@@ -343,16 +343,16 @@
             },
             {
               "sequence": "p2",
-              "step": 37,
+              "step": 38,
               "code": "host_timeout (HTTP 400)",
               "why": "None: the page asked the lists read again after 0.5 s"
             }
           ]
         },
         "console_lines": {
-          "total": 13,
+          "total": 19,
           "dropped_reply": 1,
-          "failed_requests": 12,
+          "failed_requests": 18,
           "other": 0
         },
         "routes_swept": 32,
@@ -360,7 +360,8 @@
         "p2_other_steps": [
           "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
           "On Notices, click each \"The alert\" and \"The correction\" link.",
-          "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "Open an address Kinodex has no page for, #/nonsense.",
+          "Open an unknown part under a real page, #/title/tt-lantern-hill/nonsense.",
           "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
           "Open Lists while the Host times out once on the lists read.",
           "Open Lists while the Host times out on every lists read (3 times).",
@@ -379,10 +380,10 @@
       "node18": {
         "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
         "checks": 379,
-        "steps": 216,
+        "steps": 217,
         "sequences": 30,
         "passed": true,
-        "pages_scanned": 216,
+        "pages_scanned": 217,
         "scan_hits": {
           "ids": 0,
           "utc": 0,
@@ -390,9 +391,9 @@
           "empty_values": 0
         },
         "unexpected_console": 0,
-        "failed_requests": 12,
+        "failed_requests": 18,
         "failed_requests_by_class": {
-          "provoked by the test": 12
+          "provoked by the test": 18
         },
         "provoked_failures_recorded": 16,
         "provoked_failures": {
@@ -408,7 +409,7 @@
           "message_shown_recorded_by_step": [
             {
               "sequence": "p2",
-              "step": 40,
+              "step": 41,
               "code": "host_timeout (HTTP 400, every read)"
             }
           ],
@@ -422,16 +423,16 @@
             },
             {
               "sequence": "p2",
-              "step": 37,
+              "step": 38,
               "code": "host_timeout (HTTP 400)",
               "why": "None: the page asked the lists read again after 0.5 s"
             }
           ]
         },
         "console_lines": {
-          "total": 13,
+          "total": 19,
           "dropped_reply": 1,
-          "failed_requests": 12,
+          "failed_requests": 18,
           "other": 0
         },
         "routes_swept": 32,
@@ -439,7 +440,8 @@
         "p2_other_steps": [
           "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
           "On Notices, click each \"The alert\" and \"The correction\" link.",
-          "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "Open an address Kinodex has no page for, #/nonsense.",
+          "Open an unknown part under a real page, #/title/tt-lantern-hill/nonsense.",
           "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
           "Open Lists while the Host times out once on the lists read.",
           "Open Lists while the Host times out on every lists read (3 times).",
@@ -456,14 +458,14 @@
         }
       },
       "installed_chrome": {
-        "browser": "Google Chrome 158.0.8127.107",
+        "browser": "Google Chrome 158.0.8127.108",
         "node": "v22.23.2",
         "command": "node apps/kinodex/tests/browser.cjs --channel chrome",
         "checks": 379,
-        "steps": 216,
+        "steps": 217,
         "sequences": 30,
         "passed": true,
-        "pages_scanned": 216,
+        "pages_scanned": 217,
         "scan_hits": {
           "ids": 0,
           "utc": 0,
@@ -471,9 +473,9 @@
           "empty_values": 0
         },
         "unexpected_console": 0,
-        "failed_requests": 12,
+        "failed_requests": 18,
         "failed_requests_by_class": {
-          "provoked by the test": 12
+          "provoked by the test": 18
         },
         "provoked_failures_recorded": 16,
         "provoked_failures": {
@@ -489,7 +491,7 @@
           "message_shown_recorded_by_step": [
             {
               "sequence": "p2",
-              "step": 40,
+              "step": 41,
               "code": "host_timeout (HTTP 400, every read)"
             }
           ],
@@ -503,16 +505,16 @@
             },
             {
               "sequence": "p2",
-              "step": 37,
+              "step": 38,
               "code": "host_timeout (HTTP 400)",
               "why": "None: the page asked the lists read again after 0.5 s"
             }
           ]
         },
         "console_lines": {
-          "total": 13,
+          "total": 19,
           "dropped_reply": 1,
-          "failed_requests": 12,
+          "failed_requests": 18,
           "other": 0
         },
         "routes_swept": 32,
@@ -520,7 +522,8 @@
         "p2_other_steps": [
           "Open Reviews, click \"Show more\" until it is gone; open Notices and Where to watch with every filter off.",
           "On Notices, click each \"The alert\" and \"The correction\" link.",
-          "Open an address Kinodex has no page for, #/nonsense, then one under a real page, #/title/tt-lantern-hill/nonsense.",
+          "Open an address Kinodex has no page for, #/nonsense.",
+          "Open an unknown part under a real page, #/title/tt-lantern-hill/nonsense.",
           "Open each of #/constructor, #/toString, #/__proto__, #/hasOwnProperty, #/valueOf, #/title/%, #/title/__proto__, #/list/__proto__/edit, #/title/tt-harbor-lights/episodes/constructor by a fresh load, then #/titles/~page:999.",
           "Open Lists while the Host times out once on the lists read.",
           "Open Lists while the Host times out on every lists read (3 times).",
@@ -750,7 +753,7 @@
           "step": 1,
           "code": "connection_lost",
           "message": "The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.",
-          "recovery": "Click \"Save\" again. → Request IDs web-e7c295c8-2cd6-45e8-9e67-a57881563124 = web-e7c295c8-2cd6-45e8-9e67-a57881563124; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
+          "recovery": "Click \"Save\" again. → Request IDs web-519b0a91-869f-4d79-aafa-e53c4c3d9ce8 = web-519b0a91-869f-4d79-aafa-e53c4c3d9ce8; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
           "visible": true
         },
         {
@@ -763,7 +766,7 @@
         },
         {
           "sequence": "p2",
-          "step": 37,
+          "step": 38,
           "code": "host_timeout (HTTP 400)",
           "message": "None: the page asked the lists read again after 0.5 s",
           "recovery": "The lists show; the second read succeeded",
@@ -771,7 +774,7 @@
         },
         {
           "sequence": "p2",
-          "step": 38,
+          "step": 39,
           "code": "http_400",
           "message": "Kinodex did not answer in time. Kinodex may be busy.",
           "recovery": "The Host answers again; click Retry. → Lists shown: 6 list(s)",
@@ -779,7 +782,7 @@
         },
         {
           "sequence": "p2",
-          "step": 40,
+          "step": 41,
           "code": "host_timeout (HTTP 400, every read)",
           "message": "This page could not be loaded. Kinodex did not answer in time. Kinodex may be busy. Nothing was changed. (status line: Kinodex did not answer in time. Kinodex may be busy.)",
           "recovery": "Retry loads the page once the Host answers (the step before shows Retry recovering in the open page)",
@@ -834,6 +837,42 @@
           "classified": "provoked by the test"
         },
         {
+          "run": "browser-kinodex-part4 (address sweep)",
+          "tool": "kinodex.account.get",
+          "status": 400,
+          "classified": "provoked by the test"
+        },
+        {
+          "run": "browser-kinodex-part4 (address sweep)",
+          "tool": "kinodex.services.list",
+          "status": 400,
+          "classified": "provoked by the test"
+        },
+        {
+          "run": "browser-kinodex-part4 (address sweep)",
+          "tool": "kinodex.account.get",
+          "status": 400,
+          "classified": "provoked by the test"
+        },
+        {
+          "run": "browser-kinodex-part4 (address sweep)",
+          "tool": "kinodex.services.list",
+          "status": 400,
+          "classified": "provoked by the test"
+        },
+        {
+          "run": "browser-kinodex-part4 (address sweep)",
+          "tool": "kinodex.account.get",
+          "status": 400,
+          "classified": "provoked by the test"
+        },
+        {
+          "run": "browser-kinodex-part4 (address sweep)",
+          "tool": "kinodex.services.list",
+          "status": 400,
+          "classified": "provoked by the test"
+        },
+        {
           "run": "browser-kinodex-part4",
           "tool": "kinodex.account.get",
           "status": 400,
@@ -878,7 +917,7 @@
       ],
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "screenshots": 142
+      "screenshots": 144
     },
     "realism": {
       "command": "node apps/kinodex/tests/realism.cjs [seed.json]",
@@ -1004,10 +1043,10 @@
       ],
       "measured_on": "6370a62a2a52406f9c4ca967fbd867d913d6e99c",
       "layout_commit": "6370a62a2a52406f9c4ca967fbd867d913d6e99c",
-      "measured_note": "layout run 16 measured every pair on the tree committed as 6370a62; since then the package changed the browser test, the READMEs, two comments in the capture scripts and the wording of refusals in gui/src/app.js, none of which a measured page shows; Kinodex's side measured again on 319b29d is identical",
+      "measured_note": "layout run 16 measured every pair on the tree committed as 6370a62; since then the package changed the browser test, the READMEs, the capture scripts' comments and byte-code setting, and the wording of refusals in gui/src/app.js, none of which a measured page shows; Kinodex's side measured again on 8333fee is identical",
       "on_package_commit": {
-        "commit": "319b29dc9289caa6fea238633f185076bae9f2a4",
-        "check": "Kinodex's side measured again on 319b29d: the facts of all 21 pages are identical to candidate.json (shot paths aside)",
+        "commit": "8333fee123eded675dca91d224816d0943f4cdd6",
+        "check": "Kinodex's side measured again on 8333fee: the facts of all 21 pages are identical to candidate.json (shot paths aside)",
         "identical": true
       },
       "reference_pictures": "pages saved by hand in the contributor's Brave browser (Chromium), as Webpage Single File; Brave's ad blocking may have removed some ad slots before saving; the remaining ads removed before measuring; third-party pictures, people's names and the account blurred after measuring (capture/references.py)",
@@ -1046,6 +1085,12 @@
         "check": "A failed request counts as provoked",
         "before": "matched to the test's provocations by HTTP status count",
         "now": "matched by status, tool and response body to a provocation the step made on purpose"
+      },
+      {
+        "kind": "stricter",
+        "check": "The fresh-load check's own tab (P2, every read timing out)",
+        "before": "its failed requests and console lines were classified inside the step but left out of the report's totals, and unmatched console lines were tolerated",
+        "now": "they go into the report like every other tab's, so the failed-request and console totals count them, and the step's check fails on any it cannot match"
       },
       {
         "kind": "changed",
@@ -1146,8 +1191,8 @@
       "note": "package 7808750: re-review of 2026-11-30. Data written by hand (titles, synopses, genres, characters, names, episode names, review sentences) and redrawn (offer days, times and price tiers; listings, guide updates and decisions in office hours with seconds; review ratings around each title's standing from 72 authors; Dana's viewing in sittings with finished seasons, a weekend lean and 26 rewatches); tests/realism.cjs passes on this dataset and fails 33 limits on the previous one. kinodex.account.get returns time_zone (additive output field); decision notices name the target in words. Web page: every time in the account time zone, no internal IDs on any page, canvas posters, watchlist, list page and log form after signed-in Letterboxd captures; browser test sequence T1, an edit-form step in W5 and a scan of every page. contribution/gui.json top level: implemented, kinodex-web, reviewer audience, #example (runtime/core/contribution.cjs:50)"
     },
     {
-      "package": "319b29dc9289caa6fea238633f185076bae9f2a4",
-      "note": "GUI standard note of 2026-12-02 (docs/gui-standard.md, merged on main 4d815e7; packages 1f56e7d, 8099a0a, 41a986f, 1191063, ae034cb, 8c8e143, 3e6e170, d39047c, 6370a62, 89d74ac and 319b29d): original pictures as 1,654 SVG files from dev/build-art.cjs; the view in the address; no list cut silently, with kinodex.reviews.list offset and total (additive); shared state as in Lyra; a busy Host handled with retries and an in-page error with Retry; a not-found page for every address with no page; Letterboxd and IMDb layouts, including IMDb's filters column on Browse and its sub-page frame on the full cast, parents guide and episodes; a tab icon; browser checks of part 4 in Chromium and installed Google Chrome, with popups, fixed elements and layouts checked inside the window at two sizes; the layout comparison with IMDb, JustWatch and Letterboxd (21 pairs, 4 N/A, the Account page shown and not scored) in apps/kinodex/evidence/layout/; the 16 earlier reference captures, which showed unblurred posters and photos, removed from the evidence"
+      "package": "8333fee123eded675dca91d224816d0943f4cdd6",
+      "note": "GUI standard note of 2026-12-02 (docs/gui-standard.md, merged on main 4d815e7; packages 1f56e7d, 8099a0a, 41a986f, 1191063, ae034cb, 8c8e143, 3e6e170, d39047c, 6370a62, 89d74ac, 319b29d and 8333fee): original pictures as 1,654 SVG files from dev/build-art.cjs; the view in the address; no list cut silently, with kinodex.reviews.list offset and total (additive); shared state as in Lyra; a busy Host handled with retries and an in-page error with Retry; a not-found page for every address with no page; Letterboxd and IMDb layouts, including IMDb's filters column on Browse and its sub-page frame on the full cast, parents guide and episodes; a tab icon; browser checks of part 4 in Chromium and installed Google Chrome, with popups, fixed elements and layouts checked inside the window at two sizes; the layout comparison with IMDb, JustWatch and Letterboxd (21 pairs, 4 N/A, the Account page shown and not scored) in apps/kinodex/evidence/layout/; the 16 earlier reference captures, which showed unblurred posters and photos, removed from the evidence"
     }
   ]
 }
