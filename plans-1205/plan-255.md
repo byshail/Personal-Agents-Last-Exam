@@ -1,0 +1,8 @@
+# Tallyhorn #255 revision plan (Explore agent, 2026-12-05, at d0afe30)
+- Data is fully invented (dataset.json:4,13; README:548). 171 SVGs: 12 crests, 156 headshots, 3 portraits; drawn at gui/src/app.js:287-288, :455.
+- P1 (keep invented league): 12 Commons PD/CC photos of each club's namesake (heron, kestrel, sawbill, grebe, wren, plover, marten, shrike, bittern, ibex, crane, lantern) -> gui/public/img/clubs/<team_id>.jpg; optional 12 venue court photos; players/people = initials+jersey chips (no faces). CREDITS.json per file; dataset.json sources[] entry; Credits page; replace dev/build-art.cjs with dev/check-pictures.cjs; update assets.catalog.json:9, build-contracts.cjs:475, README 467-474/549, app.json:45, gui/README.md:43.
+- P2: switch to real NBA, reduced roster with Commons CC photos, team names text-only; gives real Nov-2026 anchor; full dataset/fixture/test rewrite.
+- Data gaps: no real records (no Nov-2026 anchor); empty months 2025-06, 2025-08, 2026-06, 2026-08.
+- Low pairs: fantasy-claims 0.36 (reference rows null: ESPN Recent Activity had 1 entry -> recapture with >=3); fantasy-players 0.45 (ESPN 2 side-by-side tables 585px; ours 1 wide table, rows 84 vs 48px, content 820 vs 1116). All fantasy pairs: top bar 203 vs 88 -> drop the scores strip on fantasy pages (browser.cjs:289,513,619,862 read strip on Scores pages only).
+- Warnings: shared frame (gap<=0.04): game, watch, scoreboard; borderline schedule 0.06; real: fantasy-matchup .10, player .18, fantasy-team .30, fantasy-players .30, fantasy-claims .41 (all point to fantasy-standings).
+- Tests: business.test.cjs:494-509 (rewrite); browser.cjs has no subset flag (full run only); re-measure fantasy pairs.
