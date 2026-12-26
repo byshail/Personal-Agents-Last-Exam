@@ -1,11 +1,11 @@
 {
   "schema": "kitewatch.walkthrough.v1",
   "app_id": "kitewatch",
-  "package_sha256": "0f584cd7a597ac1e9adbc863a56fc2084d78d634220c6903ce22c142bae5e13f",
+  "package_sha256": "ae1db64c82502bafd63c90ba1507e00adbf3eb995dd8fe188f4349a67683c7e2",
   "runtime_version": "1.6.0",
   "node": "v22.23.5",
   "passed": true,
-  "checks": 132,
+  "checks": 133,
   "check_labels": [
     "The run starts at the fixture clock with the fixture seed",
     "Example 1: before the cleanup the feed has watched_channel for Grumblecart and Yetiframe, new_from_subscription for Wobblejaw Pranks and a gaming shared_topic",
@@ -138,7 +138,8 @@
     "Extreme values: account.update, patch with auto_delete_months 0, -1, 2^53: each a named refusal or a valid result, never internal_error",
     "Extreme values: a write naming version epoch 0, -1 or 2^53, or revision -1 or 2^53, is refused (invalid_arguments or stale_version), never internal_error",
     "One instant: at one unchanged instant, create, rename, delete and create again of a playlist of one name, a comment, a subscription, feedback and a child's block all commit, each new record with a new ID",
-    "One instant: a genuine conflict at that instant keeps its own code (already_subscribed, already_recorded)"
+    "One instant: a genuine conflict at that instant keeps its own code (already_subscribed, already_recorded)",
+    "One instant: five comments and five replies in one thread made at that instant read in the order they were made (comments newest first, replies oldest first, reply notices newest first)"
   ],
   "figures": {
     "example1": {
@@ -380,7 +381,7 @@
       ]
     }
   },
-  "calls": 265,
+  "calls": 279,
   "trace": [
     {
       "seq": 1,
@@ -4355,6 +4356,216 @@
       "version": {
         "epoch": 2,
         "revision": 17
+      }
+    },
+    {
+      "seq": 266,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-71",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 267,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-72",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 19
+      }
+    },
+    {
+      "seq": 268,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-73",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 20
+      }
+    },
+    {
+      "seq": 269,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-74",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 21
+      }
+    },
+    {
+      "seq": 270,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-75",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 22
+      }
+    },
+    {
+      "seq": 271,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-76",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 23
+      }
+    },
+    {
+      "seq": 272,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#15",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "one-instant-reply-2",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 24
+      }
+    },
+    {
+      "seq": 273,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-77",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 25
+      }
+    },
+    {
+      "seq": 274,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/infra#15",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "one-instant-reply-4",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 26
+      }
+    },
+    {
+      "seq": 275,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.post",
+      "request_id": "one-instant-78",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 27
+      }
+    },
+    {
+      "seq": 276,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 27
+      }
+    },
+    {
+      "seq": 277,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.comments.thread",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 27
+      }
+    },
+    {
+      "seq": 278,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 27
+      }
+    },
+    {
+      "seq": 279,
+      "run": "one-instant",
+      "account": "kitewatch-ines",
+      "connection": "kitewatch-ines/agent#16",
+      "tool": "kitewatch.account.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 27
       }
     }
   ]

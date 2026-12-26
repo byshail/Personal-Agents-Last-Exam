@@ -1,6 +1,6 @@
 {
   "revision_2026_12_16": {
-    "recorded_at": "2026-12-22T10:00:51Z",
+    "recorded_at": "2026-12-26T20:32:23Z",
     "answers": {
       "re_review": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7760141292 (2026-12-16, at 9f309a11, package 031108c: \"Small fixes\")",
       "audit_of_7624e29": "an independent audit of the set 7624e29 / 53c1cf4 / a2c3a0f (2026-12-16): must-fix 8 only partly fixed, the guide drawer ignoring Escape at 390 px, no browser step for a record deleted from a second client, a stale message shown before the redraw, and two inaccuracies in these documents; with its open points and nits",
@@ -12,7 +12,8 @@
       "rules_for_a_change_still_being_saved": "a probe of the 9efa964 set (head 4ded2fb) found that in the Save dialog a second playlist ticked while the first tick's playlist was still being read was dropped without a word, its box left ticked; a closed list of rules for a change still being saved followed, the same for every App under review; 0e415e4 meets it",
       "late_answers": "a check of the 0e415e4 set (head 61c1113) found that a page read answered after a newer one painted its page over the newer page, which then stayed; 4a1809a fixes it. A check of 4a1809a found the Save dialog opening, and a failed History preview speaking, after their page was left; 60a7cfb fixes them",
       "re_review_of_2026_12_20": "the re-review of 01bd03d9 (2026-12-20) found the ten earlier points fixed and one must-fix: a channel could be approved and blocked at once; 150947c refuses it in kitewatch.supervision.update (channel_conflict) and the seed check, and the page offers neither; 053c05a says an approval counts only in approved-only mode; 1980816 dates a reply notice at the reply's posting time and refuses feedback on a deleted video",
-      "re_review_of_2026_12_22": "the re-review of 54d4156 (2026-12-22) found one must-fix: the channel page had no banner; fccdb21 adds a banner on every channel page, a wide strip of one of the channel's own video pictures chosen once per channel by dev/pick-banners.cjs, credited in Picture credits, and the guide's list of subscribed channels, the one other place where YouTube's pages of the layout pairs show pictures and Kitewatch's showed none; 7c46f60 and 9b4c9b2 keep every face and head in the strips whole"
+      "re_review_of_2026_12_22": "the re-review of 54d4156 (2026-12-22) found one must-fix: the channel page had no banner; fccdb21 adds a banner on every channel page, a wide strip of one of the channel's own video pictures chosen once per channel by dev/pick-banners.cjs, credited in Picture credits, and the guide's list of subscribed channels, the one other place where YouTube's pages of the layout pairs show pictures and Kitewatch's showed none; 7c46f60 and 9b4c9b2 keep every face and head in the strips whole",
+      "re_review_of_2026_12_26": "the re-review of 7237d69 (2026-12-26) found one must-fix: comments and replies posted at one clock time came back in a random order (5, 4, 1, 2, 3 on the page; a thread's replies over MCP in a different order from one run to the next), as a tie on the time went to comment_id, a hash of the request; feedback, notices and watch history sorted the same way. 31f52ba breaks a tie on the time by the order the records were added (their order in the stored list) for comments, replies, feedback, notices, History and its range-delete IDs, the feed's latest row and a child's rows, and among playlists of one name; e5f19bd keeps unsaved input when the page is drawn again; 0327f50 makes a panel closed without saving give up what was typed"
     },
     "superseded_in_this_branch": {
       "package_commit": "031108c77a097610196bbc1615d6e9933da09790",
@@ -104,21 +105,29 @@
         "package hash cf16316b2456b6fa2aed586c33bf528ee6aa4a4545aac7ef25871b8054f1f1b0"
       ],
       "seventeenth_docs_commit_of_this_revision": "54d4156950634724d87f81b86cc5b54610abdac1",
-      "why_17": "the re-review of 2026-12-22 found that the channel page had no banner"
+      "why_17": "the re-review of 2026-12-22 found that the channel page had no banner",
+      "sixteenth_code_commit_of_this_revision": "9b4c9b25adf11e7767dd1a7c74d580eaafbf8db7 (code hash eaf8ea8a651af579fb4f5868d73896b81c1bf78398b3762f8bd13c5b99b09c87), after fccdb21 and 7c46f60",
+      "its_evidence_commit_16": [
+        "99742807f1e439ba25ae04e1bbb275c85c5bd31c",
+        "package hash 0f584cd7a597ac1e9adbc863a56fc2084d78d634220c6903ce22c142bae5e13f"
+      ],
+      "eighteenth_docs_commit_of_this_revision": "5a46ff4167f9e9c2ab8642329876787eaa53816f",
+      "nineteenth_docs_commit_of_this_revision": "7237d6985701365cfc293bba5270798117bc61d7 (its wording on the screens left out and the banners)",
+      "why_18_19": "the re-review of 2026-12-26 found comments and replies posted at one clock time coming back in a random order"
     },
-    "code_commit": "9b4c9b25adf11e7767dd1a7c74d580eaafbf8db7",
-    "evidence_commit": "99742807f1e439ba25ae04e1bbb275c85c5bd31c",
-    "code_sha256": "eaf8ea8a651af579fb4f5868d73896b81c1bf78398b3762f8bd13c5b99b09c87",
+    "code_commit": "0327f50c408f4fd9e7e5fcb72fbf9436d5aa1619",
+    "evidence_commit": "092b978f3a81e9dec234b229bf18b7599ac3c585",
+    "code_sha256": "94b647901a1252649e4e2e0733be8d82be3fc58c76180637a421699b52380723",
     "code_sha256_covers": "apps/kitewatch/ without its top-level evidence/ folder, by the verifier's digestTree algorithm (apps/kitewatch/tests/code-hash.cjs); the browser report and the load check name it, with the code commit",
-    "app_package_commit": "99742807f1e439ba25ae04e1bbb275c85c5bd31c",
-    "app_package_sha256": "0f584cd7a597ac1e9adbc863a56fc2084d78d634220c6903ce22c142bae5e13f",
+    "app_package_commit": "092b978f3a81e9dec234b229bf18b7599ac3c585",
+    "app_package_sha256": "ae1db64c82502bafd63c90ba1507e00adbf3eb995dd8fe188f4349a67683c7e2",
     "app_package_sha256_covers": "every file under apps/kitewatch/, evidence/ included (runtime/verify.cjs); recorded only outside the package",
-    "app_package_git_tree": "7ac5d5798fb1354204ae279a5890bf1ab62456f2",
-    "code_git_tree": "2edc21e00e74bc9509b97551f12b5733f539c316",
-    "app_package_bytes": 86756597,
-    "app_package_files": 2058,
-    "evidence_bytes": 47123730,
-    "evidence_files": 334,
+    "app_package_git_tree": "16be6e0b787769b8d6a8ee0e6ae33d2dc486db23",
+    "code_git_tree": "02adbf7d4128318d16c7410654716936ec0f3824",
+    "app_package_bytes": 87189194,
+    "app_package_files": 2069,
+    "evidence_bytes": 47532273,
+    "evidence_files": 345,
     "evidence_moved": "docs/validation/kitewatch/evidence/ moved into apps/kitewatch/evidence/ (merged with layout/ and data/); paths in this file name the files where they are now",
     "package_hash_agrees_in": [
       "public-runtime.node22.json",
@@ -132,8 +141,8 @@
     "tested_node": "v22.23.5",
     "checks": {
       "business_tests": {
-        "tests": 69,
-        "pass": 69,
+        "tests": 70,
+        "pass": 70,
         "fail": 0,
         "node": "v22.23.5",
         "also_from_the_package_alone": true
@@ -143,8 +152,8 @@
         "passed": true
       },
       "mcp_walkthrough": {
-        "checks": 132,
-        "calls": 265,
+        "checks": 133,
+        "calls": 279,
         "passed": true,
         "extreme_values": {
           "checks": 12,
@@ -165,14 +174,21 @@
             "already_subscribed",
             "already_recorded"
           ]
+        },
+        "order_at_one_instant": {
+          "checks": 1,
+          "comments": 5,
+          "replies": 5,
+          "reply_events": 2,
+          "read": "comments.list newest first, the thread and the nested replies oldest first, the two reply notices newest first, the clock unchanged"
         }
       },
       "dataset_demo": {
         "checks": 72,
         "load_request_bytes": {
-          "ines": 1858771,
-          "joss": 1760820,
-          "ines_2026_slice": 1397727
+          "ines": 1856994,
+          "joss": 1759043,
+          "ines_2026_slice": 1396052
         },
         "passed": true
       },
@@ -194,62 +210,57 @@
       },
       "generators_byte_identical": "build-contracts, build-fixtures, import-real-catalog --offline, build-dataset, screen-frames.py (Python 3.13.18 with ocrmac and Pillow 13.0.0, in a virtual environment created on this machine on 2026-12-15; nothing installed this cycle) collect-pictures --offline and pick-banners, one command at a time, in a git archive copy of 9b4c9b2, on the cached answers and pictures: no difference (1,607 files written again); on 9b4c9b2 screen-frames.py was not run again (the virtual environment with ocrmac it needs is gone from this machine, and nothing was installed): its output dev/dataset/frame-picks.json and every input are unchanged since 60a7cfb, where it gave the same file; the other six gave no difference (1,606 files written again)",
       "browser": {
-        "checks": 281,
-        "steps": 243,
+        "checks": 285,
+        "steps": 247,
         "sequences": 33,
         "browser": "Google Chrome 159.0.8154.113",
-        "playwright": "1.65.1",
+        "playwright": "1.56.1",
         "passed": true,
-        "started_at": "2026-12-22T09:19:49.798Z",
-        "finished_at": "2026-12-22T09:41:15.265Z",
+        "started_at": "2026-12-26T19:52:54.888Z",
+        "finished_at": "2026-12-26T20:16:44.428Z",
         "expected_failures": 42,
-        "page_states_scanned": 243,
+        "page_states_scanned": 247,
         "scan_hits": 0,
         "controls_used": 234,
         "dead_controls": 0,
-        "code_sha256": "eaf8ea8a651af579fb4f5868d73896b81c1bf78398b3762f8bd13c5b99b09c87",
-        "code_commit": "9b4c9b25adf11e7767dd1a7c74d580eaafbf8db7",
+        "code_sha256": "94b647901a1252649e4e2e0733be8d82be3fc58c76180637a421699b52380723",
+        "code_commit": "0327f50c408f4fd9e7e5fcb72fbf9436d5aa1619",
         "code_tree_clean": true,
         "refusals_in_place_and_host_restart": "S7 (9 steps): 1-3 and 6 one character over the cap typed into the search box, the transcript search and both Supervision fields, over-cap words in the address (page stays, no read sent, next search works), the comment and playlist-name caps submitted one over in Kitewatch's words; 4 six address values no read would take (the nearest page with an inline note; a valid address none); 5 sub-reads refused with an injected invalid_arguments answer said in place, the own video read Not found, History's only read refused offering Go to Home and no Retry, Refresh bringing the parts back; 6 Back closes the Save dialog; 7-9 a real Host restart on the same port and state folder: the calm access-link message, 0 requests in the next 10 s, the old link calm with no Retry, the new link in the same tab opening Home",
         "s8_2c_2d_a4": "S8 (12 steps): 1 address numbers at 0, -1 and 2^53; 2-3 the history range pickers' bounds, days outside them set by script (no read), then a day inside; 4 the position slider at both ends; 5-7 internal_error on a part and on the own read, a Host HTTP 500, then Retry; 8-9 the own read of a standing page refused on Show more, Refresh and the End key (the page stays as drawn), then Show more and Refresh work; 10-11 Delete playlist's redirect showing its placeholders at once; 12 Back, Forward and a guide link closing the menu and the bell. A scan rule: no page state shows Core's or the Host's words",
         "s9_2d_a6_a4_a3_9b": "S9 (14 steps): 1-2 at 1360 and 390 px a playlist deleted by a second MCP client while its page is open turns to Not found by one background re-read (one quiet re-render), and Back, Forward and its address work; 3-4 with the re-read held by an open form, Refresh shows Not found; 5-6 a stale save on the deleted playlist ends on Not found, its message logged only over the redrawn page (re-read held 1.5 s); 7 a playlist renamed elsewhere: the message over the new name, and with the re-read failing (HTTP 500, injected) only the failure; 8-9 a video removed by Infra video.delete says No longer available by one re-read; 10-11 the guide drawer at 390 px and over a watch page at 1360 closing on Escape (focus on the menu button) and on a click outside; 12 a sort, Show more, the Transcript tab and a search tab dim the page under a loading bar while their read (held 1.5 s) is out; 13 a page change titles the tab Loading… at once; 14 a playlist created, deleted and created again under one name at one unchanged clock",
-        "rehearsals": "seven this set, with --out outside the package, three passing; the other four stopped on the drawer step's click outside the drawer, which the full-height drawer now covers, on the control sweep not seeing Show more open, on the test's click waiting for a redraw that Show more does not make, and on the banner credits showing a file name with a Kitewatch ID",
+        "rehearsals": "none this set: the browser test ran once, from the clean copy; the new steps were run first as standalone probes with the same actions and selectors, on the code before and after each commit",
         "aborted_requests": {
           "window_ms_around_a_navigation": 2000,
           "pictures_excluded": true,
-          "total": 14,
-          "in_navigation_windows": 14,
+          "total": 15,
+          "in_navigation_windows": 15,
           "outside": 0,
           "by_type": {
-            "fetch": 14
+            "fetch": 15
           }
         },
         "s9_new_steps": "15-16 at 1360 and 390 px: the Save dialog, a History Preview, a Supervision check and search as the child with its Show more, each read held 1.5 s, keep their part dimmed with \"Loading…\" and the loading bar; 17 at 1360 px: two Checks and two searches as the child that overlap (the first held 2.5 s) show one \"Loading…\" and then the answer for the words in the field; 18 at 390 px (step 17 until d32222c): the bell and a card's menu close the open guide drawer",
         "picture_cancelled": {
-          "total": 179,
-          "within_navigation_windows": 179,
+          "total": 111,
+          "within_navigation_windows": 111,
           "later": 0,
-          "navigated_while_loading": 179,
+          "navigated_while_loading": 111,
           "redrawn_while_loading": 0,
           "neither": 0,
           "start_unknown": 0,
           "later_list": []
         },
         "pictures_on_screen": {
-          "steps": 240,
-          "pictures": 3460,
+          "steps": 244,
+          "pictures": 3512,
           "skipped": 3,
           "not_loaded": 0
         },
         "new_this_round": "S6 opens a malformed address after each of the twelve views, directly and by a link from an open page; S7 checks the session message \"Your session has ended. Open Kitewatch again from your link.\" and no server, printed-link or access-link wording",
-        "new_this_set": "M1 steps 14-15: the 27 channel pages at 1360 and 390 px each show their banner above the picture and name, the picture banners.json names, loaded, at its stated place, and Picture credits lists each banner's picture as its credit names it; M1 steps 17-20: the guide lists what subscriptions.list gives (7, all 18 after Show more, 7 after Show fewer), an MCP subscriptions.delete takes a channel out at the 3-second check with no reload, Subscribe on its page puts it back at once, the drawer at 390 px; S9 clicks outside the drawer at the far right of the footer; the control sweep counts an opened disclosure (aria-expanded) as a reaction",
-        "new_steps_on_the_previous_code": "on 54d4156 a channel page has no banner and the guide no list, so M1 steps 14-15 and 17-20 fail there",
-        "run": "once, from a clean copy of 9b4c9b2 (a detached git worktree), output outside the package; the 137 screenshots whose screen changed come from this run (6 new), the other 56 are kept (pixel comparison: JPEG noise only)",
-        "connection_resets_from_the_test_s_own_cut_reads": {
-          "this_run": 119,
-          "run_of_1980816": 72,
-          "why": "each read of a page the test cuts now loses its subscriptions read too, and the page asks it again like any read"
-        }
+        "new_this_set": "W7 step 3: five comments and five replies posted through the page at an unchanged clock read 5 to 1 and 1 to 5, on the page and over MCP; W7 step 4: a comment and a reply typed and not posted stay when Reply opens a box and while another comment is deleted; W6 step 7: an Approve choice and words in Can Tali watch it? stay while the level changes twice; W5 step 8: + New playlist and Edit details, closed without saving, open again with the stored values, at once and after Move down; S9 step 7 also checks that Edit details stays open with the typed name after a stale save on a renamed playlist",
+        "new_steps_on_the_previous_code": "W7 step 3 fails on 7237d69 (the page showed 5, 1, 4, 3, 2); W7 step 4, W6 step 7 and the S9 check fail on 31f52ba; W5 step 8 fails on e5f19bd (standalone probes with the same actions and selectors)",
+        "run": "once, from a clean copy of 0327f50 (a detached git worktree), output outside the package; the 11 screenshots whose screen changed come from this run (4 new: w7-03, w7-04, w6-07, w5-08; changed: e1-10, w4-02, ev-01, ev-02, s6-06, s8-11, s9-14), the other 186 are kept (pixel comparison: at most 2 pixels differing by 64 of 255 or more)"
       },
       "load_check": {
         "tool": "apps/kitewatch/evidence/load-check.cjs",
@@ -258,26 +269,30 @@
         "mcp_clients": 2,
         "mcp_reads": [
           {
-            "ok": 867,
-            "locked": 1,
+            "ok": 789,
+            "locked": 0,
             "other": 0
           },
           {
-            "ok": 857,
+            "ok": 745,
             "locked": 0,
             "other": 0
           }
         ],
-        "page_answers": 87,
-        "page_400_403": 0,
+        "page_answers": 86,
+        "page_400_403": 2,
         "reached_screen": 0,
         "raw_text_on_screen": 0,
         "tool_discoveries_by_the_background_check": 0,
         "browser": "Google Chrome 159.0.8154.113",
         "passed": true,
-        "code_sha256": "eaf8ea8a651af579fb4f5868d73896b81c1bf78398b3762f8bd13c5b99b09c87",
-        "code_commit": "9b4c9b25adf11e7767dd1a7c74d580eaafbf8db7",
-        "note_9b4c9b2": "run again from the clean copy of 9b4c9b2, as each read of the page now also reads kitewatch.subscriptions.list for the guide"
+        "code_sha256": "94b647901a1252649e4e2e0733be8d82be3fc58c76180637a421699b52380723",
+        "code_commit": "0327f50c408f4fd9e7e5fcb72fbf9436d5aa1619",
+        "page_by_answer": {
+          "403 /api/call Business operation not permitted": 1,
+          "400 /api/call App is locked (Core, -32001)": 1
+        },
+        "note_0327f50": "run again from the clean copy of 0327f50; the two page answers the Host gave as busy (a lock 403 and a lock 400) were each asked again by the page, and nothing reached the screen"
       },
       "layout": {
         "desktop_average": 0.7476,
@@ -303,7 +318,8 @@
           ]
         },
         "scores_changed_to_two_decimals": 2,
-        "scores_changed_note": "desktop watch-later 0.66 on 031108c, 0.67 (0.6651) since 1544dd5; desktop channel 0.83 (0.8287) to 0.84 (0.8444) on 9b4c9b2, desktop average 0.7463 to 0.7476"
+        "scores_changed_note": "desktop watch-later 0.66 on 031108c, 0.67 (0.6651) since 1544dd5; desktop channel 0.83 (0.8287) to 0.84 (0.8444) on 9b4c9b2, desktop average 0.7463 to 0.7476",
+        "not_captured_on_0327f50": "no measured page changed: at rest every page draws the same markup and styles (the fields only gain a data-draft attribute), and every affected list read on the four seeds gives the same answer and order on 7237d69 and 0327f50 (one SHA-256, 3be60ffd6c69fbfe0935d4f69c7d74a699edfc6f902e248ec9b1eaf659b9367b)"
       },
       "evaluation_dataset": {
         "ines": {
@@ -339,17 +355,18 @@
         "seed_cap_bytes": 1950000
       },
       "main_merge_check": {
-        "main": "a5d737b532bbe3713d831ac755a0a163953011ff",
-        "main_checked": "the object in the shared repository by git ls-remote (PR #647: the review routing for Tasks; no runtime file and nothing under apps/)",
-        "merge_tree": "6f027aed9cb885474bc65e34d5b4145a0ab152b9",
+        "main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+        "main_checked": "the object fetched from the shared repository (PR #710: the proposal sync's cache reads; PR #487: the lifepack example's pinned sources; no runtime file and nothing under apps/ or docs/validation/)",
+        "merged_with": "0327f50c408f4fd9e7e5fcb72fbf9436d5aa1619 (the evidence and docs commits add only apps/kitewatch/evidence/ and docs/validation/, which main does not change)",
+        "merge_tree": "43685c4cc034b87fde351f158506efe29e6dfe24",
         "conflicts": 0,
         "verifier_on_merged_copy": {
           "checks": 52,
           "passed": true,
-          "package_sha256": "0f584cd7a597ac1e9adbc863a56fc2084d78d634220c6903ce22c142bae5e13f"
+          "package_sha256": "ae1db64c82502bafd63c90ba1507e00adbf3eb995dd8fe188f4349a67683c7e2"
         },
-        "business_tests_on_merged_copy": "69/69",
-        "walkthrough_on_merged_copy": "132 checks, 265 calls",
+        "business_tests_on_merged_copy": "70/70",
+        "walkthrough_on_merged_copy": "133 checks, 279 calls",
         "repository_suite_on_merged_copy": "22/22 stages"
       },
       "extreme_values": {
@@ -379,7 +396,7 @@
         "gui": "history range pickers carry min 2000-01-01 and max today, with Kitewatch's message for a day outside them before any read; 0, -1 and 2^53 in an address show the nearest page with its note; the position slider clamps; an unknown answer (internal_error, a Host error page) says \"Kitewatch couldn’t answer just now.\""
       },
       "ci_job_reproduced": {
-        "command": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+        "command": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
         "result": "kitewatch: PASS",
         "selection": {
           "full": false,
@@ -387,7 +404,7 @@
             "kitewatch"
           ]
         },
-        "package_sha256": "0f584cd7a597ac1e9adbc863a56fc2084d78d634220c6903ce22c142bae5e13f"
+        "package_sha256": "ae1db64c82502bafd63c90ba1507e00adbf3eb995dd8fe188f4349a67683c7e2"
       },
       "load_time": {
         "how": "headless installed Chrome, a probe kept outside the repository: seconds until the page's first real content is drawn (not busy, no placeholder) and every /api call before it; Home by the access link, other pages in a new tab of the signed-in session, then reloaded; each row counts the calls of its own tab only",
@@ -1017,11 +1034,12 @@
       "reply_notice_and_feedback": "a reply's comment_reply notice is dated at the reply's posted_at (the dataset's consistency check finds no problem after the run's reply event); not_interested on a deleted video is video_unavailable",
       "extra_states": {
         "tool": "apps/kitewatch/evidence/extra-states.cjs",
-        "steps": 5,
+        "steps": 8,
         "passed": true,
         "browser": "Google Chrome 159.0.8154.113",
-        "on": "the code of 9b4c9b2",
-        "new_step": "Picture credits scrolled to its Channel banners section (extra-04): Channel banners (27); the first row: “Jet Propulsion Laborat...; gui/public/img/banners.json: 27 banners; 27 rows name its file"
+        "on": "the code of 0327f50, from the clean copy",
+        "new_steps": "6: five comments and five replies at one clock, 5 to 1 and 1 to 5 at 1360 and 390 px and over MCP (extra-05, extra-06, extra-07); 7: a comment and a reply kept while another comment is deleted (extra-08, extra-09); 8: Edit details closed without saving and opened again with the stored values (extra-10, extra-11)",
+        "earlier_pictures": "extra-01 to extra-04 pixel for pixel as committed, kept"
       },
       "channel_banners": {
         "where": "above the channel's picture and name on every channel page, at every width: a 6.2:1 strip of one of the channel's own video pictures, cropped by the page; no picture file added, nothing fetched",
@@ -1051,7 +1069,23 @@
         "added": "both",
         "left_out": "YouTube's Shorts shelves (search and history), as Kitewatch has no Shorts"
       },
-      "coverage_unchanged": "no seed, fixture or dataset file changed in this set; coverage-report.cjs gives the same coverage.json and coverage-joss.json byte for byte"
+      "coverage_unchanged": "no seed, fixture or dataset file changed since 9b4c9b2; coverage.json and coverage-joss.json stand",
+      "order_on_the_seeds": {
+        "reads": "notices.list, feedback.list, history.list to the last row, feed.get, playlists.list, comments.list (mine and for each video with comments), comments.thread for each top-level comment, supervision.history",
+        "seeds": "Ines at her clock, the same after the run's events, Joss, the fixture and the task data",
+        "codes": [
+          "7237d6985701365cfc293bba5270798117bc61d7",
+          "0327f50c408f4fd9e7e5fcb72fbf9436d5aa1619"
+        ],
+        "sha256_on_each": "3be60ffd6c69fbfe0935d4f69c7d74a699edfc6f902e248ec9b1eaf659b9367b",
+        "same_time_ties_in_the_seeds": 0
+      },
+      "unsaved_input": {
+        "probe": "standalone, headless installed Chrome at 1360 px, kept outside the repository",
+        "on_31f52ba": "9 of 9 cases lost what was typed or chosen; the 3-second check did not redraw while the comment box had the focus",
+        "on_e5f19bd": "every field kept, with the focus and the caret after a held re-read; a closed panel brought an abandoned name back",
+        "on_0327f50": "14 of 14 and 3 of 3 cases pass: kept while open, and a panel closed without saving (by its summary or Escape) opens again with the stored values"
+      }
     },
     "level_changes": {
       "catalogue": 0,
@@ -1422,9 +1456,9 @@
       "synthetic_channel": "Fennel Ridge Skywatch, the pseudonymous channel that carries the run's simulated events, is synthetic and keeps the description written for it"
     },
     "code_commits_of_this_set": [
-      "fccdb21e6b2c4e80635a4a509319584907940a92 (a banner on every channel page, chosen by dev/pick-banners.cjs and credited in Picture credits; the guide's list of subscribed channels; the phone guide drawer the height of the window)",
-      "7c46f60a5e75dcdd2be63cbc2a70b2ce97dcacd6 (stated strip places for Doc's Yo-Yo Videos, 2026 Presentations and Johnson Space Center, so that no face or head is cut)",
-      "9b4c9b25adf11e7767dd1a7c74d580eaafbf8db7 (Lunatics Project's tutorials take their creator's thumbnail, as each of their frames cut a head or a face, or was a program's screen, a diagram or code)"
+      "31f52bab0dc2cbfd32063f63544c2548c992eece (records made at one instant keep the order they were made: comments, replies, feedback, notices, History and its range-delete IDs, the feed's latest row, a child's rows, and playlists of one name; the README sentence came with 0327f50)",
+      "e5f19bd94580530e36dcf03b77c2c1b13abebc9e (unsaved input stays when the page is drawn again: comment and reply boxes, the Approve and Block menus, + New playlist and Edit details, the range days, the two Supervision searches and the top bar's search words, with the focus and the caret)",
+      "0327f50c408f4fd9e7e5fcb72fbf9436d5aa1619 (a panel closed without saving gives up what was typed; the README sentence on records made at one instant names its lists)"
     ],
     "real_text_licences": {
       "commons_description_and_timed_text": "Commons' text licence, CC BY-SA 4.0",

@@ -1,7 +1,7 @@
 {
   "schema": "kitewatch.dataset-demo.v1",
   "app_id": "kitewatch",
-  "package_sha256": "0f584cd7a597ac1e9adbc863a56fc2084d78d634220c6903ce22c142bae5e13f",
+  "package_sha256": "ae1db64c82502bafd63c90ba1507e00adbf3eb995dd8fe188f4349a67683c7e2",
   "node": "v22.23.5",
   "dataset": {
     "ines": {
