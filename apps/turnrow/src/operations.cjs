@@ -67,13 +67,18 @@ function offerOf(S, listingId) {
   if (S.idx.market.has(listingId)) return V.offer(S, 'market', S.idx.market.get(listingId));
   return V.offer(S, 'own', c.get(S.idx.listings, listingId, 'Listing'));
 }
+// Cheapest first. At one all-in price the person's own listings come first, in the order they were made (their IDs hash
+// the request), then other fans' listings by listing ID (given by the seed or by Infra).
 function listingsSearch(S, args) {
   c.get(S.idx.shows, args.show_id, 'Show');
+  const made = new Map(S.data.listings.map((l, i) => [l.listing_id, i]));
+  const tie = (a, b) => a.kind !== b.kind ? (a.kind === 'own' ? -1 : 1)
+    : a.kind === 'own' ? made.get(a.record.listing_id) - made.get(b.record.listing_id) : a.record.listing_id.localeCompare(b.record.listing_id);
   const found = V.buyable(S, args.show_id).filter(o => {
     const allowed = P.quantities(o.split, o.seats.length), seats = args.quantity === undefined ? o.seats : P.allocate(o.seats, args.quantity);
     return (args.quantity === undefined || allowed.includes(args.quantity)) && (args.section_ids === undefined || args.section_ids.includes(o.section_id))
       && (args.max_all_in_per_ticket_cents === undefined || o.all_in <= args.max_all_in_per_ticket_cents) && (!args.adjacent_only || P.adjacent(seats));
-  }).sort((a, b) => a.all_in - b.all_in || a.record.listing_id.localeCompare(b.record.listing_id));
+  }).sort((a, b) => a.all_in - b.all_in || tie(a, b));
   return {total: found.length, listings: found.slice(0, args.limit ?? 50).map(o => V.offerOut(S, o, args.quantity))};
 }
 const listingsGet = (S, args) => ({listing: V.offerOut(S, offerOf(S, args.listing_id), args.quantity)});

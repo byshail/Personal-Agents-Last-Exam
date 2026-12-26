@@ -1060,6 +1060,22 @@ test('Records made at one instant list newest first in the order they were made,
   }
 });
 
+test('listings.search at one all-in price gives the person\'s own listings first, in the order they were made, whatever their request IDs, then other fans\' by listing ID', () => {
+  for (const keys of ['first', 'zz-other', 'k3', 'abc']) {
+    const f = request(1), made = [9, 10].map(n => f.call('turnrow.listings.create', {ticket_ids: [F(n)], price_per_ticket_cents: 9000, split_rule: 'any',
+      delivery_method: 'mobile_transfer', request_id: keys + '-seat-' + n}).listing.listing_id);
+    const found = f.call('turnrow.listings.search', {show_id: SC, limit: 200}).listings, own = found.filter(l => l.own);
+    assert.deepEqual(ids(own, 'listing_id'), made, keys);
+    assert.equal(own[0].all_in_per_ticket_cents, own[1].all_in_per_ticket_cents);
+    // Cheapest first; at one price, own listings before other fans', and other fans' by listing ID.
+    for (let i = 1; i < found.length; i++) {
+      const [a, b] = [found[i - 1], found[i]];
+      assert.ok(a.all_in_per_ticket_cents < b.all_in_per_ticket_cents || a.all_in_per_ticket_cents === b.all_in_per_ticket_cents
+        && (a.own && !b.own || a.own === b.own && (a.own || a.listing_id < b.listing_id)), keys + ': ' + a.listing_id + ' before ' + b.listing_id);
+    }
+  }
+});
+
 test('notices.list pages through every notice: total counts them all, offset and limit give each once, newest first, and next_offset ends at null', () => {
   // The example 1 seed with 230 more notices, a few at one instant, so that they run past one page of 200.
   const seed = structuredClone(sellPair);

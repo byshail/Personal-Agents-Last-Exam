@@ -1235,6 +1235,23 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         !!p.refundable_until && said === words && after > renders && now.status !== 'refunded' && now.refunded_cents === 0, {said, words, renders, after, status: now.status});
       return 'Status "' + said + '"; redraws ' + renders + ' → ' + after + ' (MCP: ' + now.status + ', refunded ' + money(now.refunded_cents) + ')';
     });
+    await step(pageMC, 'Over MCP, list Hänsel und Gretel seat 9, then seat 10, each at €90.00 with any split. Open the event page for 1 ticket, then sort by soonest delivery.',
+      'Both listings read "Your listing" at the same price, seat 9\'s first (the order they were made), in both sorts, as listings.search gives them.', async () => {
+      const made = [];
+      for (const n of [9, 10]) made.push((await mc.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-' + n], price_per_ticket_cents: 9000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing.listing_id);
+      const ownOrder = async () => {
+        if (await pageMC.locator('[data-action=more]').count()) await pageMC.click('[data-action=more]');
+        return pageMC.locator('.tr-ticket[data-listing]').evaluateAll((xs, ids) => xs.map(x => x.dataset.listing).filter(id => ids.includes(id)), made);
+      };
+      await nav(pageMC, '#/show/' + SC + '/1');
+      const cheapest = await ownOrder();
+      await nav(pageMC, '#/show/' + SC + '/1/////delivery');
+      const soonest = await ownOrder();
+      const mcp = (await mc.agent.call('turnrow.listings.search', {show_id: SC, quantity: 1, limit: 200})).listings.filter(l => l.own);
+      check('W1 the person\'s own listings at one price show in the order they were made, as listings.search gives them, cheapest first and by soonest delivery',
+        same(mcp.map(l => l.listing_id), made) && mcp[0].all_in_per_ticket_cents === mcp[1].all_in_per_ticket_cents && same(cheapest, made) && same(soonest, made), {made, mcp: mcp.map(l => l.listing_id), cheapest, soonest});
+      return 'Made ' + made.length + ' listings; the page shows them in that order (cheapest first and soonest delivery), as MCP listings.search does, at ' + money(mcp[0].all_in_per_ticket_cents) + ' each';
+    });
     await step(pageMC, 'Infra loads the account again with 200 more notices (261 in all) at the dataset clock. Open Notices, then click "Show 61 more notices".',
       'Notices says "261 notices, newest first; the newest 200 are shown" above 200 notices, with "Show 61 more notices"; after it all 261 are listed and the button is gone. Over MCP notices.list gives the same total.', async () => {
       const seed = data('seed.json'), dataset = data('dataset.json'), title = seed.shows.find(x => x.show_id === SJ).title;
