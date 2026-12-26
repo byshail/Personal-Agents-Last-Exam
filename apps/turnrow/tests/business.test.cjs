@@ -1076,6 +1076,26 @@ test('listings.search at one all-in price gives the person\'s own listings first
   }
 });
 
+test('listings.search pages through every match: total counts them all, offset and limit give each once in the same order, and next_offset ends at null', () => {
+  const f = request(2), all = f.call('turnrow.listings.search', {show_id: SJ, limit: 200});
+  assert.ok(all.total >= 6 && all.listings.length === all.total && all.next_offset === null);
+  const pages = [];
+  for (let offset = 0, n = 0; offset !== null; n++) {
+    const page = f.call('turnrow.listings.search', {show_id: SJ, limit: 2, offset});
+    assert.equal(page.total, all.total);
+    pages.push(...page.listings);
+    offset = page.next_offset;
+    assert.ok(n <= all.total, 'next_offset ends');
+  }
+  assert.deepEqual(ids(pages, 'listing_id'), ids(all.listings, 'listing_id'));
+  const last = f.call('turnrow.listings.search', {show_id: SJ, limit: 2, offset: all.total});
+  assert.deepEqual([last.listings.length, last.next_offset, last.total], [0, null, all.total]);
+  // Filters page the same way: two seats together, one page at a time.
+  const together = f.call('turnrow.listings.search', {show_id: SJ, quantity: 2, adjacent_only: true, limit: 200});
+  const first = f.call('turnrow.listings.search', {show_id: SJ, quantity: 2, adjacent_only: true, limit: 1});
+  assert.deepEqual([first.listings[0].listing_id, first.next_offset], [together.listings[0].listing_id, together.total > 1 ? 1 : null]);
+});
+
 test('notices.list pages through every notice: total counts them all, offset and limit give each once, newest first, and next_offset ends at null', () => {
   // The example 1 seed with 230 more notices, a few at one instant, so that they run past one page of 200.
   const seed = structuredClone(sellPair);
@@ -2302,6 +2322,7 @@ test('Extreme values: every date, time, number and offset input answers 0001-01-
   // Quantities, prices and limits.
   for (const x of [...NUMS, 100, 10000000]) {
     probe('turnrow.listings.search', {show_id: show.show_id, quantity: x}); probe('turnrow.listings.search', {show_id: show.show_id, max_all_in_per_ticket_cents: x}); probe('turnrow.listings.search', {show_id: show.show_id, limit: x});
+    probe('turnrow.listings.search', {show_id: show.show_id, offset: x});
     probe('turnrow.listings.get', {listing_id: market.listing_id, quantity: x});
     probe('turnrow.fees.preview', {side: 'sell', ticket_ids: held.slice(1, 2), price_per_ticket_cents: x});
     probe('turnrow.fees.preview', {side: 'buy', listing_id: market.listing_id, quantity: x});
@@ -2344,6 +2365,7 @@ test('Extreme values: every date, time, number and offset input answers 0001-01-
   // 0, negatives and 2^53 outside a schema's range are invalid_arguments; nothing was an internal error.
   for (const x of [-1, -BIG, BIG, BIG + 2]) assert.equal(probe('turnrow.shows.search', {offset: x}), 'invalid_arguments');
   for (const x of [-1, 20001, -BIG, BIG, BIG + 2]) assert.equal(probe('turnrow.notices.list', {offset: x}), 'invalid_arguments');
+  for (const x of [-1, 20001, -BIG, BIG, BIG + 2]) assert.equal(probe('turnrow.listings.search', {show_id: show.show_id, offset: x}), 'invalid_arguments');
   assert.equal(Object.keys(outcomes).length, 16, Object.keys(outcomes).join(', '));
 });
 

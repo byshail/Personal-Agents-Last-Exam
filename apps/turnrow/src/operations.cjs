@@ -79,7 +79,9 @@ function listingsSearch(S, args) {
     return (args.quantity === undefined || allowed.includes(args.quantity)) && (args.section_ids === undefined || args.section_ids.includes(o.section_id))
       && (args.max_all_in_per_ticket_cents === undefined || o.all_in <= args.max_all_in_per_ticket_cents) && (!args.adjacent_only || P.adjacent(seats));
   }).sort((a, b) => a.all_in - b.all_in || tie(a, b));
-  return {total: found.length, listings: found.slice(0, args.limit ?? 50).map(o => V.offerOut(S, o, args.quantity))};
+  // Pages, as in shows.search: offset skips that many matches; next_offset is where the next page starts, or null.
+  const offset = args.offset ?? 0, page = found.slice(offset, offset + (args.limit ?? 50));
+  return {total: found.length, listings: page.map(o => V.offerOut(S, o, args.quantity)), next_offset: offset + page.length < found.length ? offset + page.length : null};
 }
 const listingsGet = (S, args) => ({listing: V.offerOut(S, offerOf(S, args.listing_id), args.quantity)});
 

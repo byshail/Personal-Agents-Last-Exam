@@ -984,22 +984,31 @@ async function showEvent(r) {
   setVersion(shown);
   r.title = show.title;
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
-  // `all`: every section's listings (up to 200), for the chart's prices and counts; `market`: the listings shown, read
-  // for the chosen section on its own, so a section never reads empty because its listings fell outside those 200.
+  // `all`: every section's listings, read page by page (next_offset, up to 25 pages of 200), for the chart: so every
+  // section with tickets has its button, price and count. `market`: the listings shown, read for the chosen section on
+  // its own (also page by page) when one is chosen.
   const tickets = async args => {
     try {return await call(T.market, args);}
     catch (error) {
       if (error.code !== 'invalid_arguments') throw error;
       const note = 'Turnrow could not read the tickets with these choices, so none are listed. Change a choice above.';
       if (!notes.includes(note)) notes.push(note);
-      return {listings: [], total: 0, version: shown.version};
+      return {listings: [], total: 0, version: shown.version, next_offset: null};
     }
   };
-  const all = await tickets(filters);
+  const everyPage = async args => {
+    const first = await tickets(args);
+    for (let n = 1; first.next_offset !== null && first.next_offset !== undefined && n < 25; n++) {
+      const page = await tickets({...args, offset: first.next_offset});
+      first.listings.push(...page.listings); first.next_offset = page.next_offset;
+    }
+    return first;
+  };
+  const all = await everyPage(filters);
   const [wallet, venue] = [await call(T.wallet, {show_id: id}), await venueOf(show.venue.venue_id)];
   if (section && !venue.venue.sections.some(x => x.section_id === section)) {notes.push('That section is not in this venue, so every section is shown.'); section = '';}
   setVersion(all);
-  const market = section ? await tickets({...filters, section_ids: [section]}) : all;
+  const market = section ? await everyPage({...filters, section_ids: [section]}) : all;
   const listings = [...market.listings];
   if (soonest) listings.sort((x, y) => Date.parse(x.for_quantity.deliver_by) - Date.parse(y.for_quantity.deliver_by) || x.for_quantity.all_in_per_ticket_cents - y.for_quantity.all_in_per_ticket_cents);
   const stats = new Map();
@@ -1137,13 +1146,16 @@ function checkout(show, venue, l, quantity) {
   const q = l.for_quantity, key = location.hash, kept = typedMax?.key === key ? typedMax : null;
   const max = amountIn('max_total', kept ? null : q.total_cents, {min: '0', 'data-self-kept': ''});
   if (kept) max.value = kept.value;
-  // A kept maximum the total has since risen above: said at once, and Buy sends nothing until the maximum is raised.
+  // A maximum below the total is never sent: Buy says so instead, naming the total. One kept from before a redraw that
+  // the total has since risen above is said at once. The words follow the field: typing clears them, and a maximum
+  // left below the total is said again, with its own amount.
   let moved = !!kept && kept.total !== q.total_cents;
-  const below = () => moved && cents(max.value) !== null && cents(max.value) < q.total_cents;
-  const belowText = () => 'The total is now ' + money(q.total_cents) + ', above the maximum of ' + money(cents(max.value)) + ' you entered. Raise the maximum to buy these tickets.';
-  max.addEventListener('input', () => {typedMax = {key, value: max.value, total: q.total_cents}; moved = false;});
+  const below = () => cents(max.value) !== null && cents(max.value) < q.total_cents;
+  const belowText = () => 'The total is ' + (moved ? 'now ' : '') + money(q.total_cents) + ', above the maximum of ' + money(cents(max.value)) + ' you entered. Raise the maximum to buy these tickets.';
   const buyError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
-  if (below()) buyError.textContent = belowText();
+  max.addEventListener('input', () => {typedMax = {key, value: max.value, total: q.total_cents}; moved = false; buyError.textContent = '';});
+  max.addEventListener('change', () => {if (below()) buyError.textContent = belowText();});
+  if (moved && below()) buyError.textContent = belowText();
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
     checkoutPictures(show, venue, l),
     el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + (quantity === 1 ? '' : ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side')) + ' · sold by ' + (l.own ? 'you' : 'another fan')),

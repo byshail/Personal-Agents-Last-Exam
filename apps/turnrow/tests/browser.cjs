@@ -714,15 +714,19 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && 2 * (chosen.for_quantity.price_per_ticket_cents + chosen.for_quantity.buyer_fee_per_ticket_cents) === chosen.for_quantity.total_cents, {shown, preview});
       return body;
     });
-    await step(page, 'Press Escape to close the price breakdown, type a maximum total €1.00 below the shown total and click "Buy".', 'The dialog closes, aria-expanded goes back to "false" and the focus to "Price breakdown"; Turnrow refuses the purchase: the total is above the maximum; nothing is charged.', async () => {
+    await step(page, 'Press Escape to close the price breakdown, type a maximum total €1.00 below the shown total and click "Buy".', 'The dialog closes, aria-expanded goes back to "false" and the focus to "Price breakdown"; the checkout says the total is above the maximum, naming both, and sends nothing; nothing is charged.', async () => {
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]'));
       const pbClosed = await collapsed(page, '[data-action=price-breakdown]'), pbFocus = await focusedOn(page, '[data-action=price-breakdown]');
       check('A6 Escape closes the price breakdown, aria-expanded is "false" again and the focus is back on its button', pbClosed && pbFocus, {expanded: await expanded(page, '[data-action=price-breakdown]'), focus: await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 90))});
       check('A6 Buy opens no dialog (it buys at once, with the maximum total as its guard), so it carries no aria-haspopup', (await page.getAttribute('[data-action=buy]', 'aria-haspopup')) === null);
       await page.fill('input[name=max_total]', String((chosen.for_quantity.total_cents - 100) / 100));
-      await page.click('[data-action=buy]'); await refused(page, 'price_above_max');
-      check('W4 a maximum below the total buys nothing', (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length === 0);
-      return 'Status "' + (await text(page, '#status')) + '"';
+      const sentBefore = page.calls.filter(c => c.tool === 'turnrow.purchases.create').length;
+      await page.click('[data-action=buy]');
+      const said = await text(page, '[data-checkout] [data-form-error]'), sent = page.calls.filter(c => c.tool === 'turnrow.purchases.create').length - sentBefore;
+      check('W4 a maximum below the total is checked on the page: the checkout names the total and the maximum, sends nothing, and nothing is bought',
+        said === 'The total is ' + money(chosen.for_quantity.total_cents) + ', above the maximum of ' + money(chosen.for_quantity.total_cents - 100) + ' you entered. Raise the maximum to buy these tickets.'
+        && sent === 0 && (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length === 0, {said, sent});
+      return 'Checkout: "' + said + '"; purchase calls sent: ' + sent;
     });
     let purchase;
     await step(page, 'Set the maximum total to the shown total and click "Buy".', 'One purchase of the pair; the page moves to Purchases.', async () => {
@@ -1173,6 +1177,25 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         Math.round(Number(kept) * 100) === typedCents && total > typedCents && said === words && afterBuy === words && sentBuys === 0 && bought === 0, {kept, total, said, afterBuy, sentBuys, bought});
       return 'Maximum kept at €' + kept + '; total now ' + money(total) + '; "' + said + '"; "Buy" sent ' + sentBuys + ' purchase calls (MCP: ' + bought + ' purchases)';
     });
+    await step(pageMC, 'Raise the maximum to €1.00 above the new total; then lower it to €1.00 below the total, leave the field and click "Buy".',
+      'Raising the maximum clears the warning at once, and it stays clear after leaving the field. The lowered maximum is said again with its own amount, and "Buy" sends nothing.', async () => {
+      const total = await totalOf(pageMC), warning = () => text(pageMC, '[data-checkout] [data-form-error]');
+      await pageMC.fill('input[name=max_total]', ((total + 100) / 100).toFixed(2));
+      const whileTyping = await warning();
+      await pageMC.evaluate(() => document.activeElement.blur());
+      const afterLeaving = await warning();
+      await pageMC.fill('input[name=max_total]', ((total - 100) / 100).toFixed(2));
+      await pageMC.evaluate(() => document.activeElement.blur());
+      const lowered = await warning();
+      const sentBefore = pageMC.calls.filter(c => c.tool === 'turnrow.purchases.create').length;
+      await pageMC.click('[data-action=buy]');
+      const afterBuy = await warning(), sent = pageMC.calls.filter(c => c.tool === 'turnrow.purchases.create').length - sentBefore;
+      const bought = (await mc.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length;
+      const words = 'The total is ' + money(total) + ', above the maximum of ' + money(total - 100) + ' you entered. Raise the maximum to buy these tickets.';
+      check('W4 the checkout warning follows the maximum: raising it clears the old words at once, and a maximum left below the total is said with its own amount; "Buy" sends nothing',
+        whileTyping === '' && afterLeaving === '' && lowered === words && afterBuy === words && sent === 0 && bought === 0, {whileTyping, afterLeaving, lowered, afterBuy, sent, bought});
+      return 'Raised: "' + whileTyping + '" (empty), after leaving: "' + afterLeaving + '" (empty); lowered: "' + lowered + '"; "Buy" sent ' + sent + ' purchase calls (MCP: ' + bought + ' purchases)';
+    });
     const phoneMC = await open(mc, PHONE);
     await step(phoneMC, 'At 390 px, open the same pair and leave the maximum as it is. Infra raises the pair to €17.00 a ticket (09:28), and the page is drawn anew in the background.',
       'The untouched maximum follows the new total, with nothing said against it; the page fits the width.', async () => {
@@ -1189,22 +1212,27 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         {first, before, value, total, said, width});
       return 'Maximum €' + first + ' → €' + value + ' with the total ' + money(before) + ' → ' + money(total) + ' (MCP ' + money(listing.for_quantity.total_cents) + '); width ' + width + ' px';
     });
-    await step(pageMC, 'Infra adds 201 pairs in Block A at €20.00 a ticket and one pair in Block B at €50.00 to Hertha BSC v SV Darmstadt 98 (one market.update at 09:30). Open the event page with Block B chosen.',
-      'Block B\'s pair is listed, although it is not among the 200 cheapest listings: the page reads Block B on its own. The banner says the chart\'s prices and counts cover 200 of the listings. Over MCP the list is listings.search for Block B.', async () => {
+    await step(pageMC, 'Infra adds 201 pairs in Block A at €20.00 a ticket and one pair in Block B at €50.00 to Hertha BSC v SV Darmstadt 98 (one market.update at 09:30). Open the event page, then click Block B on the seating plan.',
+      'The page reads the listings page by page, so the seating plan offers Block B, the dearest and outside the 200 cheapest, with its price and count, and no notice says that only some listings are covered. Block B then lists its pair, read for Block B on its own. Over MCP the counts match listings.search.', async () => {
       await mc.world.apply({event_id: 'browser-mc-many', at: '2026-12-03T09:30:00+01:00', operation: 'market.update', payload: {changes: [
         ...pairsIn('A').slice(0, 201).map((x, i) => addPair('mkt-browser-a-' + i, 'A', x, 2000)), addPair('mkt-browser-b-0', 'B', pairsIn('B')[0], 5000)]}});
       const from = pageMC.calls.length;
-      await nav(pageMC, '#/show/' + SJ + '/2/B');
+      await nav(pageMC, '#/show/' + SJ + '/2');
+      const every = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 200}), rest = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 200, offset: 200});
+      const chip = await pageMC.locator('.tr-map [data-section="B"]').getAttribute('aria-label'), partial = await pageMC.locator('[data-banner^=partial]').count();
+      const heading = await text(pageMC, '.tr-count');
+      await click(pageMC, '.tr-map [data-section="B"]');
       const sent = pageMC.calls.slice(from).filter(c => c.tool === 'turnrow.listings.search').map(c => JSON.parse(c.key).arguments);
       const shown = await pageMC.locator('.tr-ticket[data-listing]').evaluateAll(xs => xs.map(x => x.dataset.listing));
-      const every = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 200}), inB = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, section_ids: ['B'], limit: 200});
-      const banner = await text(pageMC, '[data-banner=partial]'), count = await text(pageMC, '.tr-count');
-      check('W1 a chosen section is read on its own: Block B\'s pair, outside the 200 cheapest, is listed, and the chart\'s counts come from the read of every section',
-        !every.listings.some(l => l.section_id === 'B') && same(shown, inB.listings.map(l => l.listing_id)) && same(shown, ['mkt-browser-b-0'])
-        && sent.some(x => same(x.section_ids, ['B'])) && sent.some(x => x.section_ids === undefined)
-        && banner.startsWith('Showing 200 of ' + every.total.toLocaleString('en-US') + ' listings for 2 tickets') && count === '1 listing for 2 tickets in ' + SECTION_NAME.get('B') + ', cheapest first',
-        {shown, sent, banner, count, total: every.total});
-      return count + '; "' + banner + '" (MCP: ' + every.total + ' listings in every section, 200 read; ' + inB.total + ' in Block B)';
+      const inB = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, section_ids: ['B'], limit: 200});
+      const b = inB.listings[0].for_quantity.all_in_per_ticket_cents;
+      check('W1 the seating plan offers every section with tickets: Block B, outside the 200 cheapest, has its button with its price and count, the listings are read page by page with no partial notice, and Block B lists its pair from its own read',
+        !every.listings.some(l => l.section_id === 'B') && every.next_offset === 200 && rest.listings.some(l => l.section_id === 'B') && rest.next_offset === null
+        && chip === SECTION_NAME.get('B') + ', 1 listing, from ' + money(b) + ' each including fees' && partial === 0
+        && heading === count(every.total, 'listing') + ' for 2 tickets, cheapest first' && sent.some(x => x.offset === 200 && x.section_ids === undefined)
+        && sent.some(x => same(x.section_ids, ['B'])) && same(shown, inB.listings.map(l => l.listing_id)) && same(shown, ['mkt-browser-b-0']),
+        {chip, partial, heading, sent, shown, total: every.total});
+      return heading + '; Block B on the plan: "' + chip + '"; then ' + (await text(pageMC, '.tr-count')) + ' (MCP: ' + every.total + ' listings, pages of 200 with next_offset ' + every.next_offset + ' then ' + rest.next_offset + ')';
     });
     await step(phoneMC, 'At 390 px, open the event page with Block B chosen.', 'Block B lists its pair, and the page fits the width.', async () => {
       await nav(phoneMC, '#/show/' + SJ + '/2/B');
