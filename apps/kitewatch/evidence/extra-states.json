@@ -43,8 +43,33 @@
       "observed": "Channel banners (27); the first row: “Jet Propulsion Laboratory: a wide crop of the picture credited as Underwater Robots for Space Exploration - videographer of the year · frame of the video at 20% (15 s), in place of its poster frame, which is mostly text · NASA Jet Propulsion Laboratory · Public domain · Wikimedia Commons”",
       "readback": "gui/public/img/banners.json: 27 banners; 27 rows name its file",
       "screenshot": "extra-04.jpg"
+    },
+    {
+      "n": 6,
+      "action": "On Look into the stunning RCW 38 star cluster, a video with no comments, post “Comment 1 of 5” to “Comment 5 of 5” one after another, then “Reply 1 of 5” to “Reply 5 of 5” under the first, while the clock stands still; look at it at 1360 and 390 px.",
+      "observed": "At 1360 px: Comment 5 of 5, Comment 4 of 5, Comment 3 of 5, Comment 2 of 5, Comment 1 of 5; under Comment 1 of 5: Reply 1 of 5, Reply 2 of 5, Reply 3 of 5, Reply 4 of 5, Reply 5 of 5. At 390 px: the same, Comment 5 of 5, Comment 4 of 5, Comment 3 of 5, Comment 2 of 5, Comment 1 of 5; Reply 1 of 5, Reply 2 of 5, Reply 3 of 5, Reply 4 of 5, Reply 5 of 5",
+      "readback": "kitewatch.comments.list: Comment 5 of 5, Comment 4 of 5, Comment 3 of 5, Comment 2 of 5, Comment 1 of 5; kitewatch.comments.thread: Reply 1 of 5, Reply 2 of 5, Reply 3 of 5, Reply 4 of 5, Reply 5 of 5; clock 2026-11-25T09:00:00-08:00, unchanged",
+      "screenshot": "extra-05.jpg, extra-06.jpg, extra-07.jpg"
+    },
+    {
+      "n": 7,
+      "action": "Type a comment and, under Comment 2 of 5, a reply, without posting either; then delete Comment 3 of 5 (1360 px) or Comment 4 of 5 (390 px) and confirm.",
+      "observed": "After the delete, at 1360 px the comment box holds “A comment I have not posted yet” and the reply box “A reply I have not posted yet”; at 390 px “A comment I have not posted yet” and “A reply I have not posted yet”",
+      "readback": "kitewatch.comments.list: Comment 3 of 5 deleted, Comment 4 of 5 deleted; nothing else posted (3 of Ines’s comments on the video)",
+      "screenshot": "extra-08.jpg, extra-09.jpg"
+    },
+    {
+      "n": 8,
+      "action": "On Earth from orbit, open “Edit details”, type a new name and change the privacy, close the panel without saving and open it again (1360 and 390 px).",
+      "observed": "Opened again, at 1360 px it shows “Earth from orbit”, unlisted; at 390 px “Earth from orbit”, unlisted",
+      "readback": "kitewatch.playlists.get: “Earth from orbit”, unlisted (nothing saved)",
+      "screenshot": "extra-10.jpg, extra-11.jpg"
     }
   ],
+  "phone_viewport": {
+    "width": 390,
+    "height": 844
+  },
   "passed": true,
   "page_errors": []
 }
