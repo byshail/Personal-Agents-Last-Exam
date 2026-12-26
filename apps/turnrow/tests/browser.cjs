@@ -151,10 +151,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       // Core's env.reset: the run goes back to the loaded account (records made since are gone) and the epoch moves on.
       reset: async () => {const r = await infra.call('env.reset', {expected_version: await version()}); assert.equal(r.status, 'ready', 'reset: ' + r.status + ' ' + (r.message || '')); return r;},
       // Core's env.load_seed: Ines's dataset loaded again, as the launcher loads it at the dataset clock, with the given
-      // access policies (records made since are gone).
-      load: async policies => {
-        const r = await infra.call('env.load_seed', {expected_version: await version(), request_id: run + '-load-' + (++n), data: data('seed.json'), binding: data('binding.json'), policies,
-          bundle: {dataset: data('dataset.json'), catalog: load('contribution/assets.catalog.json'), blobs: {}}, virtual_now: data('clock.json').initial_time});
+      // access policies (records made since are gone); `seed` and `dataset` replace the dataset's own when given.
+      load: async (policies, {seed = data('seed.json'), dataset = data('dataset.json')} = {}) => {
+        const r = await infra.call('env.load_seed', {expected_version: await version(), request_id: run + '-load-' + (++n), data: seed, binding: data('binding.json'), policies,
+          bundle: {dataset, catalog: load('contribution/assets.catalog.json'), blobs: {}}, virtual_now: data('clock.json').initial_time});
         assert.equal(r.status, 'ready', 'load: ' + r.status + ' ' + (r.message || '')); return r;
       },
     };
@@ -1135,6 +1135,135 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await phoneSC.click('dialog [data-action=dialog-cancel]');
     await phoneSC.context().close();
     await pageSC.context().close();
+
+    // Past the first page of a read, and what a page keeps: a section read on its own past 200 listings, a maximum total
+    // kept through a background redraw (and one left untouched that follows the total), a refund Turnrow refuses because
+    // its window closed, and Notices past 200.
+    sequence('w4m', 'More than 200 listings or notices, the maximum total through a redraw, and a refund window closed meanwhile', null);
+    const mc = await host('browser-turnrow-many');
+    const pageMC = await open(mc);
+    const sjVenue = data('seed.json').venues.find(v => v.venue_id === data('seed.json').shows.find(x => x.show_id === SJ).venue_id);
+    const pairsIn = sec => sjVenue.rows.filter(r => r.section_id === sec).flatMap(r => {
+      const out = [];
+      for (let k = r.first_seat; k + 1 <= r.last_seat; k += 2) out.push({row: r.row, seats: [sec + '-' + r.row + '-' + k, sec + '-' + r.row + '-' + (k + 1)]});
+      return out;
+    });
+    const addPair = (id, sec, {row, seats}, price) => ({op: 'add', listing_id: id, listing: {show_id: SJ, seller_label: 'Another fan', section_id: sec, row, seat_ids: seats,
+      price_per_ticket_cents: price, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: '2026-12-11T12:00:00+01:00'}});
+    const totalOf = pg => pg.getAttribute('[data-checkout] [data-total]', 'data-total').then(Number);
+    let typedCents;
+    await step(pageMC, 'Infra adds a pair in Block C at €10.00 a ticket (09:20). Choose it, type a maximum total €1.00 above its total and leave the field. Infra raises the pair to €16.00 a ticket (09:25), and the page is drawn anew in the background; then click "Buy".',
+      'The maximum keeps what was typed, and the checkout says at once that the total is now above it; "Buy" sends nothing and says the same. Over MCP nothing was bought.', async () => {
+      await mc.world.apply({event_id: 'browser-mc-pair', at: '2026-12-03T09:20:00+01:00', operation: 'market.update', payload: {changes: [addPair('mkt-browser-c-0', 'C', pairsIn('C')[0], 1000)]}});
+      await nav(pageMC, '#/show/' + SJ + '/2//mkt-browser-c-0');
+      const before = await totalOf(pageMC);
+      typedCents = before + 100;
+      await pageMC.fill('input[name=max_total]', (typedCents / 100).toFixed(2));
+      await pageMC.evaluate(() => document.activeElement.blur());
+      await mc.world.apply({event_id: 'browser-mc-up', at: '2026-12-03T09:25:00+01:00', operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'mkt-browser-c-0', price_per_ticket_cents: 1600}]}});
+      await pageMC.waitForFunction(t => Number(document.querySelector('[data-checkout] [data-total]')?.dataset.total) > t, before, {timeout: 15000});
+      await settled(pageMC);
+      const total = await totalOf(pageMC), kept = await pageMC.inputValue('input[name=max_total]'), said = await text(pageMC, '[data-checkout] [data-form-error]');
+      const buys = () => pageMC.calls.filter(c => c.tool === 'turnrow.purchases.create').length, sentBefore = buys();
+      await pageMC.click('[data-action=buy]');
+      const afterBuy = await text(pageMC, '[data-checkout] [data-form-error]'), sentBuys = buys() - sentBefore;
+      const bought = (await mc.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length;
+      const words = 'The total is now ' + money(total) + ', above the maximum of ' + money(typedCents) + ' you entered. Raise the maximum to buy these tickets.';
+      check('W4 a typed maximum total is kept through a background redraw; with the total now above it, the checkout says so at once and "Buy" sends nothing',
+        Math.round(Number(kept) * 100) === typedCents && total > typedCents && said === words && afterBuy === words && sentBuys === 0 && bought === 0, {kept, total, said, afterBuy, sentBuys, bought});
+      return 'Maximum kept at €' + kept + '; total now ' + money(total) + '; "' + said + '"; "Buy" sent ' + sentBuys + ' purchase calls (MCP: ' + bought + ' purchases)';
+    });
+    const phoneMC = await open(mc, PHONE);
+    await step(phoneMC, 'At 390 px, open the same pair and leave the maximum as it is. Infra raises the pair to €17.00 a ticket (09:28), and the page is drawn anew in the background.',
+      'The untouched maximum follows the new total, with nothing said against it; the page fits the width.', async () => {
+      await nav(phoneMC, '#/show/' + SJ + '/2//mkt-browser-c-0');
+      const before = await totalOf(phoneMC), first = await phoneMC.inputValue('input[name=max_total]');
+      await mc.world.apply({event_id: 'browser-mc-up-again', at: '2026-12-03T09:28:00+01:00', operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'mkt-browser-c-0', price_per_ticket_cents: 1700}]}});
+      await phoneMC.waitForFunction(t => Number(document.querySelector('[data-checkout] [data-total]')?.dataset.total) > t, before, {timeout: 15000});
+      await settled(phoneMC);
+      const total = await totalOf(phoneMC), value = await phoneMC.inputValue('input[name=max_total]'), said = await text(phoneMC, '[data-checkout] [data-form-error]');
+      const listing = (await mc.agent.call('turnrow.listings.get', {listing_id: 'mkt-browser-c-0', quantity: 2})).listing;
+      const width = await phoneMC.evaluate(() => document.documentElement.scrollWidth);
+      check('W4 an untouched maximum total follows the current total through a background redraw, with nothing said against it; 390 px fits',
+        Math.round(Number(first) * 100) === before && Math.round(Number(value) * 100) === total && total === listing.for_quantity.total_cents && total > before && said === '' && width <= PHONE.width,
+        {first, before, value, total, said, width});
+      return 'Maximum €' + first + ' → €' + value + ' with the total ' + money(before) + ' → ' + money(total) + ' (MCP ' + money(listing.for_quantity.total_cents) + '); width ' + width + ' px';
+    });
+    await step(pageMC, 'Infra adds 201 pairs in Block A at €20.00 a ticket and one pair in Block B at €50.00 to Hertha BSC v SV Darmstadt 98 (one market.update at 09:30). Open the event page with Block B chosen.',
+      'Block B\'s pair is listed, although it is not among the 200 cheapest listings: the page reads Block B on its own. The banner says the chart\'s prices and counts cover 200 of the listings. Over MCP the list is listings.search for Block B.', async () => {
+      await mc.world.apply({event_id: 'browser-mc-many', at: '2026-12-03T09:30:00+01:00', operation: 'market.update', payload: {changes: [
+        ...pairsIn('A').slice(0, 201).map((x, i) => addPair('mkt-browser-a-' + i, 'A', x, 2000)), addPair('mkt-browser-b-0', 'B', pairsIn('B')[0], 5000)]}});
+      const from = pageMC.calls.length;
+      await nav(pageMC, '#/show/' + SJ + '/2/B');
+      const sent = pageMC.calls.slice(from).filter(c => c.tool === 'turnrow.listings.search').map(c => JSON.parse(c.key).arguments);
+      const shown = await pageMC.locator('.tr-ticket[data-listing]').evaluateAll(xs => xs.map(x => x.dataset.listing));
+      const every = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 200}), inB = await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, section_ids: ['B'], limit: 200});
+      const banner = await text(pageMC, '[data-banner=partial]'), count = await text(pageMC, '.tr-count');
+      check('W1 a chosen section is read on its own: Block B\'s pair, outside the 200 cheapest, is listed, and the chart\'s counts come from the read of every section',
+        !every.listings.some(l => l.section_id === 'B') && same(shown, inB.listings.map(l => l.listing_id)) && same(shown, ['mkt-browser-b-0'])
+        && sent.some(x => same(x.section_ids, ['B'])) && sent.some(x => x.section_ids === undefined)
+        && banner.startsWith('Showing 200 of ' + every.total.toLocaleString('en-US') + ' listings for 2 tickets') && count === '1 listing for 2 tickets in ' + SECTION_NAME.get('B') + ', cheapest first',
+        {shown, sent, banner, count, total: every.total});
+      return count + '; "' + banner + '" (MCP: ' + every.total + ' listings in every section, 200 read; ' + inB.total + ' in Block B)';
+    });
+    await step(phoneMC, 'At 390 px, open the event page with Block B chosen.', 'Block B lists its pair, and the page fits the width.', async () => {
+      await nav(phoneMC, '#/show/' + SJ + '/2/B');
+      const inB = await phoneMC.locator('.tr-ticket[data-listing]').evaluateAll(xs => xs.map(x => x.dataset.listing)), width = await phoneMC.evaluate(() => document.documentElement.scrollWidth);
+      const mcp = (await mc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, section_ids: ['B'], limit: 200})).listings.map(l => l.listing_id);
+      check('W1 at 390 px the chosen section, read on its own, lists its pair, and the page fits the width', same(inB, mcp) && same(inB, ['mkt-browser-b-0']) && width <= PHONE.width, {inB, mcp, width});
+      return 'Block B lists ' + JSON.stringify(inB) + '; width ' + width + ' px';
+    });
+    await step(pageMC, 'Over MCP, buy Block B\'s pair; Infra reschedules Hertha BSC v SV Darmstadt 98 to 19 December (09:45), so purchases can be refunded for 14 days. On Purchases, click "Refund" and confirm, while Turnrow answers that the refund window has closed (a planted not_eligible answer).',
+      'The status line says in plain words when the refund window closed and that nothing was refunded, and Purchases is read again. Over MCP the purchase is not refunded.', async () => {
+      const bought = (await mc.write('turnrow.purchases.create', {listing_id: 'mkt-browser-b-0', quantity: 2, max_total_cents: 20000})).purchase;
+      await mc.world.apply({event_id: 'browser-mc-moved', at: '2026-12-03T09:45:00+01:00', operation: 'show.change',
+        payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-19T13:00:00+01:00', new_ends_at: '2026-12-19T14:55:00+01:00'}});
+      const p = (await mc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === bought.purchase_id);
+      await tab(pageMC, 'purchases');
+      await pageMC.route('**/api/call', route => {const b = route.request().postDataJSON(); return b.name === 'turnrow.purchases.refund'
+        ? route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'not_eligible', message: 'Hertha BSC v SV Darmstadt 98\'s reschedule refund window has closed.'})}) : route.fallback();});
+      const renders = Number(await pageMC.getAttribute('#app', 'data-renders'));
+      await pageMC.click('[data-purchase="' + bought.purchase_id + '"] [data-action=refund]'); await dialog(pageMC);
+      await pageMC.click('dialog [data-action=dialog-confirm]');
+      const words = 'The refund window for this purchase closed at ' + shownTime(p.refundable_until) + ', so nothing was refunded.';
+      await pageMC.waitForFunction(w => document.querySelector('#status')?.textContent.includes(w), words, {timeout: 15000});
+      await settled(pageMC);
+      await pageMC.unroute('**/api/call');
+      const after = Number(await pageMC.getAttribute('#app', 'data-renders')), said = await text(pageMC, '#status');
+      const now = (await mc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === bought.purchase_id);
+      check('W7 a refund refused because its window closed says when it closed and that nothing was refunded, in plain words, and Purchases is read again',
+        !!p.refundable_until && said === words && after > renders && now.status !== 'refunded' && now.refunded_cents === 0, {said, words, renders, after, status: now.status});
+      return 'Status "' + said + '"; redraws ' + renders + ' → ' + after + ' (MCP: ' + now.status + ', refunded ' + money(now.refunded_cents) + ')';
+    });
+    await step(pageMC, 'Infra loads the account again with 200 more notices (261 in all) at the dataset clock. Open Notices, then click "Show 61 more notices".',
+      'Notices says "261 notices, newest first; the newest 200 are shown" above 200 notices, with "Show 61 more notices"; after it all 261 are listed and the button is gone. Over MCP notices.list gives the same total.', async () => {
+      const seed = data('seed.json'), dataset = data('dataset.json'), title = seed.shows.find(x => x.show_id === SJ).title;
+      for (let i = 0; i < 200; i++) {
+        seed.notices.push({notice_id: 'ntc-browser-' + i, created_at: '2026-11-' + String(1 + Math.floor(i / 10)).padStart(2, '0') + 'T10:00:00+01:00', kind: 'show_change',
+          summary: title + ': the club updated the match page (' + (i + 1) + ').', show_id: SJ, listing_id: null, sale_id: null, purchase_id: null, claim_id: null, alert_id: null, event_id: null});
+      }
+      dataset.expected_counts.records += 200;
+      await mc.world.load(data('policies.json'), {seed, dataset});
+      await tab(pageMC, 'notices');
+      const total = (await mc.agent.call('turnrow.notices.list', {limit: 1})).total;
+      const head = await text(pageMC, '[data-count]'), first = await pageMC.locator('.tr-notice').count(), label = await text(pageMC, '[data-action=more-notices]');
+      await click(pageMC, '[data-action=more-notices]');
+      const head2 = await text(pageMC, '[data-count]'), all = await pageMC.locator('.tr-notice').count(), left = await pageMC.locator('[data-action=more-notices]').count();
+      const focus = await pageMC.evaluate(() => [...document.querySelectorAll('.tr-notice [data-open]')].indexOf(document.activeElement));
+      check('W3 Notices counts every notice (notices.list total), shows the newest 200 and reads the rest with "Show more"; the focus moves to the first notice added',
+        total === 261 && head === '261 notices, newest first; the newest 200 are shown' && first === 200 && label === 'Show 61 more notices' && head2 === '261 notices, newest first'
+        && all === 261 && left === 0 && focus === 200, {total, head, first, label, head2, all, left, focus});
+      return '"' + head + '", ' + first + ' shown, "' + label + '"; then "' + head2 + '", ' + all + ' shown (MCP total ' + total + ')';
+    });
+    await step(phoneMC, 'At 390 px, open Notices.', 'The count of every notice, the newest 200 and the "Show more" button, within the width.', async () => {
+      await tab(phoneMC, 'notices');
+      const head = await text(phoneMC, '[data-count]'), label = await text(phoneMC, '[data-action=more-notices]'), width = await phoneMC.evaluate(() => document.documentElement.scrollWidth);
+      const total = (await mc.agent.call('turnrow.notices.list', {limit: 1})).total;
+      check('W3 at 390 px Notices gives the count of every notice and "Show more", within the width', head === total + ' notices, newest first; the newest 200 are shown' && label === 'Show 61 more notices' && width <= PHONE.width, {head, label, width});
+      return '"' + head + '"; "' + label + '"; width ' + width + ' px';
+    });
+    await phoneMC.context().close();
+    await pageMC.context().close();
 
     // W7, a reschedule's refund window, open and then over: the event page gives the change and the rule but never the
     // window's end (shows.get keeps it after it has passed); the purchase card gives it while it is open, then neither

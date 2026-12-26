@@ -159,8 +159,13 @@ function alertsList(S, args) {
     .map(a => V.alertOut(S, a)).filter(a => args.status === undefined || args.status.includes(a.status));
   return {alerts: out};
 }
-const noticesList = (S, args) => ({notices: newestFirst(S.data.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && inRange(S, n.created_at, args)), 'created_at')
-  .slice(0, args.limit ?? 50).map(V.noticeOut)});
+// Pages, as in shows.search: offset skips that many notices; total counts every match, and next_offset is where the next
+// page starts, or null after the last one.
+function noticesList(S, args) {
+  const found = newestFirst(S.data.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && inRange(S, n.created_at, args)), 'created_at');
+  const offset = args.offset ?? 0, page = found.slice(offset, offset + (args.limit ?? 50));
+  return {total: found.length, notices: page.map(V.noticeOut), next_offset: offset + page.length < found.length ? offset + page.length : null};
+}
 
 const READS = {
   'turnrow.shows.search': showsSearch, 'turnrow.shows.get': showsGet, 'turnrow.venues.get': venuesGet, 'turnrow.wallet.list': walletList,

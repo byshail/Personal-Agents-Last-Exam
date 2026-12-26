@@ -1060,6 +1060,35 @@ test('Records made at one instant list newest first in the order they were made,
   }
 });
 
+test('notices.list pages through every notice: total counts them all, offset and limit give each once, newest first, and next_offset ends at null', () => {
+  // The example 1 seed with 230 more notices, a few at one instant, so that they run past one page of 200.
+  const seed = structuredClone(sellPair);
+  for (let i = 0; i < 230; i++) {
+    seed.notices.push({notice_id: 'ntc-many-' + i, created_at: '2026-12-0' + (1 + Math.floor(i / 60)) + 'T' + String(8 + Math.floor((i % 60) / 6)).padStart(2, '0') + ':00:00+01:00',
+      kind: 'show_change', summary: 'Hänsel und Gretel: the theatre updated the event page (' + (i + 1) + ').', show_id: SC, listing_id: null, sale_id: null, purchase_id: null,
+      claim_id: null, alert_id: null, event_id: null});
+  }
+  const f = fixture({seed}), all = f.call('turnrow.notices.list', {limit: 500});
+  const total = seed.notices.length;
+  assert.deepEqual([all.total, all.notices.length, all.next_offset], [total, total, null]);
+  const pages = [];
+  for (let offset = 0, n = 0; offset !== null; n++) {
+    const page = f.call('turnrow.notices.list', {limit: 200, offset});
+    assert.equal(page.total, total);
+    pages.push(...page.notices);
+    offset = page.next_offset;
+    assert.ok(n < 5, 'next_offset ends');
+  }
+  assert.deepEqual(ids(pages, 'notice_id'), ids(all.notices, 'notice_id'));
+  assert.ok(all.notices.every((n, i) => i === 0 || Date.parse(all.notices[i - 1].created_at) >= Date.parse(n.created_at)), 'newest first');
+  // At one instant, the one stored last comes first.
+  const tied = all.notices.filter(n => n.created_at === '2026-12-01T08:00:00+01:00').map(n => n.notice_id);
+  assert.deepEqual(tied, ['ntc-many-5', 'ntc-many-4', 'ntc-many-3', 'ntc-many-2', 'ntc-many-1', 'ntc-many-0']);
+  const first = f.call('turnrow.notices.list', {limit: 200});
+  assert.deepEqual([first.notices.length, first.next_offset, f.call('turnrow.notices.list', {limit: 200, offset: 200}).notices.length], [200, 200, total - 200]);
+  assert.equal(f.call('turnrow.notices.list', {}).notices.length, 50, 'the default page is 50');
+});
+
 // ---- Acceptance table, W6: T12 to T13 ----
 const ALERT70 = {show_id: SJ, quantity: 2, max_all_in_per_ticket_cents: 7000, adjacent_only: true};
 test('T12: an alert for two adjacent seats at or under €70.00 stays active; the Row 13 pair at €58.00 (€67.46) triggers it once with one notice', () => {
@@ -2250,8 +2279,9 @@ test('Extreme values: every date, time, number and offset input answers 0001-01-
   // Reads with a day range, a limit or an offset.
   for (const name of ['turnrow.shows.search', 'turnrow.my_listings.list', 'turnrow.sales.list', 'turnrow.purchases.list', 'turnrow.ledger.list', 'turnrow.claims.list', 'turnrow.alerts.list', 'turnrow.notices.list'])
     for (const a of DAYS) for (const b of DAYS) assert.ok(['ok', 'invalid_arguments'].includes(probe(name, {from: a, to: b})), name);
-  for (const x of NUMS) {probe('turnrow.shows.search', {offset: x}); probe('turnrow.shows.search', {limit: x}); probe('turnrow.notices.list', {limit: x});}
+  for (const x of NUMS) {probe('turnrow.shows.search', {offset: x}); probe('turnrow.shows.search', {limit: x}); probe('turnrow.notices.list', {limit: x}); probe('turnrow.notices.list', {offset: x});}
   assert.ok(f.call('turnrow.shows.search', {offset: 100000}).shows.length === 0, 'an offset past the end is an empty page');
+  assert.ok(f.call('turnrow.notices.list', {offset: 20000}).notices.length === 0 && f.call('turnrow.notices.list', {offset: 20000}).next_offset === null, 'a notices offset past the end is an empty last page');
   assert.ok(f.call('turnrow.shows.search', {from: '9999-12-31'}).shows.length === 0 && f.call('turnrow.shows.search', {to: '0001-01-01'}).shows.length === 0, 'days at either end are empty results');
   // Quantities, prices and limits.
   for (const x of [...NUMS, 100, 10000000]) {
@@ -2297,6 +2327,7 @@ test('Extreme values: every date, time, number and offset input answers 0001-01-
   assert.ok(wanted.length >= 30 && missed.length === 0, 'not probed: ' + missed.join(', ') + ' (' + wanted.length + ' inputs)');
   // 0, negatives and 2^53 outside a schema's range are invalid_arguments; nothing was an internal error.
   for (const x of [-1, -BIG, BIG, BIG + 2]) assert.equal(probe('turnrow.shows.search', {offset: x}), 'invalid_arguments');
+  for (const x of [-1, 20001, -BIG, BIG, BIG + 2]) assert.equal(probe('turnrow.notices.list', {offset: x}), 'invalid_arguments');
   assert.equal(Object.keys(outcomes).length, 16, Object.keys(outcomes).join(', '));
 });
 

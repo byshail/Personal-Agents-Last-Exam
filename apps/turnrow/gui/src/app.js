@@ -615,11 +615,13 @@ function focusKey(node) {
 }
 const refocus = key => {const n = key && root.querySelector(key); if (n && !n.disabled) {n.focus({preventScroll: true}); return true;} return false;};
 // What a person had open or typed on the page, kept across a redraw of the same address: open <details>, the listings
-// shown with "Show more", and the values of form fields (the Sell form, the checkout's maximum).
+// shown with "Show more", and the values of form fields (the Sell form). A field marked data-self-kept keeps itself:
+// the checkout's maximum keeps only what the person typed, and otherwise follows the current total (checkout()).
 let moreShown = false;
 function keepView() {
   const open = [...main.querySelectorAll('details[open] > summary')].map(s => s.textContent.replace(/\(\d+\)/, ''));
-  const fields = [...main.querySelectorAll('input[name], select[name], textarea[name]')].map(n => ({name: n.name, type: n.type, value: n.value, checked: n.checked}));
+  const fields = [...main.querySelectorAll('input[name], select[name], textarea[name]')].filter(n => !n.hasAttribute('data-self-kept'))
+    .map(n => ({name: n.name, type: n.type, value: n.value, checked: n.checked}));
   return () => {
     for (const s of main.querySelectorAll('details > summary')) if (open.includes(s.textContent.replace(/\(\d+\)/, ''))) s.parentElement.open = true;
     for (const f of fields) {
@@ -982,21 +984,27 @@ async function showEvent(r) {
   setVersion(shown);
   r.title = show.title;
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
-  let market;
-  try {market = await call(T.market, filters);}
-  catch (error) {
-    if (error.code !== 'invalid_arguments') throw error;
-    notes.push('Turnrow could not read the tickets with these choices, so none are listed. Change a choice above.');
-    market = {listings: [], total: 0, version: shown.version};
-  }
+  // `all`: every section's listings (up to 200), for the chart's prices and counts; `market`: the listings shown, read
+  // for the chosen section on its own, so a section never reads empty because its listings fell outside those 200.
+  const tickets = async args => {
+    try {return await call(T.market, args);}
+    catch (error) {
+      if (error.code !== 'invalid_arguments') throw error;
+      const note = 'Turnrow could not read the tickets with these choices, so none are listed. Change a choice above.';
+      if (!notes.includes(note)) notes.push(note);
+      return {listings: [], total: 0, version: shown.version};
+    }
+  };
+  const all = await tickets(filters);
   const [wallet, venue] = [await call(T.wallet, {show_id: id}), await venueOf(show.venue.venue_id)];
   if (section && !venue.venue.sections.some(x => x.section_id === section)) {notes.push('That section is not in this venue, so every section is shown.'); section = '';}
-  setVersion(market);
-  const listings = market.listings.filter(l => !section || l.section_id === section);
+  setVersion(all);
+  const market = section ? await tickets({...filters, section_ids: [section]}) : all;
+  const listings = [...market.listings];
   if (soonest) listings.sort((x, y) => Date.parse(x.for_quantity.deliver_by) - Date.parse(y.for_quantity.deliver_by) || x.for_quantity.all_in_per_ticket_cents - y.for_quantity.all_in_per_ticket_cents);
   const stats = new Map();
-  for (const l of market.listings) {const st = stats.get(l.section_id) || {min: Infinity, n: 0}; st.min = Math.min(st.min, l.for_quantity.all_in_per_ticket_cents); st.n++; stats.set(l.section_id, st);}
-  const chosen = market.listings.find(l => l.listing_id === picked) || null;
+  for (const l of all.listings) {const st = stats.get(l.section_id) || {min: Infinity, n: 0}; st.min = Math.min(st.min, l.for_quantity.all_in_per_ticket_cents); st.n++; stats.set(l.section_id, st);}
+  const chosen = market.listings.find(l => l.listing_id === picked) || all.listings.find(l => l.listing_id === picked) || null;
   // Tickets that can be listed: held, and not named in an open claim.
   const held = wallet.tickets.filter(k => k.status === 'held' && !k.open_claim_id), mine = wallet.tickets.filter(k => k.status !== 'void');
   const view = (o = {}) => go('show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
@@ -1035,11 +1043,13 @@ async function showEvent(r) {
     el('option', {value: 'price', selected: soonest ? false : 'selected'}, 'Lowest price'), el('option', {value: 'delivery', selected: soonest ? 'selected' : false}, 'Soonest delivery'));
   const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, venue.venue, chosen, quantity) : '',
     el('div', {class: 'tr-listhead'}, qty, priceCap, adjacent, order, section ? el('button', {type: 'button', 'data-action': 'all-sections', onclick: () => pick('')}, 'Show all sections') : ''),
-    market.total > market.listings.length ? el('div', {class: 'tr-banner', 'data-banner': 'partial'}, 'Showing ' + market.listings.length.toLocaleString('en-US') + ' of ' + market.total.toLocaleString('en-US')
+    all.total > all.listings.length ? el('div', {class: 'tr-banner', 'data-banner': 'partial'}, 'Showing ' + all.listings.length.toLocaleString('en-US') + ' of ' + all.total.toLocaleString('en-US')
       + ' listings for ' + plural(quantity, 'ticket') + ': the section prices and counts cover only these. Choose a price limit or a different quantity to see the rest.') : '',
+    section && market.total > market.listings.length ? el('div', {class: 'tr-banner', 'data-banner': 'partial-section'}, 'Showing ' + market.listings.length.toLocaleString('en-US') + ' of '
+      + market.total.toLocaleString('en-US') + ' listings in ' + sectionName(section) + ' for ' + plural(quantity, 'ticket') + '. Choose a price limit or a different quantity to see the rest.') : '',
     el('h3', {class: 'tr-count'}, plural(listings.length, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
     ...(listings.length ? pageOf(listings, l => ticketCard(l, show.venue.venue_id, l.listing_id === picked, () => view({picked: l.listing_id})), picked)
-      : [empty(market.listings.length ? 'Nothing in ' + sectionName(section) : 'No tickets for ' + plural(quantity, 'ticket') + (max ? ' up to ' + money(max) + ' each' : ''), show.listing_open === false && show.status !== 'postponed'
+      : [empty(section && all.listings.length ? 'Nothing in ' + sectionName(section) : 'No tickets for ' + plural(quantity, 'ticket') + (max ? ' up to ' + money(max) + ' each' : ''), show.listing_open === false && show.status !== 'postponed'
         ? 'Resale for this event is closed.' : (max ? 'Raise the price limit, or try another quantity or section, or set a price alert.' : 'Try another quantity or section, or set a price alert.'))]));
   const mapCard = el('section', {class: 'tr-map', 'aria-label': 'Seating plan'}, ...seatingPlan(venue.venue, stats, section, pick));
   const mins = [...stats.values()].map(x => x.min), lo = Math.min(...mins), hi = Math.max(...mins);
@@ -1120,9 +1130,20 @@ function checkoutPictures(show, venue, l) {
   return el('div', {class: 'tr-figures', 'data-checkout-pictures': ''},
     large(event, altOf(event?.[1], show.title), show.title), large(seats, altOf(seats?.[1], 'the view from ' + sectionName(l.section_id)), 'View from ' + sectionName(l.section_id)));
 }
+// The maximum total the person typed, kept for the page's address (its listing and quantity) through redraws, with the
+// total shown when they typed it. Untouched, the field follows the current total.
+let typedMax = null;
 function checkout(show, venue, l, quantity) {
-  const q = l.for_quantity, max = amountIn('max_total', q.total_cents, {min: '0'});
+  const q = l.for_quantity, key = location.hash, kept = typedMax?.key === key ? typedMax : null;
+  const max = amountIn('max_total', kept ? null : q.total_cents, {min: '0', 'data-self-kept': ''});
+  if (kept) max.value = kept.value;
+  // A kept maximum the total has since risen above: said at once, and Buy sends nothing until the maximum is raised.
+  let moved = !!kept && kept.total !== q.total_cents;
+  const below = () => moved && cents(max.value) !== null && cents(max.value) < q.total_cents;
+  const belowText = () => 'The total is now ' + money(q.total_cents) + ', above the maximum of ' + money(cents(max.value)) + ' you entered. Raise the maximum to buy these tickets.';
+  max.addEventListener('input', () => {typedMax = {key, value: max.value, total: q.total_cents}; moved = false;});
   const buyError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
+  if (below()) buyError.textContent = belowText();
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
     checkoutPictures(show, venue, l),
     el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + (quantity === 1 ? '' : ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side')) + ' · sold by ' + (l.own ? 'you' : 'another fan')),
@@ -1141,9 +1162,11 @@ function checkout(show, venue, l, quantity) {
       if (!String(max.value).trim()) {buyError.textContent = max.dataset.required; max.focus(); return;}
       if (!(Number(max.value) >= 0)) {buyError.textContent = 'Enter the maximum total as an amount in euros, 0 or more.'; max.focus(); return;}
       if (cents(max.value) > CAP_CENTS) {buyError.textContent = 'Enter a maximum total of at most ' + money(CAP_CENTS) + '.'; max.focus(); return;}
+      if (below()) {buyError.textContent = belowText(); max.focus(); return;}
       try {
         await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)},
           {quiet: true, next: out => ['Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.', 'purchases']});
+        typedMax = null;
       } catch (e) {
         if (e.code === 'price_above_max') {const m = /€[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
       }
@@ -1568,7 +1591,16 @@ async function showPurchases(r) {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
             try {await write(T.refund, {id: p.purchase_id}, {done: out => 'Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'
-              + (out.taken_down_listing_ids?.length ? ' The tickets are void, so ' + (out.taken_down_listing_ids.length === 1 ? 'your listing of them is' : 'your listings of them are') + ' taken down.' : '')});} catch {/* shown */}
+              + (out.taken_down_listing_ids?.length ? ' The tickets are void, so ' + (out.taken_down_listing_ids.length === 1 ? 'your listing of them is' : 'your listings of them are') + ' taken down.' : '')});}
+            catch (e) {
+              // Turnrow says the purchase can no longer be refunded (not_eligible): the window this page showed has closed,
+              // or the event has none open now. The page says which in plain words, then reads Purchases again.
+              if (e.code === 'not_eligible') {
+                try {await refresh({keepStatus: true});} catch {/* the page shows what failed */}
+                fail(Object.assign(Error(/window has closed/.test(e.detail) ? 'The refund window for this purchase closed at ' + when(p.refundable_until) + ', so nothing was refunded.'
+                  : 'This purchase can no longer be refunded: the event has no refund window open now. Nothing was refunded.'), {code: e.code}));
+              }
+            }
           } else say('The purchase stands.');
         }}, 'Refund') : ''));
     }) : [empty('No purchases yet', 'Tickets you buy from other fans appear here with their delivery deadline.', link(['explore'], {}, 'Explore events'))]));
@@ -1692,16 +1724,22 @@ function editAlert(a) {
     }});
 }
 
+// Notices are read 200 at a time, newest first, and "Show more" reads the next 200 (next_offset). The pages read stay
+// through a redraw of the same address; the count is every notice Turnrow holds (total).
+const NOTICE_PAGE = 200;
+let noticePages = 1;
 async function showNotices(r) {
-  const {notices, version} = await call(T.notices, {limit: 200});
-  setVersion({version});
+  const first = await call(T.notices, {limit: NOTICE_PAGE}), notices = [...first.notices];
+  let next = first.next_offset;
+  for (let n = 1; n < noticePages && next !== null; n++) {const page = await call(T.notices, {limit: NOTICE_PAGE, offset: next}); notices.push(...page.notices); next = page.next_offset;}
+  setVersion(first);
   // Notices name records by ID; the reads that know them give them names first.
   await nameIds(notices.map(n => n.summary.replace(/\bListing (mkt|lst)-[a-z0-9-]+/g, '')));
   // A reschedule notice quotes the event's new time as written; the page shows it in the account's zone. The list of
   // every event, when it is of this version, gives the new start and end of an event's latest reschedule (a later one
   // always starts later, so the quoted start identifies it); an earlier reschedule's notice, or one with no current
   // list, takes them from the show's change record (one read for each such event).
-  const listed = showCache && sameVersion(showCache.version, version) ? showCache.map : null;
+  const listed = showCache && sameVersion(showCache.version, first.version) ? showCache.map : null;
   const written = iso => String(iso || '').replace('T', ' ').slice(0, 16);
   const moved = new Map(), changesOf = new Map();
   for (const n of notices) {
@@ -1719,12 +1757,19 @@ async function showNotices(r) {
   };
   const ICON = {sale: '€', delivery: '✉', claim_decision: '✓', show_change: '!', alert_triggered: '🔔'};
   const TITLE = {sale: 'Your tickets sold', delivery: 'Tickets delivered', claim_decision: 'Claim decided', show_change: 'Event change', alert_triggered: 'Price alert'};
-  paint(r, el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub'}, plural(notices.length, 'notice') + ', newest first'),
+  const more = next === null ? '' : el('div', {class: 'tr-more'}, el('button', {type: 'button', 'data-action': 'more-notices', onclick: async () => {
+    const at = notices.length;
+    noticePages++;
+    await refresh();
+    main.querySelectorAll('.tr-notice [data-open]')[at]?.focus();
+  }}, 'Show ' + plural(Math.min(NOTICE_PAGE, first.total - notices.length), 'more notice')));
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub', 'data-count': ''}, plural(first.total, 'notice') + ', newest first'
+    + (notices.length < first.total ? '; the newest ' + notices.length.toLocaleString('en-US') + ' are shown' : '')),
     notices.length ? el('section', {class: 'tr-group'}, ...notices.map(n => el('article', {class: 'tr-notice', 'data-kind': n.kind},
       el('span', {class: 'tr-icon', 'aria-hidden': 'true'}, ICON[n.kind]),
       el('div', {}, el('strong', {}, TITLE[n.kind]), ' · ', timeEl(n.created_at), el('p', {}, summary(n)),
         link(n.kind === 'sale' && n.sale_id ? ['sales', n.sale_id] : n.kind === 'delivery' && n.purchase_id ? ['purchases', n.purchase_id] : n.kind === 'claim_decision' && n.claim_id ? ['claims', n.claim_id]
-          : n.kind === 'alert_triggered' && n.alert_id ? ['alerts', n.alert_id] : n.show_id ? ['show', n.show_id] : ['notices'], {class: 'tr-sub', 'data-open': n.kind}, 'Open')))))
+          : n.kind === 'alert_triggered' && n.alert_id ? ['alerts', n.alert_id] : n.show_id ? ['show', n.show_id] : ['notices'], {class: 'tr-sub', 'data-open': n.kind}, 'Open')))), more)
       : empty('No notices', 'Turnrow writes here when your tickets sell, tickets you bought arrive, a claim is decided, an event changes or a price alert finds seats.'));
 }
 
@@ -1840,7 +1885,7 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
   r.ticket = mine; r.version = null; rendering = r;
   const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same ? keepView() : null;
   pendingFocus = null;
-  if (!same && !quiet) moreShown = false;
+  if (!same && !quiet) {moreShown = false; noticePages = 1;}
   if (!quiet) {
     drawing = mine; leaving = false;
     if (record !== lastRecord) {lastRecord = record; main.replaceChildren(placeholder()); setTitle('Loading…');}
