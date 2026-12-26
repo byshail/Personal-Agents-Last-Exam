@@ -43,8 +43,7 @@ function supervisionHistory(ctx, vis, args, idx, now) {
   const next = args.date === undefined ? null : addDays(args.date, 1);
   const from = Math.max(args.from === undefined ? -Infinity : instant(args.from), args.date === undefined ? -Infinity : dayStart(args.date, tz));
   const to = Math.min(args.to === undefined ? Infinity : instant(args.to), next === null || !/^\d{4}-\d{2}-\d{2}$/.test(next) ? Infinity : dayStart(next, tz));
-  const found = sup.rows.filter(r => instant(r.watched_at) >= from && instant(r.watched_at) < to && (args.outcome === undefined || r.outcome === args.outcome))
-    .sort(c.latestFirst);
+  const found = c.latestFirst(sup.rows.filter(r => instant(r.watched_at) >= from && instant(r.watched_at) < to && (args.outcome === undefined || r.outcome === args.outcome)));
   return {total: found.length, rows: found.slice(0, args.limit ?? 50).map(r => ({row_id: r.row_id,
     video: c.videoSummary(idx, idx.videos.get(r.video_id), now), device: copy(idx.devices.get(r.device_id)), watched_at: r.watched_at,
     watched_s: r.watched_s, outcome: r.outcome, reason: r.reason}))};

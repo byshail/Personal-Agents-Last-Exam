@@ -34,8 +34,8 @@ function addNotice(data, event, kind, key, fields) {
 function noticesList(ctx, vis, args, idx, now) {
   if (args.since !== undefined && !Number.isFinite(instant(args.since))) fail('invalid_arguments', 'since is not a time.');
   const since = args.since === undefined ? null : instant(args.since);
-  const found = vis.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && (since === null || instant(n.created_at) >= since))
-    .sort((a, b) => instant(b.created_at) - instant(a.created_at) || b.notice_id.localeCompare(a.notice_id));
+  const found = c.byTime(vis.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && (since === null || instant(n.created_at) >= since)),
+    'created_at', true);
   return {total: found.length, notices: found.slice(0, args.limit ?? 50).map(n => ({notice_id: n.notice_id, kind: n.kind, created_at: n.created_at,
     channel: c.channelRef(idx.channels.get(n.channel_id)), video: c.videoSummary(idx, idx.videos.get(n.video_id), now), comment_id: n.comment_id,
     text: n.text}))};

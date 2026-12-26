@@ -33,7 +33,7 @@ function feedGet(ctx, vis, args, idx, now) {
   for (const v of vis.videos) {
     if (c.videoStatus(v, now) !== 'available' || notInterested.has(v.video_id) || unwanted.has(v.channel_id) || done.has(v.video_id)) continue;
     const published = c.publishedFor(v), within = days => published >= since(days) && published <= t;
-    const own = rows.filter(r => r.video_id === v.video_id && instant(r.watched_at) >= since(FEED.continueDays)).sort(c.latestFirst);
+    const own = c.latestFirst(rows.filter(r => r.video_id === v.video_id && instant(r.watched_at) >= since(FEED.continueDays)));
     let reason = null, reason_detail = null, key = published;
     if (own.length) {
       reason = 'continue_watching'; key = instant(own[0].watched_at);
@@ -55,14 +55,13 @@ function feedGet(ctx, vis, args, idx, now) {
     reason: item.reason, reason_detail: item.reason_detail}))};
 }
 
-const newestCreated = (a, b) => instant(b.created_at) - instant(a.created_at) || b.feedback_id.localeCompare(a.feedback_id);
 function feedbackOut(idx, f, now) {
   const video = f.video_id === null ? null : idx.videos.get(f.video_id);
   return {feedback_id: f.feedback_id, kind: f.kind, video: video ? c.videoSummary(idx, video, now) : null,
     channel: c.channelRef(idx.channels.get(video ? video.channel_id : f.channel_id)), created_at: f.created_at};
 }
 function feedbackList(ctx, vis, args, idx, now) {
-  return {feedback: vis.feedback.filter(f => args.kind === undefined || f.kind === args.kind).sort(newestCreated).map(f => feedbackOut(idx, f, now))};
+  return {feedback: c.byTime(vis.feedback.filter(f => args.kind === undefined || f.kind === args.kind), 'created_at', true).map(f => feedbackOut(idx, f, now))};
 }
 
 // feedback.create: not_interested names a video (a deleted one is video_unavailable), dont_recommend_channel a channel. A stored feedback row for the same

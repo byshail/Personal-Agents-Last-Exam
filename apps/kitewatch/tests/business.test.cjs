@@ -1556,6 +1556,53 @@ test('Same instant: create, change, delete and create again of a playlist, a sav
   refused('history.delete', {id: row}, 'not_found');
 });
 
+// Records made at one instant keep the order they were made in: the newest-first lists put the later one first, and a
+// thread's replies (oldest first) the earlier one. An ID Kitewatch makes is a hash of the request, so it never decides.
+test('Same instant: comments, replies, feedback, notices, history rows, a child\'s rows and playlists of one name made at one unchanged clock come back in the order they were made', () => {
+  const f = fixture({logging: false}), K = n => 'kitewatch.' + n, at = f.ctx.virtual_now, VIDEO = 'vid-hb-0377';
+  const post = (text, parent_id) => f.call(K('comments.post'), {video_id: VIDEO, text, ...(parent_id ? {parent_id} : {})}).receipt.object_id;
+  const reply = (n, parent_comment_id) => f.event({event_id: 'same-instant-reply-' + n, at, operation: 'comment.reply', payload: {parent_comment_id,
+    reply: {comment_id: 'cm-same-instant-' + n, author_name: 'Mara Quill', author_is_creator: false, text: 'reply ' + n, posted_at: at}}});
+  const first = post('comment 1');
+  for (const n of [2, 3, 4, 5]) post('comment ' + n);
+  // Five replies in comment 1's thread: Ines's own (comments.post) and Mara Quill's (comment.reply), in turn.
+  post('reply 1', first); reply(2, first); post('reply 3', first); reply(4, first); post('reply 5', first);
+  assert.equal(f.ctx.virtual_now, at);
+  const texts = list => list.map(x => x.text), REPLIES = ['reply 1', 'reply 2', 'reply 3', 'reply 4', 'reply 5'];
+  const onVideo = f.call(K('comments.list'), {video_id: VIDEO}).comments;
+  assert.deepEqual(texts(onVideo.slice(0, 5)), ['comment 5', 'comment 4', 'comment 3', 'comment 2', 'comment 1']);
+  assert.deepEqual(texts(onVideo[4].replies), REPLIES);
+  assert.deepEqual(texts(f.call(K('comments.thread'), {comment_id: first}).thread.replies), REPLIES);
+  assert.deepEqual(texts(f.call(K('comments.list'), {}).comments.slice(0, 8)),
+    ['reply 5', 'reply 3', 'reply 1', 'comment 5', 'comment 4', 'comment 3', 'comment 2', 'comment 1']);
+  // Feedback, newest first.
+  const FLAGGED = ['vid-td-0071', 'vid-td-0077', 'vid-td-0084', 'vid-td-0090', 'vid-td-0093'];
+  for (const video_id of FLAGGED) f.call(K('feedback.create'), {kind: 'not_interested', video_id});
+  assert.deepEqual(f.call(K('feedback.list'), {kind: 'not_interested'}).feedback.slice(0, 5).map(x => x.video.video_id), [...FLAGGED].reverse());
+  // Notices, newest first: the two reply notices, then three uploads of the Shavings Hour subscription (notices: all).
+  const uploads = ['vid-sh-0901', 'vid-sh-0902', 'vid-sh-0903'];
+  uploads.forEach((id, i) => f.event(upload('same-instant-upload-' + i, at, id, 'ch-shavings-hour', 'Upload ' + (i + 1))));
+  assert.deepEqual(f.call(K('notices.list'), {limit: 5}).notices.map(n => [n.kind, n.comment_id ?? n.video.video_id]),
+    [...uploads.map(id => ['new_video', id]).reverse(), ['comment_reply', 'cm-same-instant-4'], ['comment_reply', 'cm-same-instant-2']]);
+  // Ines's rows started at one time, newest first, in History, in a range delete's IDs and in the feed's progress (from
+  // the later of two rows of one video); then the same for Tali's rows.
+  const started = '2026-11-25T08:30:00-08:00', window = {from: started, to: '2026-11-25T08:31:00-08:00'};
+  const watched = [['vid-sh-0170', 60], ['vid-sh-0170', 120], ['vid-sh-0181', 60], ['vid-sh-0186', 60], ['vid-sh-0216', 60]];
+  watched.forEach(([video_id, watched_s], i) => f.event(watch('same-instant-watch-' + i, at, {viewer_person_id: 'person-ines', device_id: 'dev-ines-laptop', video_id, started_at: started, watched_s})));
+  const rows = f.call(K('history.list'), window).rows;
+  assert.deepEqual(rows.map(r => [r.video.video_id, r.watched_s]), [...watched].reverse());
+  const item = f.call(K('feed.get'), {}).items.find(i => i.video.video_id === 'vid-sh-0170');
+  assert.deepEqual([item.reason, item.reason_detail.count, item.reason_detail.progress], ['continue_watching', 2, Math.round(120 / 2480 * 100) / 100]);
+  const tali = ['vid-sc-0131', 'vid-sc-0136', 'vid-sc-0139', 'vid-sc-0141', 'vid-sc-0142'];
+  tali.forEach((video_id, i) => f.event(watch('same-instant-tali-' + i, at, {viewer_person_id: 'person-tali', device_id: 'dev-tali-tablet', video_id, started_at: started, watched_s: 60})));
+  assert.deepEqual(f.call(K('supervision.history'), {supervised_id: 'sup-tali', ...window}).rows.map(r => r.video.video_id), [...tali].reverse());
+  assert.deepEqual(f.call(K('history.delete_range'), {id: INES, ...window}).deleted_row_ids, rows.map(r => r.row_id));
+  // Playlists of one name, in the order they were made.
+  for (const description of ['first', 'second', 'third']) f.call(K('playlists.create'), {name: 'Same name', description});
+  assert.deepEqual(f.call(K('playlists.list'), {}).playlists.filter(p => p.name === 'Same name').map(p => p.description), ['first', 'second', 'third']);
+  assert.equal(f.ctx.virtual_now, at);
+});
+
 // ---- Topics (the re-review's must-fix 8): the word-sense cases found by reading every keyword match ----
 test('Topics: a topic names the video\'s subject; channels that span several fields give their second topic only from the title, and the guards keep word-sense misreads out', () => {
   const seed = require('../data/evaluation/seed.json'), real = require('../data/real/videos.json').videos;

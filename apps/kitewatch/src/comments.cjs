@@ -9,8 +9,8 @@ const {agentActivity: activity, eventActivity} = require('./activity.cjs');
 const {addNotice} = require('./notices.cjs');
 
 const MAX_TEXT = 10000;
-const newest = (a, b) => instant(b.posted_at) - instant(a.posted_at) || b.comment_id.localeCompare(a.comment_id);
-const oldest = (a, b) => -newest(a, b);
+// Comments newest first and a thread's replies oldest first; those posted at one instant in the order they were posted.
+const newest = list => c.byTime(list, 'posted_at', true), oldest = list => c.byTime(list, 'posted_at', false);
 const repliesOf = (vis, id) => vis.comments.filter(x => x.parent_id === id);
 function commentOut(vis, idx, cm) {
   return {comment_id: cm.comment_id, video_id: cm.video_id, video_title: idx.videos.get(cm.video_id).title, parent_id: cm.parent_id,
@@ -30,17 +30,16 @@ function commentsList(ctx, vis, args, idx, now) {
   } else {
     found = vis.comments.filter(cm => cm.author_person_id === vis.owner_person_id && c.videoStatus(idx.videos.get(cm.video_id), now) !== 'deleted');
   }
-  found.sort(newest);
   // Each comment comes with its replies, oldest first, so a page of comments needs no read per thread.
-  return {total: found.length, comments: found.slice(0, args.limit ?? 50).map(cm => ({...commentOut(vis, idx, cm),
-    replies: cm.parent_id === null ? repliesOf(vis, cm.comment_id).sort(oldest).map(r => commentOut(vis, idx, r)) : []}))};
+  return {total: found.length, comments: newest(found).slice(0, args.limit ?? 50).map(cm => ({...commentOut(vis, idx, cm),
+    replies: cm.parent_id === null ? oldest(repliesOf(vis, cm.comment_id)).map(r => commentOut(vis, idx, r)) : []}))};
 }
 
 function commentsThread(ctx, vis, args, idx, now) {
   const cm = c.get(idx.comments, args.comment_id, 'Comment');
   notDeleted(idx.videos.get(cm.video_id), now);
   const top = cm.parent_id === null ? cm : idx.comments.get(cm.parent_id);
-  return {thread: {comment: commentOut(vis, idx, top), replies: repliesOf(vis, top.comment_id).sort(oldest).map(r => commentOut(vis, idx, r))}};
+  return {thread: {comment: commentOut(vis, idx, top), replies: oldest(repliesOf(vis, top.comment_id)).map(r => commentOut(vis, idx, r))}};
 }
 
 // comments.post: a top-level comment, or a reply under the thread of parent_id (a reply to a reply joins its thread).

@@ -563,6 +563,31 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W7 the reply is posted under the comment', thread.replies.some(r => r.own && r.text.startsWith('Same here: the clouds')));
       return await text(page, '[data-comment="' + other.comment_id + '"] .replies');
     });
+    // Five comments, then five replies under the first, posted one after another while the run clock stands still (the
+    // sandbox clock does not move), on a video no other step uses: they read in the order they were posted, on the page and
+    // over MCP, the comments newest first and the replies oldest first.
+    const QUIET = 'vid-c162003509', quietVideo = (await a.read('videos.get', {video_id: QUIET})).video, commentsClock = (await a.read('account.get')).virtual_now;
+    const five = word => [1, 2, 3, 4, 5].map(n => word + ' ' + n + ' of 5');
+    await route(page, '#/video/' + QUIET);
+    for (const words of five('Comment')) { await page.fill('textarea[name=comment]', words); await click(page, '[data-action=post-comment]'); }
+    const firstOfFive = (await a.read('comments.list', {video_id: QUIET, mine: true})).comments.find(c => c.text === 'Comment 1 of 5').comment_id;
+    for (const words of five('Reply')) {
+      await click(page, '[data-comment="' + firstOfFive + '"] [data-action=reply]');
+      await page.fill('textarea[name=reply]', words);
+      await click(page, '[data-action=post-reply]');
+    }
+    await step(page, 'On ' + quietVideo.title + ', post “Comment 1 of 5” to “Comment 5 of 5” one after another, then “Reply 1 of 5” to “Reply 5 of 5” under the first, with the run clock unchanged.',
+      'The comments read 5 to 1 (newest first) and the replies 1 to 5 (oldest first), on the page and over MCP; the clock has not moved.', async () => {
+        const shownComments = await page.locator('section.comments > .comment > .body > p').allInnerTexts();
+        const shownReplies = await page.locator('[data-comment="' + firstOfFive + '"] .replies > .comment > .body > p').allInnerTexts();
+        const listed = (await a.read('comments.list', {video_id: QUIET})).comments, thread = (await a.read('comments.thread', {comment_id: firstOfFive})).thread;
+        const clockAfter = (await a.read('account.get')).virtual_now;
+        check('W7 five comments and five replies posted at one unchanged clock read in the order they were posted, on the page and over MCP (comments newest first, replies oldest first)',
+          same(shownComments.slice(0, 5), five('Comment').reverse()) && same(listed.slice(0, 5).map(c => c.text), five('Comment').reverse())
+          && same(shownReplies, five('Reply')) && same(thread.replies.map(r => r.text), five('Reply')) && same(listed[4].replies.map(r => r.text), five('Reply'))
+          && clockAfter === commentsClock);
+        return 'Page: ' + shownComments.slice(0, 5).join(', ') + '; under Comment 1 of 5: ' + shownReplies.join(', ') + '. MCP comments.list and comments.thread: the same order. Clock unchanged.';
+      });
 
     // ---------- Example events through Infra, the independent updates; each appears after a reload ----------
     sequence('ev', 'Example events applied through Infra appear after a reload', REF.watch);

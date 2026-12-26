@@ -6,14 +6,17 @@ const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const {agentActivity: activity} = require('./activity.cjs');
 
-const order = (a, b) => (a.system === null) - (b.system === null) || a.name.localeCompare(b.name) || a.playlist_id.localeCompare(b.playlist_id);
+// Watch Later first, then by name; playlists of one name in the order they were made (their order in the stored list,
+// where a new playlist is appended), never by ID, which is a hash of the request.
+const order = list => list.map((p, i) => [p, i]).sort(([a, i], [b, j]) => (a.system === null) - (b.system === null) || a.name.localeCompare(b.name) || i - j)
+  .map(([p]) => p);
 const fields = p => ({playlist_id: p.playlist_id, system: p.system, name: p.name, description: p.description, privacy: p.privacy,
   item_count: p.items.length, created_at: p.created_at, updated_at: p.updated_at});
 
 // Each playlist carries its first video (its cover), so a page of playlist cards needs no read per playlist.
 function playlistsList(ctx, vis, args, idx, now) {
   if (args.video_id !== undefined) c.get(idx.videos, args.video_id, 'Video');
-  return {playlists: [...vis.playlists].sort(order).map(p => ({...fields(p), cover_video: p.items.length ? c.videoSummary(idx, idx.videos.get(p.items[0].video_id), now) : null,
+  return {playlists: order(vis.playlists).map(p => ({...fields(p), cover_video: p.items.length ? c.videoSummary(idx, idx.videos.get(p.items[0].video_id), now) : null,
     contains_video: args.video_id === undefined ? null : p.items.some(i => i.video_id === args.video_id)}))};
 }
 

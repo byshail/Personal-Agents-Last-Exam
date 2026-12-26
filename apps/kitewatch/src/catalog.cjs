@@ -98,7 +98,15 @@ function rowOut(idx, row, now) {
   return {row_id: row.row_id, video: videoSummary(idx, v, now), device: copy(idx.devices.get(row.device_id)), watched_at: row.watched_at,
     watched_s: row.watched_s, progress: progress(row.watched_s, v.duration_s)};
 }
-const latestFirst = (a, b) => instant(b.watched_at) - instant(a.watched_at) || b.row_id.localeCompare(a.row_id);
+// Records by a time field, newest first or oldest first. Records with the same time keep the order they were added in,
+// the later one first when the newest come first: that is their order in the stored list, where every write appends and
+// a removal keeps the others' order. Never by ID: an ID Kitewatch makes is a hash of the request, so it would put records
+// made at one instant in a random order. The list must still be in stored order (filtered, never sorted).
+function byTime(list, field, newest) {
+  const sign = newest ? -1 : 1;
+  return list.map((x, i) => [x, i]).sort(([a, i], [b, j]) => sign * (instant(a[field]) - instant(b[field]) || i - j)).map(([x]) => x);
+}
+const latestFirst = rows => byTime(rows, 'watched_at', true);
 
 // The chapter a moment of the video falls in: the last chapter starting at or before it.
 function chapterAt(chapters, second) {
@@ -132,5 +140,5 @@ const wholeWords = (query, value) => {
 
 module.exports = {
   LEVELS, levelRank, availableAt, publishedFor, videoStatus, cutoffMs, cutoffTime, pausedAt, visible, index, get, channelRef, videoSummary, videoFull,
-  newestFirst, channelVideos, channelSummary, progress, rowOut, latestFirst, chapterAt, words, matches, matchesWords, wholeWords,
+  newestFirst, channelVideos, channelSummary, progress, rowOut, byTime, latestFirst, chapterAt, words, matches, matchesWords, wholeWords,
 };

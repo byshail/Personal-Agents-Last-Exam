@@ -100,12 +100,12 @@ function historyList(ctx, vis, args, idx, now) {
   if (args.device_id !== undefined) c.get(idx.devices, args.device_id, 'Device');
   if (args.channel_id !== undefined) c.get(idx.channels, args.channel_id, 'Channel');
   if (args.video_id !== undefined) c.get(idx.videos, args.video_id, 'Video');
-  const found = vis.history.filter(r => {
+  const found = c.latestFirst(vis.history.filter(r => {
     const v = idx.videos.get(r.video_id);
     return inRange(r.watched_at) && (args.device_id === undefined || r.device_id === args.device_id)
       && (args.channel_id === undefined || v.channel_id === args.channel_id) && (args.video_id === undefined || r.video_id === args.video_id)
       && (args.topic === undefined || v.topics.includes(args.topic));
-  }).sort(c.latestFirst);
+  }));
   const {total, items} = page(found, args.limit, 50);
   return {total, rows: items.map(r => c.rowOut(idx, r, now))};
 }
@@ -180,7 +180,7 @@ function historyDelete(ctx, data, args) {
 function historyDeleteRange(ctx, data, args) {
   ownAccount(data, args.id);
   const inRange = range(args), vis = c.visible(data, ctx.virtual_now);
-  const gone = vis.history.filter(r => inRange(r.watched_at)).sort(c.latestFirst), ids = new Set(gone.map(r => r.row_id));
+  const gone = c.latestFirst(vis.history.filter(r => inRange(r.watched_at))), ids = new Set(gone.map(r => r.row_id));
   const stored = data.history.filter(r => ids.has(r.row_id));
   data.history = data.history.filter(r => !ids.has(r.row_id));
   activity(ctx, data, args, {action: 'kitewatch.history.delete_range', object_type: 'account', object_id: data.account_id, replaced: {rows: stored}});

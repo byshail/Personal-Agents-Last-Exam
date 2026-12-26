@@ -393,6 +393,24 @@ async function main() {
     equal('One instant: at one unchanged instant, create, rename, delete and create again of a playlist of one name, a comment, a subscription, feedback and a child\'s block all commit, each new record with a new ID',
       [statuses.every(x => x === 'committed'), new Set(made).size === made.length, (await once.agent.call(k('account.get'))).virtual_now === at], [true, true, true]);
     equal('One instant: a genuine conflict at that instant keeps its own code (already_subscribed, already_recorded)', conflicts, ['already_subscribed', 'already_recorded']);
+    // Comments and replies made at that instant read in the order they were made: comments newest first, a thread's
+    // replies oldest first (Ines's own through comments.post, Mara Quill's through a comment.reply event), and the reply
+    // notices newest first.
+    const posted = [], REPLIES = ['reply 1', 'reply 2', 'reply 3', 'reply 4', 'reply 5'], applied = [];
+    const say = args => once.write(k('comments.post'), {video_id: 'vid-hb-0377', ...args});
+    for (const n of [1, 2, 3, 4, 5]) posted.push((await say({text: 'comment ' + n})).receipt.object_id);
+    const answer = async n => applied.push((await once.apply({event_id: 'one-instant-reply-' + n, at, operation: 'comment.reply', payload: {parent_comment_id: posted[0],
+      reply: {comment_id: 'cm-one-instant-' + n, author_name: 'Mara Quill', author_is_creator: false, text: 'reply ' + n, posted_at: at}}})).status);
+    await say({text: 'reply 1', parent_id: posted[0]}); await answer(2);
+    await say({text: 'reply 3', parent_id: posted[0]}); await answer(4);
+    await say({text: 'reply 5', parent_id: posted[0]});
+    const onVideo = (await once.agent.call(k('comments.list'), {video_id: 'vid-hb-0377'})).comments;
+    const replies = (await once.agent.call(k('comments.thread'), {comment_id: posted[0]})).thread.replies;
+    const replyNotices = (await once.agent.call(k('notices.list'), {kind: 'comment_reply', limit: 2})).notices;
+    equal('One instant: five comments and five replies in one thread made at that instant read in the order they were made (comments newest first, replies oldest first, reply notices newest first)',
+      [applied, onVideo.slice(0, 5).map(c => c.text), onVideo[4].replies.map(r => r.text), replies.map(r => r.text), replyNotices.map(n => n.comment_id),
+        (await once.agent.call(k('account.get'))).virtual_now === at],
+      [['committed', 'committed'], ['comment 5', 'comment 4', 'comment 3', 'comment 2', 'comment 1'], REPLIES, REPLIES, ['cm-one-instant-4', 'cm-one-instant-2'], true]);
     figures.one_instant = {writes: statuses.length, created: made.length, conflicts};
     }
 
