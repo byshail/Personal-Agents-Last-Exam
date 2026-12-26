@@ -1045,6 +1045,97 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return shown;
     });
 
+    // W5, seats the issuer cancelled: "Report a problem" offers them, already ticked, as the delivery notice asks.
+    sequence('w5v', 'Seats the issuer cancelled: report a problem with them', {product: 'StubHub', page: 'My tickets > Orders, then the order\'s "Report a problem" form under the FanProtect guarantee', url: 'https://www.stubhub.com/'});
+    const vc = await host('browser-turnrow-void-seats');
+    const pageVC = await open(vc), GO_SEATS = ['PL-7-4', 'PL-7-5'];
+    const chipsOf = pg => pg.locator('dialog input[name=seat]').evaluateAll(xs => xs.map(x => ({seat: x.value, ticked: x.checked})));
+    await step(pageVC, 'Infra delivers the Chicago pair at 09:10 with both seats cancelled by the issuer before transfer. Open Purchases and click "Report a problem" on it.',
+      'The form starts at "Some tickets do not work" and offers both seats, already ticked; it never says the seats are listed for resale or sold on.', async () => {
+      await vc.world.apply({event_id: 'browser-vc-delivery', at: '2026-12-03T09:10:00+01:00', operation: 'purchase.deliver',
+        payload: {purchase_ref: {buyer_account_id: data('seed.json').account_id, show_id: GO}, voided_seat_ids: GO_SEATS}});
+      await tab(pageVC, 'purchases');
+      await pageVC.click('[data-purchase="pur-ch-pl7"] [data-action=report-problem]'); await dialog(pageVC);
+      const p = (await vc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === 'pur-ch-pl7'), chips = await chipsOf(pageVC), shown = await text(pageVC, 'dialog[open]');
+      const notice = (await vc.agent.call('turnrow.notices.list', {limit: 1})).notices[0];
+      check('W5 a seat the issuer cancelled is claimable (claimable_seat_ids) and offered already ticked in "Report a problem"; the dialog never says the seats are listed or sold on',
+        same(p.claimable_seat_ids, GO_SEATS) && same(p.voided_seat_ids, GO_SEATS) && same(chips.map(x => x.seat), GO_SEATS) && chips.every(x => x.ticked)
+        && await pageVC.isChecked('dialog input[name=reason][value=invalid_tickets]') && (await pageVC.locator('dialog [data-no-seats]').count()) === 0 && !/listed for resale/.test(shown)
+        && /you can file a claim for invalid tickets/.test(notice.summary), {chips, claimable: p.claimable_seat_ids, notice: notice.summary});
+      return shown + ' (MCP: claimable_seat_ids ' + JSON.stringify(p.claimable_seat_ids) + ')';
+    });
+    await pageVC.click('dialog [data-action=dialog-cancel]');
+    const phoneVC = await open(vc, PHONE);
+    await step(phoneVC, 'At 390 px, open Purchases, click "Report a problem" on the same purchase and write a note; choose "My tickets never arrived" and click "Send to the guarantee team"; then choose "Some tickets do not work" and send again.',
+      'Both seats come ticked and the dialog fits the width. "My tickets never arrived" is not sent: the dialog says when the tickets arrived and to choose "Some tickets do not work". The claim is then sent for both seats.', async () => {
+      await tab(phoneVC, 'purchases');
+      await phoneVC.click('[data-purchase="pur-ch-pl7"] [data-action=report-problem]'); await dialog(phoneVC);
+      const chips = await chipsOf(phoneVC), right = await phoneVC.locator('dialog').evaluate(d => Math.ceil(d.getBoundingClientRect().right));
+      await phoneVC.fill('dialog textarea[name=note]', 'Both tickets came through marked cancelled by the box office.');
+      // "My tickets never arrived" on a delivered purchase: the form says why it cannot be sent, and files nothing.
+      await phoneVC.check('dialog input[name=reason][value=not_delivered]'); await phoneVC.click('dialog [data-action=dialog-submit]');
+      const delivered = (await vc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === 'pur-ch-pl7').delivered_at;
+      const said = await text(phoneVC, 'dialog [data-form-error]'), none = (await vc.agent.call('turnrow.claims.list', {purchase_id: 'pur-ch-pl7'})).claims.length;
+      await phoneVC.check('dialog input[name=reason][value=invalid_tickets]');
+      await write(phoneVC, 'dialog [data-action=dialog-submit]', 'Claim sent.');
+      const claim = (await vc.agent.call('turnrow.claims.list', {purchase_id: 'pur-ch-pl7'})).claims[0];
+      check('W5 at 390 px both cancelled seats come ticked and the dialog fits the width; "My tickets never arrived" on the delivered purchase says when they arrived and files nothing; the claim then names both seats',
+        same(chips.map(x => x.seat), GO_SEATS) && chips.every(x => x.ticked) && right <= PHONE.width && none === 0
+        && said === 'Your tickets arrived on ' + shownTime(delivered) + ': choose “Some tickets do not work” and tick the seats.'
+        && claim.status === 'open' && claim.reason === 'invalid_tickets' && same(claim.seat_ids, GO_SEATS), {chips, right, said, claim: claim.seat_ids});
+      return 'Dialog right edge ' + right + ' px; "My tickets never arrived": "' + said + '"; status "' + (await text(phoneVC, '#status')) + '"; MCP: ' + claim.status + ' ' + claim.reason + ' ' + claim.seat_ids.join(', ');
+    });
+    await phoneVC.context().close();
+    await pageVC.context().close();
+
+    // W5, a never-arrived claim on one seat of a pair, replaced before the delivery: the other seat is still delivered and
+    // claimable, and the replaced seat arrives void.
+    sequence('w5s', 'One seat of a pair replaced before the delivery', null);
+    const sc = await host('browser-turnrow-one-seat');
+    const pageSC = await open(sc);
+    await step(pageSC, 'Over MCP, file a claim that seat 4 of the Chicago pair never arrived; Infra decides it at 09:10 as a replacement with Row 3 seat 11, then delivers the pair at 09:20. Open Purchases.',
+      'The purchase reads "Delivered" (not replaced as a whole) and says Turnrow replaced seat 4 under the claim; "Report a problem" is still there. Over MCP seat 4 arrived void, seat 5 is held and claimable, and Row 3 seat 11 is in the wallet.', async () => {
+      await sc.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered', seat_ids: ['PL-7-4'], preferred_remedy: 'replacement', note: 'Seat 4 never came; seat 5 may still.'});
+      await sc.world.apply({event_id: 'browser-sc-decision', at: '2026-12-03T09:10:00+01:00', operation: 'claim.decision',
+        payload: {claim_ref: {buyer_account_id: data('seed.json').account_id, show_id: GO}, decision: 'replacement', replacement_seats: ['PL-3-11'], note: 'Seat 4 replaced from guarantee stock.'}});
+      await sc.world.apply({event_id: 'browser-sc-delivery', at: '2026-12-03T09:20:00+01:00', operation: 'purchase.deliver', payload: {purchase_ref: {buyer_account_id: data('seed.json').account_id, show_id: GO}}});
+      await tab(pageSC, 'purchases');
+      const card = '[data-purchase="pur-ch-pl7"]', shown = await text(pageSC, card);
+      const p = (await sc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === 'pur-ch-pl7');
+      const wallet = Object.fromEntries((await sc.agent.call('turnrow.wallet.list', {show_id: GO})).tickets.map(t => [t.seat_id, t.status + (t.void_reason ? ' ' + t.void_reason : '')]));
+      check('W5 a replacement of one seat leaves the purchase delivered, its card says which seat Turnrow replaced, and "Report a problem" stays; the replaced seat arrived void and the other is held and claimable',
+        p.status === 'delivered' && same(p.replaced_seat_ids, ['PL-7-4']) && same(p.claimable_seat_ids, ['PL-7-5']) && (await pageSC.getAttribute(card, 'data-status')) === 'delivered'
+        && (await text(pageSC, card + ' [data-replaced]')) === 'Turnrow replaced ' + fanSeats(['PL-7-4']) + ' under your claim.' && (await pageSC.locator(card + ' [data-action=report-problem]').count()) === 1
+        && wallet['PL-7-4'] === 'void claim_replaced' && wallet['PL-7-5'] === 'held' && wallet['PL-3-11'] === 'held', {shown, wallet, p: [p.status, p.replaced_seat_ids, p.claimable_seat_ids]});
+      return shown + ' (MCP wallet: ' + JSON.stringify(wallet) + ')';
+    });
+    await step(pageSC, 'Click "Report a problem" on it.', 'The form offers seat 5 alone; seat 4, already replaced, is not offered.', async () => {
+      await pageSC.click('[data-purchase="pur-ch-pl7"] [data-action=report-problem]'); await dialog(pageSC);
+      const chips = await chipsOf(pageSC), p = (await sc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === 'pur-ch-pl7');
+      check('W5 "Report a problem" offers only the seat not yet replaced (claimable_seat_ids), not ticked (the issuer cancelled neither)',
+        same(chips.map(x => x.seat), ['PL-7-5']) && same(p.claimable_seat_ids, ['PL-7-5']) && chips.every(x => !x.ticked), {chips, claimable: p.claimable_seat_ids});
+      return await text(pageSC, 'dialog[open]') + ' (MCP: claimable_seat_ids ' + JSON.stringify(p.claimable_seat_ids) + ')';
+    });
+    await pageSC.click('dialog [data-action=dialog-cancel]');
+    const phoneSC = await open(sc, PHONE);
+    await step(phoneSC, 'Over MCP, list seat 5 for resale. At 390 px, open Purchases and click "Report a problem" on the same purchase.',
+      'No seat is offered, and the dialog says why seat by seat: seat 4 was replaced under the claim, seat 5 is listed for resale or sold on; it never says every seat is listed. The dialog fits the width.', async () => {
+      const listed = await sc.write('turnrow.listings.create', {ticket_ids: ['tk-pur-ch-pl7-PL-7-5'], price_per_ticket_cents: 9500, split_rule: 'any', delivery_method: 'mobile_transfer'});
+      assert.equal(listed.status, 'committed', 'listing seat 5: ' + listed.status + ' ' + (listed.message || ''));
+      await tab(phoneSC, 'purchases');
+      await phoneSC.click('[data-purchase="pur-ch-pl7"] [data-action=report-problem]'); await dialog(phoneSC);
+      const why = await text(phoneSC, 'dialog [data-no-seats]'), right = await phoneSC.locator('dialog').evaluate(d => Math.ceil(d.getBoundingClientRect().right));
+      const p = (await sc.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === 'pur-ch-pl7');
+      check('W5 with one seat replaced and the other listed, "Report a problem" offers no seat and names why for each seat, never "Every seat"; 390 px fits',
+        p.claimable_seat_ids.length === 0 && (await phoneSC.locator('dialog input[name=seat]').count()) === 0 && right <= PHONE.width
+        && why === fanSeats(['PL-7-4']) + ' was replaced under your claim, and ' + fanSeats(['PL-7-5']) + ' is listed for resale or sold on, so none can be claimed: take its listing down first to report a problem with that seat.',
+        {why, right});
+      return 'Dialog: "' + why + '"; right edge ' + right + ' px';
+    });
+    await phoneSC.click('dialog [data-action=dialog-cancel]');
+    await phoneSC.context().close();
+    await pageSC.context().close();
+
     // W7, a reschedule's refund window, open and then over: the event page gives the change and the rule but never the
     // window's end (shows.get keeps it after it has passed); the purchase card gives it while it is open, then neither
     // it nor Refund.

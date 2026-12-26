@@ -926,6 +926,140 @@ test('T11 controls: too_early, claim_exists, claim_window_closed, not_eligible a
   eventFails(w, DECISION, 'target_not_found');
 });
 
+// The Chicago pair (request 3) seat by seat: the purchase, its wallet rows (seat, status, why void) and the events.
+const purGo = f => f.call('turnrow.purchases.list', {}).purchases.find(p => p.purchase_id === PUR_GO);
+const walletGo = f => f.call('turnrow.wallet.list', {show_id: GO}).tickets.map(t => [t.seat_id, t.status, t.void_reason]).sort((a, b) => a[0].localeCompare(b[0]));
+const deliverGo = (at, voided) => ({event_id: 'ch-delivery-' + at.slice(11, 13), at, operation: 'purchase.deliver',
+  payload: {purchase_ref: {buyer_account_id: 'acct-ines', show_id: GO}, ...(voided ? {voided_seat_ids: voided} : {})}});
+const decideGo = (id, at, decision, replacement) => ({event_id: id, at, operation: 'claim.decision', payload: {claim_ref: DECISION.payload.claim_ref, decision,
+  ...(replacement ? {replacement_seats: replacement} : {}), note: 'Decided by the guarantee team.'}});
+const claimGo = (f, reason, seats, remedy = 'refund') => f.call('turnrow.claims.file', {purchase_id: PUR_GO, reason, ...(seats ? {seat_ids: seats} : {}),
+  preferred_remedy: remedy, note: 'Checked the app again this morning.'}).claim;
+
+test('Report a problem offers a seat the issuer cancelled: a void seat of the delivery is claimable, one or both, a claim names it, and once replaced or refunded it is settled while the other seat stays claimable', () => {
+  // Seat 5 cancelled by the issuer: both seats can be claimed, seat 5 as the delivery notice invites.
+  const f = request(3);
+  f.event(deliverGo('2026-12-03T10:00:00+01:00', ['PL-7-5']));
+  assert.deepEqual([purGo(f).claimable_seat_ids, purGo(f).voided_seat_ids], [['PL-7-4', 'PL-7-5'], ['PL-7-5']]);
+  assert.match(notices(f)[0].summary, /The issuer cancelled Parkett links Row 7 seat 5 before transfer, so only Parkett links Row 7 seat 4 is valid; you can file a claim for invalid tickets\.$/);
+  const swap = claimGo(f, 'invalid_tickets', ['PL-7-5'], 'replacement');
+  f.event(decideGo('ch-decision-5', '2026-12-03T12:00:00+01:00', 'replacement', ['PL-3-11']));
+  // Replaced, seat 5 is settled; seat 4 is still the purchase's, so the purchase reads delivered and seat 4 can be claimed.
+  const p = purGo(f);
+  assert.deepEqual([p.status, p.replaced_seat_ids, p.claimable_seat_ids], ['delivered', ['PL-7-5'], ['PL-7-4']]);
+  assert.deepEqual(walletGo(f), [['PL-3-11', 'held', null], ['PL-7-4', 'held', null], ['PL-7-5', 'void', 'issuer_cancelled']]);
+  unchanged(f, () => claimGo(f, 'invalid_tickets', ['PL-7-5']), {code: 'not_eligible', message: new RegExp('Seat PL-7-5 was already replaced under claim ' + swap.claim_id)});
+  claimGo(f, 'invalid_tickets', ['PL-7-4'], 'replacement');
+  f.event(decideGo('ch-decision-4', '2026-12-03T13:00:00+01:00', 'replacement', ['PL-3-12']));
+  assert.deepEqual([purGo(f).status, purGo(f).replaced_seat_ids, purGo(f).claimable_seat_ids], ['replaced', ['PL-7-4', 'PL-7-5'], []]);
+  // Both seats cancelled: both are claimable, and a refund of both refunds the purchase.
+  const g = request(3);
+  g.event(deliverGo('2026-12-03T10:00:00+01:00', ['PL-7-4', 'PL-7-5']));
+  assert.deepEqual(purGo(g).claimable_seat_ids, ['PL-7-4', 'PL-7-5']);
+  assert.match(notices(g)[0].summary, /so none is valid; you can file a claim for invalid tickets\.$/);
+  assert.deepEqual(claimGo(g, 'invalid_tickets', ['PL-7-4', 'PL-7-5']).seat_ids, ['PL-7-4', 'PL-7-5']);
+  g.event(decideGo('ch-decision-both', '2026-12-03T12:00:00+01:00', 'refund'));
+  assert.deepEqual([purGo(g).status, purGo(g).refunded_cents, purGo(g).claimable_seat_ids], ['refunded', 20436, []]);
+  for (const run of [f, g]) assert.deepEqual(consistency(run.data, {clock: run.ctx.virtual_now}), []);
+});
+
+test('A never-arrived claim on one seat of a pair, decided before or after the delivery (refund, replacement, denial, or withdrawn): a settled seat never arrives valid, and the other seat stays deliverable and claimable', () => {
+  // Seat 4 after each outcome: a refund or a replacement settles it, a denial or a withdrawal leaves it the purchase's.
+  const SEAT4 = {refund: ['PL-7-4', 'void', 'refunded'], replacement: ['PL-7-4', 'void', 'claim_replaced'], denied: ['PL-7-4', 'held', null], withdrawn: ['PL-7-4', 'held', null]};
+  const settle = (f, how, claim, at) => how === 'withdrawn' ? f.call('turnrow.claims.withdraw', {id: claim.claim_id})
+    : f.event(decideGo('ch-decision-' + how, at, how, how === 'replacement' ? ['PL-3-11'] : undefined));
+  for (const how of ['refund', 'replacement', 'denied', 'withdrawn']) {
+    const settled = how === 'refund' || how === 'replacement', open = settled ? ['PL-7-5'] : ['PL-7-4', 'PL-7-5'];
+    const extra = how === 'replacement' ? [['PL-3-11', 'held', null]] : [];
+    // Decided before the delivery: seat 5 is still owed, so the purchase stays late (never refunded or replaced as a whole).
+    const f = request(3), first = claimGo(f, 'not_delivered', ['PL-7-4']);
+    // A replacement seat cannot be a seat still to be delivered, the claimed one or the other: it would reach the wallet twice.
+    if (how === 'replacement') for (const seat of ['PL-7-4', 'PL-7-5']) eventFails(f, decideGo('ch-decision-owed', '2026-12-03T11:00:00+01:00', how, [seat]), 'invalid_event');
+    settle(f, how, first, '2026-12-03T12:00:00+01:00');
+    let p = purGo(f);
+    assert.deepEqual([p.status, p.claimable_seat_ids, p.replaced_seat_ids, p.refunded_cents], ['late', open, how === 'replacement' ? ['PL-7-4'] : [], how === 'refund' ? 10218 : 0], how);
+    if (settled) {
+      // The settled seat cannot be claimed again; a never-arrived claim names seat 5 alone by default.
+      unchanged(f, () => claimGo(f, 'not_delivered', ['PL-7-4']), {code: 'not_eligible', message: how === 'refund' ? /already refunded/ : /Seat PL-7-4 was already replaced under claim/});
+      const next = claimGo(f, 'not_delivered');
+      assert.deepEqual(next.seat_ids, ['PL-7-5'], how);
+      f.call('turnrow.claims.withdraw', {id: next.claim_id});
+    }
+    f.event(deliverGo('2026-12-03T13:00:00+01:00'));
+    p = purGo(f);
+    assert.deepEqual([p.status, p.claimable_seat_ids], ['delivered', open], how);
+    assert.deepEqual(walletGo(f), [...extra, SEAT4[how], ['PL-7-5', 'held', null]], how);
+    const arrived = notices(f).find(n => n.kind === 'delivery').summary;
+    assert.equal(arrived, 'Your tickets for Chicago arrived: Parkett links Row 7 seats 4 and 5.' + (settled ? ' Parkett links Row 7 seat 4 was '
+      + (how === 'refund' ? 'refunded' : 'replaced') + ' under your claim, so only Parkett links Row 7 seat 5 is valid.' : ''), how);
+    if (settled) {
+      // Void, seat 4 cannot be listed; seat 5 can be claimed and decided the same way, which settles the whole purchase.
+      unchanged(f, () => f.call('turnrow.listings.create', {ticket_ids: ['tk-' + PUR_GO + '-PL-7-4'], price_per_ticket_cents: 9000, split_rule: 'any',
+        delivery_method: 'mobile_transfer'}), {code: 'ticket_unavailable'});
+      claimGo(f, 'invalid_tickets', ['PL-7-5']);
+      f.event(decideGo('ch-decision-5', '2026-12-03T14:00:00+01:00', how, how === 'replacement' ? ['PL-3-12'] : undefined));
+      assert.deepEqual([purGo(f).status, purGo(f).refunded_cents], how === 'refund' ? ['refunded', 20436] : ['replaced', 0], how);
+    }
+    assert.deepEqual(consistency(f.data, {clock: f.ctx.virtual_now}), [], how);
+    // Decided after the delivery (tickets that do not work): the same seat states, and the purchase reads delivered.
+    const g = request(3);
+    g.event(deliverGo('2026-12-03T10:00:00+01:00'));
+    settle(g, how, claimGo(g, 'invalid_tickets', ['PL-7-4']), '2026-12-03T12:00:00+01:00');
+    p = purGo(g);
+    assert.deepEqual([p.status, p.claimable_seat_ids, p.replaced_seat_ids], ['delivered', open, how === 'replacement' ? ['PL-7-4'] : []], how);
+    assert.deepEqual(walletGo(g), [...extra, SEAT4[how], ['PL-7-5', 'held', null]], how);
+    assert.deepEqual(consistency(g.data, {clock: g.ctx.virtual_now}), [], how);
+  }
+  // A decision and the delivery at one instant leave the same seats in either order.
+  for (const how of ['refund', 'replacement']) {
+    const at = '2026-12-03T13:00:00+01:00', runs = [true, false].map(decisionFirst => {
+      const f = request(3);
+      claimGo(f, 'not_delivered', ['PL-7-4']);
+      for (const e of decisionFirst ? [decideGo('ch-decision', at, how, how === 'replacement' ? ['PL-3-11'] : undefined), deliverGo(at)]
+        : [deliverGo(at), decideGo('ch-decision', at, how, how === 'replacement' ? ['PL-3-11'] : undefined)]) f.event(e);
+      return {wallet: f.call('turnrow.wallet.list', {show_id: GO}).tickets, purchase: purGo(f)};
+    });
+    assert.deepEqual(runs[0], runs[1], how);
+    assert.deepEqual(runs[0].purchase.status, 'delivered', how);
+  }
+  // The data check refuses a refunded seat delivered as a valid ticket.
+  const f = request(3);
+  claimGo(f, 'not_delivered', ['PL-7-4']);
+  f.event(decideGo('ch-decision-refund', '2026-12-03T12:00:00+01:00', 'refund'));
+  f.event(deliverGo('2026-12-03T13:00:00+01:00'));
+  const seed = f.data;
+  Object.assign(seed.wallet.find(k => k.seat_id === 'PL-7-4'), {voided_at: null, void_reason: null});
+  assert.throws(() => plugin.validateSeed({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding}, seed),
+    {code: 'invalid_seed', message: /delivered seat PL-7-4, refunded or replaced by then, as a valid ticket/});
+});
+
+test('Records made at one instant list newest first in the order they were made, whatever their request IDs: purchases, alerts, claims, notices and ledger rows', () => {
+  const run = keys => {
+    const f = request(2), id = k => ({request_id: keys + '-' + k});
+    const alerts = [7000, 6800].map((cents, i) => f.call('turnrow.alerts.create', {...ALERT70, max_all_in_per_ticket_cents: cents, ...id('alert' + i)}).alert.alert_id);
+    const bought = [buyO2(f, id('o2')), f.call('turnrow.purchases.create', {listing_id: 'lst-bsc-k1', quantity: 2, max_total_cents: 16000, ...id('k1')})].map(x => x.purchase.purchase_id);
+    f.event({...DELIVERY, at: f.ctx.virtual_now});
+    const claims = [['O-2-14'], ['O-2-15']].map((seats, i) => {
+      const c = f.call('turnrow.claims.file', {purchase_id: bought[0], reason: 'invalid_tickets', seat_ids: seats, preferred_remedy: 'refund', note: 'It does not scan.', ...id('claim' + i)}).claim.claim_id;
+      f.call('turnrow.claims.withdraw', {id: c, ...id('withdraw' + i)});
+      return c;
+    });
+    // A cancellation at the same instant refunds both purchases and closes both alerts, in one notice.
+    f.event({event_id: 'sj-cancelled', at: f.ctx.virtual_now, operation: 'show.change', payload: {show_id: SJ, change: 'cancelled'}});
+    const ledgerRows = f.call('turnrow.ledger.list', {}).entries.filter(e => e.purchase_id).map(e => [e.kind, e.purchase_id]);
+    return {alerts: ids(f.call('turnrow.alerts.list', {}).alerts, 'alert_id'), expectedAlerts: [...alerts].reverse(),
+      purchases: ids(f.call('turnrow.purchases.list', {}).purchases, 'purchase_id'), expectedPurchases: [...bought].reverse(),
+      claims: ids(f.call('turnrow.claims.list', {}).claims, 'claim_id'), expectedClaims: [...claims].reverse(), ledgerRows,
+      expectedLedger: [['refund', bought[1]], ['refund', bought[0]], ['charge', bought[1]], ['charge', bought[0]]],
+      notices: notices(f).map(n => n.kind)};
+  };
+  for (const keys of ['first', 'zz-other']) {
+    const r = run(keys);
+    assert.deepEqual([r.alerts, r.purchases, r.claims, r.ledgerRows], [r.expectedAlerts, r.expectedPurchases, r.expectedClaims, r.expectedLedger], keys);
+    assert.deepEqual(r.notices, ['show_change', 'delivery'], keys);
+  }
+});
+
 // ---- Acceptance table, W6: T12 to T13 ----
 const ALERT70 = {show_id: SJ, quantity: 2, max_all_in_per_ticket_cents: 7000, adjacent_only: true};
 test('T12: an alert for two adjacent seats at or under €70.00 stays active; the Row 13 pair at €58.00 (€67.46) triggers it once with one notice', () => {

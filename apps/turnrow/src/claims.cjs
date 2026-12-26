@@ -19,12 +19,12 @@ function claimsFile(ctx, data, args) {
   if (closes !== null && S.t > instant(closes)) fail('claim_window_closed', 'Claims on this purchase closed at ' + closes + ' (the show\'s end plus 72 hours).');
   const open = S.data.claims.find(cl => cl.purchase_id === p.purchase_id && cl.status === 'open');
   if (open) fail('claim_exists', 'Claim ' + open.claim_id + ' on purchase ' + p.purchase_id + ' is still open.');
-  const refunded = c.refundedSeats(p);
+  const refunded = c.refundedSeats(p), replaced = c.replacedSeats(p, S.data.claims);
   let seats;
   if (args.reason === 'not_delivered') {
     if (p.delivered_at !== null) fail('not_eligible', 'Purchase ' + p.purchase_id + ' was delivered on ' + p.delivered_at + '; claim invalid_tickets for seats that do not work.');
     if (S.t <= instant(p.deliver_by)) fail('too_early', 'Delivery is due by ' + p.deliver_by + '; a not_delivered claim can be filed after that.');
-    seats = args.seat_ids ?? p.seat_ids.filter(s => !refunded.has(s));
+    seats = args.seat_ids ?? p.seat_ids.filter(s => !refunded.has(s) && !replaced.has(s));
   } else {
     if (args.seat_ids === undefined) fail('invalid_arguments', 'An invalid_tickets claim names the seats in seat_ids.');
     if (p.delivered_at === null) fail('not_eligible', 'Purchase ' + p.purchase_id + ' has not been delivered; claim not_delivered after its deadline.');
@@ -32,6 +32,12 @@ function claimsFile(ctx, data, args) {
   }
   if (seats.some(s => !p.seat_ids.includes(s))) fail('not_found', 'Purchase ' + p.purchase_id + ' does not include ' + seats.find(s => !p.seat_ids.includes(s)) + '.');
   if (!seats.length || seats.some(s => refunded.has(s))) fail('not_eligible', 'Those seats were already refunded.');
+  // A seat replaced under a claim is settled: its replacement seats are in the wallet, and the purchase's other seats stay claimable.
+  const again = seats.find(s => replaced.has(s));
+  if (again) {
+    const by = S.data.claims.find(cl => cl.purchase_id === p.purchase_id && cl.decided_at !== null && cl.decision === 'replacement' && cl.seat_ids.includes(again));
+    fail('not_eligible', 'Seat ' + again + ' was already replaced under claim ' + by.claim_id + ', so a claim cannot name it again.');
+  }
   // A seat listed for resale or sold on cannot be claimed: its listing would outlive a decision that voids the ticket.
   for (const s of seats) {
     const k = S.data.wallet.find(x => x.purchase_id === p.purchase_id && x.seat_id === s && x.voided_at === null), st = k && V.ticketState(S, k);
@@ -65,7 +71,9 @@ function claimsWithdraw(ctx, data, args) {
 
 // ---- claim.decision ----
 // Decides the account's one open claim for the show (and listing, when named). A refund returns the claimed seats'
-// all-in amount; a replacement voids the claimed seats and adds the decided seats to the wallet at no charge.
+// all-in amount; a replacement voids the claimed seats and adds the decided seats to the wallet at no charge. Either
+// settles only the claimed seats: the purchase's other seats can still be delivered and claimed, and a claimed seat not
+// yet delivered arrives void (purchase.deliver).
 function claimDecision(ctx, data, event) {
   const p = event.payload, ref = p.claim_ref, S = V.state(data, event.at), at = stampOf(data, event.at);
   if (ref.buyer_account_id !== data.account_id) fail('target_not_found', 'Account ' + ref.buyer_account_id + ' is not bound to this run.');
@@ -74,8 +82,10 @@ function claimDecision(ctx, data, event) {
   const purchase = S.idx.purchases.get(cl.purchase_id), {show, venue} = V.show(S, purchase.show_id), replacement = p.replacement_seats ?? [];
   if ((p.decision === 'replacement') !== (replacement.length > 0)) fail('invalid_event', 'replacement_seats come with a replacement decision, and only with one.');
   if (replacement.length && replacement.length !== cl.seat_ids.length) fail('invalid_event', 'A replacement names one seat for each of the ' + cl.seat_ids.length + ' claimed seats.');
-  if (replacement.some(s => !V.seatExists(venue, s) || S.data.wallet.some(k => k.show_id === show.show_id && k.seat_id === s))) {
-    fail('invalid_event', 'A replacement seat is missing from ' + venue.name + ' or already in the wallet.');
+  // A seat still to be delivered (of a purchase awaiting delivery, the claimed one included) would reach the wallet twice.
+  const owed = s => S.data.purchases.some(x => x.show_id === show.show_id && x.status === 'awaiting_delivery' && x.seat_ids.includes(s));
+  if (replacement.some(s => !V.seatExists(venue, s) || S.data.wallet.some(k => k.show_id === show.show_id && k.seat_id === s) || owed(s))) {
+    fail('invalid_event', 'A replacement seat is missing from ' + venue.name + ', already in the wallet, or still to be delivered in a purchase.');
   }
   if (p.decision === 'refund' && !cl.seat_ids.some(s => !c.refundedSeats(purchase).has(s))) {
     // Never a refund of nothing: a claim's seats cannot be refunded another way while it is open (purchases.refund refuses).

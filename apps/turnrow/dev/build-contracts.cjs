@@ -246,7 +246,7 @@ const LINE_ITEM = obj({item: {enum: ['tickets', 'service_fee']}, label: text(200
 const PURCHASE_OUT = obj({purchase_id: ID, listing_id: ID, ...SHOW_BRIEF, seller_label: text(100), seat_ids: seats(100), quantity: QUANTITY,
   adjacent: {type: 'boolean'}, price_per_ticket_cents: PRICE, buyer_fee_per_ticket_cents: CENTS, all_in_per_ticket_cents: CENTS,
   line_items: arr(LINE_ITEM, 2), total_cents: CENTS, purchased_at: TIME, deliver_by: TIME, delivered_at: nullable(TIME),
-  voided_seat_ids: seats(100), status: PURCHASE_STATUS, refunded_cents: CENTS,
+  voided_seat_ids: seats(100), replaced_seat_ids: seats(100), status: PURCHASE_STATUS, refunded_cents: CENTS,
   refunds: arr(obj({at: TIME, amount_cents: CENTS, reason: REFUND_REASON, seat_ids: seats(100)}), 20), refundable_until: nullable(TIME),
   claim_ids: ids(20), open_claim_id: nullable(ID), claimable_seat_ids: seats(100)});
 const CLAIM_OUT = obj({claim_id: ID, purchase_id: ID, ...SHOW_BRIEF, reason: CLAIM_REASON, seat_ids: seats(100), preferred_remedy: REMEDY,
@@ -318,7 +318,7 @@ const tools = [
     true, {show_id: ID, status: arr(SALE_STATUS, 7, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {sales: arr(SALE_OUT, 5000)}, []),
   // W4 buying
   tool(t + 'purchases.list',
-    'List the person\'s purchases, newest first: listing, seats, line items, total, the delivery deadline, status (awaiting_delivery; late after deliver_by; delivered; refunded; replaced), seats the issuer voided, refunds, the reschedule refund window when one is open, claims (open_claim_id: the open one, while it blocks a refund) and claimable_seat_ids (the seats a claim may name now: none while a claim is open, else those not refunded and, once delivered, held, not listed or sold). ' + FROM_TO_TEXT + ' (on purchased_at)',
+    'List the person\'s purchases, newest first: listing, seats, line items, total, the delivery deadline, status (awaiting_delivery; late after deliver_by; delivered; refunded when every seat is refunded; replaced when every seat is refunded or replaced under a claim, at least one replaced), seats the issuer voided, seats replaced under a claim (replaced_seat_ids), refunds, the reschedule refund window when one is open, claims (open_claim_id: the open one, while it blocks a refund) and claimable_seat_ids (the seats a claim may name now: none while a claim is open, else those neither refunded nor replaced and, once delivered, held (not listed or sold) or voided by the issuer). A seat refunded or replaced before the delivery arrives void. ' + FROM_TO_TEXT + ' (on purchased_at)',
     true, {show_id: ID, status: arr(PURCHASE_STATUS, 5, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {purchases: arr(PURCHASE_OUT, 5000)}, []),
   tool(t + 'ledger.list',
     'List the account\'s money movements, newest first: purchase charges, refunds and penalties on the card on file, and payouts to the payout method (one per sale, with its breakdown, pays_on and status). A failed sale\'s penalty appears dated at the show\'s start. ' + FROM_TO_TEXT + ' (on at)',
@@ -365,7 +365,7 @@ const tools = [
     'Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void (a listing past its cutoff that still holds them is taken down with them: taken_down_listing_ids). Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state; a purchase with an open claim, claim_exists (withdraw the claim or wait for its decision).',
     false, {id: ID}, {receipt: receipt(['refund'], 'purchase'), purchase: PURCHASE_OUT, refund_cents: CENTS, taken_down_listing_ids: ids(100)}),
   tool(t + 'claims.file',
-    'File a buyer-guarantee claim on a purchase: reason not_delivered (only after deliver_by, else too_early; seat_ids default to every seat not yet refunded) or invalid_tickets with the delivered seat_ids (undelivered seats, and seats the person has listed or sold on, are not_eligible: take the listing down first), preferred_remedy refund or replacement, and a note. One open claim per purchase (claim_exists); no claims after the show\'s end plus 72 hours (claim_window_closed); a refunded or replaced purchase returns invalid_state.',
+    'File a buyer-guarantee claim on a purchase: reason not_delivered (only after deliver_by, else too_early; seat_ids default to every seat not yet refunded or replaced) or invalid_tickets with the delivered seat_ids, a seat the issuer voided included (undelivered seats, seats already refunded or replaced, and seats the person has listed or sold on, are not_eligible: take the listing down first), preferred_remedy refund or replacement, and a note. One open claim per purchase (claim_exists); no claims after the show\'s end plus 72 hours (claim_window_closed); a purchase whose every seat is refunded or replaced returns invalid_state.',
     false, {purchase_id: ID, reason: CLAIM_REASON, seat_ids: seats(100, {minItems: 1}), preferred_remedy: REMEDY, note: text(1000)},
     {receipt: receipt(['file'], 'claim'), claim: CLAIM_OUT}, ['purchase_id', 'reason', 'preferred_remedy', 'note']),
   tool(t + 'claims.withdraw',

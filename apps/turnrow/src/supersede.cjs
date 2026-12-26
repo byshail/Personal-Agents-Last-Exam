@@ -119,7 +119,7 @@ function restatus(data) {
   const shows = new Map(data.shows.map(s => [s.show_id, s]));
   for (const l of data.listings) l.status = c.listingStatus(l, data.sales.filter(s => s.listing_id === l.listing_id), shows.get(l.show_id));
   for (const s of data.sales) s.status = c.saleStatus(s);
-  for (const p of data.purchases) p.status = c.purchaseStatus(p);
+  for (const p of data.purchases) p.status = c.purchaseStatus(p, data.claims);
   for (const cl of data.claims) cl.status = c.claimStatus(cl);
   for (const a of data.alerts) a.status = c.alertStatus(a);
 }

@@ -99,12 +99,16 @@ function saleStatus(sale) {
   return 'awaiting_delivery';
 }
 const refundedSeats = purchase => new Set(purchase.refunds.flatMap(r => r.seat_ids));
+// The seats of a purchase replaced under its claims decided as a replacement (claims: the account's claims).
+const replacedSeats = (purchase, claims) => new Set(claims.filter(cl => cl.purchase_id === purchase.purchase_id && cl.decided_at !== null
+  && cl.decision === 'replacement').flatMap(cl => cl.seat_ids));
 // Every seat refunded (by claims, a reschedule refund or the show's cancellation) reads refunded, even after a
-// replacement; otherwise a replacement reads replaced.
-function purchaseStatus(purchase) {
-  const refunded = refundedSeats(purchase);
+// replacement; every seat refunded or replaced reads replaced. A purchase with a seat neither refunded nor replaced
+// reads delivered or awaiting_delivery, so that seat can still be delivered and claimed.
+function purchaseStatus(purchase, claims) {
+  const refunded = refundedSeats(purchase), replaced = replacedSeats(purchase, claims);
   if (purchase.seat_ids.every(id => refunded.has(id))) return 'refunded';
-  if (purchase.replaced_at !== null) return 'replaced';
+  if (purchase.seat_ids.every(id => refunded.has(id) || replaced.has(id))) return 'replaced';
   return purchase.delivered_at !== null ? 'delivered' : 'awaiting_delivery';
 }
 const DECIDED = {refund: 'refunded', replacement: 'replaced', denied: 'denied'};
@@ -128,12 +132,13 @@ function visible(data, now) {
   const showMap = byId(shows, 'show_id');
   const listings = cut(data.listings, rewind.listing, t).map(l => ({...l, status: listingStatus(l, sales.filter(s => s.listing_id === l.listing_id),
     showMap.get(l.show_id))}));
+  const claims = cut(data.claims, rewind.claim, t);
   return {
     ...data, shows, sales: sales.map(s => ({...s, status: saleStatus(s)})), listings,
     market_listings: cut(data.market_listings, rewind.market, t),
     wallet: cut(data.wallet, rewind.ticket, t),
-    purchases: cut(data.purchases, rewind.purchase, t).map(p => ({...p, status: purchaseStatus(p)})),
-    claims: cut(data.claims, rewind.claim, t).map(c => ({...c, status: claimStatus(c)})),
+    purchases: cut(data.purchases, rewind.purchase, t).map(p => ({...p, status: purchaseStatus(p, claims)})),
+    claims: claims.map(c => ({...c, status: claimStatus(c)})),
     alerts: cut(data.alerts, rewind.alert, t).map(a => ({...a, status: alertStatus(a)})),
     ledger: data.ledger.filter(e => asOf(e.at, t)),
     notices: data.notices.filter(n => asOf(n.created_at, t)),
@@ -155,5 +160,5 @@ function get(map, id, label) {
   return found;
 }
 
-module.exports = {rewind, timeline, showState, listingStatus, saleStatus, purchaseStatus, claimStatus, alertStatus, refundedSeats, visible, index, get,
+module.exports = {rewind, timeline, showState, listingStatus, saleStatus, purchaseStatus, claimStatus, alertStatus, refundedSeats, replacedSeats, visible, index, get,
   asOf: (value, now) => asOf(value, instant(now))};

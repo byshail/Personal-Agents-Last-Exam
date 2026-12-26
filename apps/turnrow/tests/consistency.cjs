@@ -79,8 +79,13 @@ function consistency(seed, {clock, smoke = null} = {}) {
     const status = V.ticketState(S, shown).status, sale = S.data.sales.filter(s => s.ticket_ids.includes(k.ticket_id)).at(-1);
     if (sale && sale.delivered_at !== null && sale.status !== 'cancelled_show' && status !== 'transferred') say('Ticket ' + k.ticket_id + ' was delivered in ' + sale.sale_id + ' but reads ' + status);
     if (k.void_reason === 'show_cancelled' && c.timeline(shows.get(k.show_id)).cancelled_at !== k.voided_at) say('Ticket ' + k.ticket_id + ' is void for a cancellation that did not happen then');
-    if (k.void_reason === 'refunded' && !(idx.purchases.get(k.purchase_id)?.refunds ?? []).some(r => r.at === k.voided_at)) say('Ticket ' + k.ticket_id + ' is void for a refund that did not happen then');
-    if (k.void_reason === 'claim_replaced' && idx.purchases.get(k.purchase_id)?.replaced_at !== k.voided_at) say('Ticket ' + k.ticket_id + ' is void for a replacement that did not happen then');
+    // A refund or replacement voids the ticket when it is made; a seat refunded or replaced before its purchase was
+    // delivered arrives void, at the delivery.
+    const p = k.purchase_id === null ? null : idx.purchases.get(k.purchase_id), arrived = p && p.delivered_at === k.voided_at;
+    const before = (at, seats) => arrived && at !== null && ms(at) <= ms(p.delivered_at) && seats.includes(k.seat_id);
+    if (k.void_reason === 'refunded' && !(p?.refunds ?? []).some(r => r.at === k.voided_at || before(r.at, r.seat_ids))) say('Ticket ' + k.ticket_id + ' is void for a refund that did not happen then');
+    if (k.void_reason === 'claim_replaced' && !seed.claims.some(cl => cl.purchase_id === k.purchase_id && cl.decision === 'replacement' && cl.seat_ids.includes(k.seat_id)
+      && (cl.decided_at === k.voided_at || before(cl.decided_at, cl.seat_ids)))) say('Ticket ' + k.ticket_id + ' is void for a replacement that did not happen then');
   }
   // Stored statuses match the history (as seed validation checks), and payouts reached pays_on.
   for (const s of seed.sales) {

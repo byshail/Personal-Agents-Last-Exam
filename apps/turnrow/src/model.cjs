@@ -392,10 +392,14 @@ function validateSeed(ctx, data) {
     need(p.delivered_at === null ? !p.voided_seat_ids.length && p.delivery_event_id === null : instant(p.delivered_at) >= instant(p.purchased_at)
       && p.voided_seat_ids.every(id => p.seat_ids.includes(id)), label + ' has an inconsistent delivery.');
     if (p.delivered_at !== null) {
+      // A seat refunded or replaced under a claim by the delivery arrives void: it never becomes a valid ticket.
+      const settled = new Set([...p.refunds.filter(r => instant(r.at) <= instant(p.delivered_at)).flatMap(r => r.seat_ids),
+        ...data.claims.filter(cl => cl.purchase_id === p.purchase_id && cl.decision === 'replacement' && cl.decided_at !== null && instant(cl.decided_at) <= instant(p.delivered_at)).flatMap(cl => cl.seat_ids)]);
       for (const seat of p.seat_ids) {
         const k = data.wallet.find(x => x.purchase_id === p.purchase_id && x.claim_id === null && x.seat_id === seat);
         need(k && (p.voided_seat_ids.includes(seat) ? same(k.voided_at, p.delivered_at) && k.void_reason === 'issuer_cancelled' : true),
           label + ' delivered seat ' + seat + ' is not in the wallet as delivered.');
+        need(!settled.has(seat) || same(k.voided_at, p.delivered_at), label + ' delivered seat ' + seat + ', refunded or replaced by then, as a valid ticket.');
       }
     }
     const refunded = new Set();
@@ -409,7 +413,7 @@ function validateSeed(ctx, data) {
     }
     need(p.replaced_at === null || data.claims.some(cl => cl.purchase_id === p.purchase_id && cl.decision === 'replacement' && same(cl.decided_at, p.replaced_at)),
       label + ' is replaced without a replacement decision at that time.');
-    need(p.status === c.purchaseStatus(p), label + ' status ' + p.status + ' does not match its history.');
+    need(p.status === c.purchaseStatus(p, data.claims), label + ' status ' + p.status + ' does not match its history.');
   }
 
   // Claims: one open claim per purchase at a time, inside the claim window, with decisions that match the purchase.

@@ -66,7 +66,9 @@ function purchasesCreate(ctx, data, args) {
 }
 
 // ---- purchase.deliver ----
-// Delivers the account's one undelivered purchase for the show (and listing, when named); voided seats arrive void.
+// Delivers the account's one undelivered purchase for the show (and listing, when named). Every seat arrives in the
+// wallet: those the issuer voided arrive void, and so do those already refunded or replaced under a claim, so a settled
+// seat never becomes a valid ticket. A purchase whose every seat is settled reads refunded or replaced, not undelivered.
 function purchaseDeliver(ctx, data, event) {
   const ref = event.payload.purchase_ref, S = V.state(data, event.at), at = stampOf(data, event.at);
   if (ref.buyer_account_id !== data.account_id) fail('target_not_found', 'Account ' + ref.buyer_account_id + ' is not bound to this run.');
@@ -76,16 +78,26 @@ function purchaseDeliver(ctx, data, event) {
   if (voided.some(s => !p.seat_ids.includes(s))) fail('invalid_event', 'voided_seat_ids names a seat outside purchase ' + p.purchase_id + '.');
   const counts = cut(data, event.at, {purchases: [p.purchase_id]});
   const stored = data.purchases.find(x => x.purchase_id === p.purchase_id), replaced = structuredClone(stored), {show, venue} = V.show(S, p.show_id);
+  const refunded = c.refundedSeats(p), swapped = c.replacedSeats(p, S.data.claims), settled = s => refunded.has(s) || swapped.has(s);
   stored.delivered_at = at; stored.delivery_event_id = event.event_id; stored.voided_seat_ids = [...voided];
   for (const seat of stored.seat_ids) addTicket(data, show, stored, seat, at, null);
   voidTickets(data, stored, voided, at, 'issuer_cancelled');
+  voidTickets(data, stored, stored.seat_ids.filter(s => refunded.has(s)), at, 'refunded');
+  voidTickets(data, stored, stored.seat_ids.filter(s => swapped.has(s)), at, 'claim_replaced');
   restatus(data);
-  const valid = stored.seat_ids.filter(s => !voided.includes(s));
+  // The notice says why each seat that is not valid arrived void: cancelled by the issuer (a claim can name it), or
+  // already refunded or replaced under the person's claim.
+  const valid = stored.seat_ids.filter(s => !voided.includes(s) && !settled(s)), issuer = voided.filter(s => !settled(s));
+  const back = stored.seat_ids.filter(s => refunded.has(s)), other = stored.seat_ids.filter(s => swapped.has(s) && !refunded.has(s));
+  const were = seats => (seats.length > 1 ? ' were' : ' was');
+  const why = [issuer.length ? 'the issuer cancelled ' + V.seatList(issuer, venue) + ' before transfer' : '',
+    back.length ? V.seatList(back, venue) + were(back) + ' refunded under your claim' : '',
+    other.length ? V.seatList(other, venue) + were(other) + ' replaced under your claim' : ''].filter(Boolean).join(', and ');
   addNotice(data, event, at, 'delivery', p.purchase_id, 'Your tickets for ' + show.title + ' arrived: ' + V.seatList(stored.seat_ids, venue) + '.'
-    + (voided.length ? ' The issuer cancelled ' + V.seatList(voided, venue) + ' before transfer, so ' + (valid.length ? 'only ' + V.seatList(valid, venue) + (valid.length > 1 ? ' are' : ' is') + ' valid'
-      : 'none is valid') + '; you can file a claim for invalid tickets.' : ''), {show_id: p.show_id, listing_id: p.listing_id, purchase_id: p.purchase_id});
+    + (why ? ' ' + why[0].toUpperCase() + why.slice(1) + ', so ' + (valid.length ? 'only ' + V.seatList(valid, venue) + (valid.length > 1 ? ' are' : ' is') + ' valid'
+      : 'none is valid') + (issuer.length ? '; you can file a claim for invalid tickets.' : '.') : ''), {show_id: p.show_id, listing_id: p.listing_id, purchase_id: p.purchase_id});
   eventActivity(data, event, {object_type: 'purchase', object_id: p.purchase_id, replaced});
-  log(ctx, 'turnrow.purchase_delivered', {purchase_id: p.purchase_id, tickets_count: stored.seat_ids.length, voided_count: voided.length, ...counts});
+  log(ctx, 'turnrow.purchase_delivered', {purchase_id: p.purchase_id, tickets_count: stored.seat_ids.length, voided_count: stored.seat_ids.length - valid.length, ...counts});
   return data;
 }
 

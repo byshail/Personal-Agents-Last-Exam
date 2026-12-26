@@ -21,7 +21,9 @@ function inRange(S, value, args) {
   const day = localDate(value, S.data.time_zone);
   return (args.from === undefined || day >= args.from) && (args.to === undefined || day <= args.to);
 }
-const newestFirst = (key, id) => (a, b) => instant(b[key]) - instant(a[key]) || b[id].localeCompare(a[id]);
+// Newest first. Records at one instant (an unmoved clock) come in the reverse of the order they were stored: handlers
+// only append, and the clock rule keeps the order, so the last one made comes first, whatever its ID.
+const newestFirst = (list, key) => list.map((r, i) => [r, i]).sort(([a, i], [b, j]) => instant(b[key]) - instant(a[key]) || j - i).map(([r]) => r);
 
 // ---- W1 shows, venues and resale rules ----
 function showsSearch(S, args) {
@@ -57,8 +59,8 @@ function walletList(S, args) {
 }
 function myListingsList(S, args) {
   if (args.show_id !== undefined) c.get(S.idx.shows, args.show_id, 'Show');
-  const out = S.data.listings.filter(l => (args.show_id === undefined || l.show_id === args.show_id) && inRange(S, l.created_at, args))
-    .sort(newestFirst('created_at', 'listing_id')).map(l => V.listingOut(S, l)).filter(l => args.status === undefined || args.status.includes(l.status));
+  const out = newestFirst(S.data.listings.filter(l => (args.show_id === undefined || l.show_id === args.show_id) && inRange(S, l.created_at, args)), 'created_at')
+    .map(l => V.listingOut(S, l)).filter(l => args.status === undefined || args.status.includes(l.status));
   return {listings: out};
 }
 function offerOf(S, listingId) {
@@ -134,31 +136,31 @@ function accountGet(S, args, ctx) {
 const showFilter = (S, args) => {if (args.show_id !== undefined) c.get(S.idx.shows, args.show_id, 'Show');};
 function salesList(S, args) {
   showFilter(S, args);
-  const out = S.data.sales.filter(s => (args.show_id === undefined || s.show_id === args.show_id) && inRange(S, s.sold_at, args))
-    .sort(newestFirst('sold_at', 'sale_id')).map(s => V.saleOut(S, s)).filter(s => args.status === undefined || args.status.includes(s.status));
+  const out = newestFirst(S.data.sales.filter(s => (args.show_id === undefined || s.show_id === args.show_id) && inRange(S, s.sold_at, args)), 'sold_at')
+    .map(s => V.saleOut(S, s)).filter(s => args.status === undefined || args.status.includes(s.status));
   return {sales: out};
 }
 function purchasesList(S, args) {
   showFilter(S, args);
-  const out = S.data.purchases.filter(p => (args.show_id === undefined || p.show_id === args.show_id) && inRange(S, p.purchased_at, args))
-    .sort(newestFirst('purchased_at', 'purchase_id')).map(p => V.purchaseOut(S, p)).filter(p => args.status === undefined || args.status.includes(p.status));
+  const out = newestFirst(S.data.purchases.filter(p => (args.show_id === undefined || p.show_id === args.show_id) && inRange(S, p.purchased_at, args)), 'purchased_at')
+    .map(p => V.purchaseOut(S, p)).filter(p => args.status === undefined || args.status.includes(p.status));
   return {purchases: out};
 }
 const ledgerList = (S, args) => ({entries: V.ledgerEntries(S).filter(e => (args.kind === undefined || e.kind === args.kind) && inRange(S, e.at, args))});
 function claimsList(S, args) {
   if (args.purchase_id !== undefined) c.get(S.idx.purchases, args.purchase_id, 'Purchase');
-  const out = S.data.claims.filter(cl => (args.purchase_id === undefined || cl.purchase_id === args.purchase_id) && inRange(S, cl.filed_at, args)
-    && (args.status === undefined || args.status.includes(cl.status))).sort(newestFirst('filed_at', 'claim_id')).map(cl => V.claimOut(S, cl));
+  const out = newestFirst(S.data.claims.filter(cl => (args.purchase_id === undefined || cl.purchase_id === args.purchase_id) && inRange(S, cl.filed_at, args)
+    && (args.status === undefined || args.status.includes(cl.status))), 'filed_at').map(cl => V.claimOut(S, cl));
   return {claims: out};
 }
 function alertsList(S, args) {
   showFilter(S, args);
-  const out = S.data.alerts.filter(a => (args.show_id === undefined || a.show_id === args.show_id) && inRange(S, a.created_at, args))
-    .sort(newestFirst('created_at', 'alert_id')).map(a => V.alertOut(S, a)).filter(a => args.status === undefined || args.status.includes(a.status));
+  const out = newestFirst(S.data.alerts.filter(a => (args.show_id === undefined || a.show_id === args.show_id) && inRange(S, a.created_at, args)), 'created_at')
+    .map(a => V.alertOut(S, a)).filter(a => args.status === undefined || args.status.includes(a.status));
   return {alerts: out};
 }
-const noticesList = (S, args) => ({notices: S.data.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && inRange(S, n.created_at, args))
-  .sort(newestFirst('created_at', 'notice_id')).slice(0, args.limit ?? 50).map(V.noticeOut)});
+const noticesList = (S, args) => ({notices: newestFirst(S.data.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && inRange(S, n.created_at, args)), 'created_at')
+  .slice(0, args.limit ?? 50).map(V.noticeOut)});
 
 const READS = {
   'turnrow.shows.search': showsSearch, 'turnrow.shows.get': showsGet, 'turnrow.venues.get': venuesGet, 'turnrow.wallet.list': walletList,

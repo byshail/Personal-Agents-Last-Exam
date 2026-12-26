@@ -129,13 +129,14 @@ function ticketState(S, k) {
 // a purchase with an open claim cannot be refunded, until the claim is decided or withdrawn.
 const openClaimOf = (S, purchaseId, seatId) => purchaseId === null || purchaseId === undefined ? null
   : S.data.claims.find(cl => cl.purchase_id === purchaseId && cl.status === 'open' && (seatId === undefined || cl.seat_ids.includes(seatId))) ?? null;
-// The seats of a purchase a claim may name now: none while a claim on it is open; else those not refunded and, once
-// delivered, held (not listed, sold or void).
+// The seats of a purchase a claim may name now: none while a claim on it is open; else those neither refunded nor
+// replaced under a claim and, once delivered, held (not listed or sold on) or void because the issuer cancelled them
+// before transfer (the delivery notice asks for a claim on those).
 function claimableSeats(S, p) {
   if (openClaimOf(S, p.purchase_id)) return [];
-  const refunded = c.refundedSeats(p);
-  return [...p.seat_ids].sort(seatOrder).filter(s => !refunded.has(s) && (p.delivered_at === null
-    || S.data.wallet.some(k => k.purchase_id === p.purchase_id && k.seat_id === s && ticketState(S, k).status === 'held')));
+  const refunded = c.refundedSeats(p), replaced = c.replacedSeats(p, S.data.claims);
+  return [...p.seat_ids].sort(seatOrder).filter(s => !refunded.has(s) && !replaced.has(s) && (p.delivered_at === null
+    || S.data.wallet.some(k => k.purchase_id === p.purchase_id && k.seat_id === s && (ticketState(S, k).status === 'held' || k.void_reason === 'issuer_cancelled'))));
 }
 function ticketOut(S, k) {
   const {venue} = show(S, k.show_id), seat = seatInfo(venue, k.seat_id), st = ticketState(S, k);
@@ -266,12 +267,16 @@ const seatList = (seats, venue = null) => {
 // ---- The ledger: stored card-side rows, one payout per sale, and a failed sale's penalty at the show's start ----
 function ledgerEntries(S) {
   const card = S.data.card_label, bank = S.data.payout_method_label;
+  // At one instant: card rows in the reverse of the order they were stored (the last one first), then payouts and
+  // penalties in the reverse of their sales' order, whatever the IDs.
+  const order = new Map(S.data.ledger.map((e, i) => [e.entry_id, [0, -i]]));
   const stored = S.data.ledger.map(e => ({entry_id: e.entry_id, at: e.at, kind: e.kind, direction: e.kind === 'refund' ? 'credit' : 'debit',
     amount_cents: e.amount_cents, status: 'posted', method_label: card,
     show_id: e.sale_id !== null ? S.idx.sales.get(e.sale_id).show_id : S.idx.purchases.get(e.purchase_id).show_id, sale_id: e.sale_id,
     purchase_id: e.purchase_id, claim_id: e.claim_id, description: e.description, pays_on: null, paid_at: null, breakdown: null}));
   const derived = [];
-  for (const s of S.data.sales) {
+  for (const [i, s] of S.data.sales.entries()) {
+    order.set('payout-' + s.sale_id, [1, -i]); order.set('penalty-' + s.sale_id, [2, -i]);
     const st = saleState(S, s), what = st.show.title + ', ' + seatList(seatsOf(S, s.ticket_ids), st.venue);
     derived.push({entry_id: 'payout-' + s.sale_id, at: s.sold_at, kind: 'payout', direction: 'credit', amount_cents: st.payout.net_cents,
       status: st.payout.status, method_label: bank, show_id: s.show_id, sale_id: s.sale_id, purchase_id: null, claim_id: null,
@@ -286,7 +291,8 @@ function ledgerEntries(S) {
         pays_on: null, paid_at: null, breakdown: null});
     }
   }
-  return [...stored, ...derived].sort((a, b) => instant(b.at) - instant(a.at) || a.entry_id.localeCompare(b.entry_id));
+  const rank = e => order.get(e.entry_id);
+  return [...stored, ...derived].sort((a, b) => instant(b.at) - instant(a.at) || rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1]);
 }
 
 // ---- Purchases and claims ----
@@ -306,7 +312,7 @@ function purchaseOut(S, p) {
     line_items: [{item: 'tickets', label: p.quantity + ' x ' + dollars(p.price_per_ticket_cents), amount_cents: p.quantity * p.price_per_ticket_cents},
       {item: 'service_fee', label: p.quantity + ' x ' + dollars(p.buyer_fee_per_ticket_cents) + ' service fee', amount_cents: p.quantity * p.buyer_fee_per_ticket_cents}],
     total_cents: p.total_cents, purchased_at: p.purchased_at, deliver_by: p.deliver_by, delivered_at: p.delivered_at, voided_seat_ids: copy(p.voided_seat_ids),
-    status: st.status, refunded_cents: p.refunds.reduce((n, r) => n + r.amount_cents, 0),
+    replaced_seat_ids: [...c.replacedSeats(p, S.data.claims)].sort(seatOrder), status: st.status, refunded_cents: p.refunds.reduce((n, r) => n + r.amount_cents, 0),
     refunds: p.refunds.map(r => ({at: r.at, amount_cents: r.amount_cents, reason: r.reason, seat_ids: copy(r.seat_ids)})), refundable_until: st.refundable_until,
     claim_ids: S.data.claims.filter(cl => cl.purchase_id === p.purchase_id).map(cl => cl.claim_id), open_claim_id: openClaimOf(S, p.purchase_id)?.claim_id ?? null,
     claimable_seat_ids: claimableSeats(S, p)};

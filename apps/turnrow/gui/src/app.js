@@ -1553,7 +1553,9 @@ async function showPurchases(r) {
       names.set(p.purchase_id, 'your purchase of ' + seatsText(p.seat_ids));
       return orderCard({'data-purchase': p.purchase_id, 'data-status': p.status}, p, shows.get(p.show_id), STATUS[p.status], cardBanner('purchase', p), [
         [line(seatsText(p.seat_ids), 'tr-lead'), line(ticketsTogether(p.quantity, p.adjacent, ', not together') + ' · from another fan', 'muted'),
-          p.voided_seat_ids.length ? line('The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer.', 'muted') : ''],
+          p.voided_seat_ids.length ? line('The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer.', 'muted') : '',
+          // Some seats replaced, others still the purchase's: a purchase replaced in full says so in its badge.
+          p.replaced_seat_ids.length && p.status !== 'replaced' ? line('Turnrow replaced ' + seatsText(p.replaced_seat_ids) + ' under your claim.', 'muted', {'data-replaced': ''}) : ''],
         [el('p', {class: 'big'}, money(p.total_cents), el('small', {}, ' paid')), line(p.line_items.map(x => (x.item === 'tickets' ? 'Tickets ' : 'Service fees ') + money(x.amount_cents)).join(' + '), 'muted'),
           p.refunds.length ? line('Refunded ' + p.refunds.map(x => money(x.amount_cents) + ' on ' + when(x.at)).join('; '), 'muted') : ''],
         [line(p.delivered_at ? 'Delivered ' + when(p.delivered_at) : 'Due by ' + when(p.deliver_by)), line('Bought ' + when(p.purchased_at), 'muted'),
@@ -1573,16 +1575,30 @@ async function showPurchases(r) {
 }
 // Every delivered seat of a purchase is listed or sold on: a claim cannot name any of them.
 const NO_CLAIM_SEATS = 'Every seat of this purchase is listed for resale or sold on, so none can be claimed: take a listing down first to report a problem with its seats.';
+// Why no seat of a delivered purchase can be claimed now: each is refunded, replaced under a claim, or listed for resale
+// or sold on (a seat the issuer cancelled stays claimable). Only when every seat is listed or sold on does NO_CLAIM_SEATS say so.
+function noClaimSeats(p) {
+  const refunded = p.seat_ids.filter(s => p.refunds.some(x => x.seat_ids.includes(s))), replaced = p.replaced_seat_ids.filter(s => !refunded.includes(s));
+  const onSale = p.seat_ids.filter(s => !refunded.includes(s) && !replaced.includes(s));
+  if (onSale.length === p.seat_ids.length) return NO_CLAIM_SEATS;
+  const was = ids => (ids.length === 1 ? ' was' : ' were'), is = ids => (ids.length === 1 ? ' is' : ' are');
+  const why = [refunded.length ? seatsText(refunded) + was(refunded) + ' refunded' : '', replaced.length ? seatsText(replaced) + was(replaced) + ' replaced under your claim' : '',
+    onSale.length ? seatsText(onSale) + is(onSale) + ' listed for resale or sold on' : ''].filter(Boolean);
+  return why.join(', and ') + ', so none can be claimed' + (onSale.length ? ': take ' + (onSale.length === 1 ? 'its listing down first to report a problem with that seat'
+    : 'a listing down first to report a problem with its seats') : '') + '.';
+}
 function claimForm(p) {
-  // The seats a claim may name: delivered, not refunded, and not listed or sold on (claimable_seat_ids). With a claim
-  // already open, the delivered seats are offered as before and Turnrow answers that a claim is open (claim_exists).
-  const delivered = !p.delivered_at ? [] : p.open_claim_id ? p.seat_ids.filter(s => !p.refunds.some(x => x.seat_ids.includes(s))) : p.claimable_seat_ids;
+  // The seats a claim may name: delivered, neither refunded nor replaced, and held or cancelled by the issuer
+  // (claimable_seat_ids); a seat the issuer cancelled comes ticked. With a claim already open, the delivered seats are
+  // offered as before and Turnrow answers that a claim is open (claim_exists).
+  const delivered = !p.delivered_at ? [] : p.open_claim_id ? p.seat_ids.filter(s => !p.refunds.some(x => x.seat_ids.includes(s)) && !p.replaced_seat_ids.includes(s))
+    : p.claimable_seat_ids;
   const noneLeft = !!p.delivered_at && !p.open_claim_id && !delivered.length;
   formDialog({title: 'Report a problem', intro: p.show_title + ' · ' + seatsText(p.seat_ids) + '. The Turnrow guarantee covers tickets that do not arrive or do not work.',
     build: () => el('div', {},
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What went wrong?'), radios('reason', [['not_delivered', 'My tickets never arrived', 'After the delivery deadline (' + when(p.deliver_by) + ').'],
         ['invalid_tickets', 'Some tickets do not work', 'Choose the seats below.']], p.delivered_at ? 'invalid_tickets' : 'not_delivered')),
-      noneLeft ? el('p', {class: 'tr-sub', 'data-no-seats': ''}, NO_CLAIM_SEATS) : '',
+      noneLeft ? el('p', {class: 'tr-sub', 'data-no-seats': ''}, noClaimSeats(p)) : '',
       delivered.length ? el('fieldset', {class: 'tr-field'}, el('span', {}, 'Which seats?', el('span', {class: 'tr-req'}, ' (required for tickets that do not work)')),
         el('div', {class: 'tr-chips'}, ...delivered.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'seat', value: s, checked: p.voided_seat_ids.includes(s) ? 'checked' : false}), ' ' + seatsText([s]))))) : '',
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What would you like?'), radios('remedy', [['replacement', 'Replacement seats', 'Comparable seats at no charge.'], ['refund', 'A refund', 'The all-in price of those seats back to your card.']], 'replacement')),
@@ -1591,8 +1607,10 @@ function claimForm(p) {
     submitLabel: 'Send to the guarantee team',
     submit: (form, ui) => {
       const f = new FormData(form), args = {purchase_id: p.purchase_id, reason: f.get('reason'), preferred_remedy: f.get('remedy'), note: String(f.get('note')).trim()};
+      // Turnrow refuses a never-arrived claim on a delivered purchase (not_eligible); the form knows why, and says so.
+      if (args.reason === 'not_delivered' && p.delivered_at) {ui.error.textContent = 'Your tickets arrived on ' + when(p.delivered_at) + ': choose “Some tickets do not work” and tick the seats.'; return false;}
       if (args.reason === 'invalid_tickets') args.seat_ids = f.getAll('seat');
-      if (args.reason === 'invalid_tickets' && !args.seat_ids.length) {ui.error.textContent = delivered.length ? 'Tick the seats whose tickets do not work.' : noneLeft ? NO_CLAIM_SEATS : 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'; return false;}
+      if (args.reason === 'invalid_tickets' && !args.seat_ids.length) {ui.error.textContent = delivered.length ? 'Tick the seats whose tickets do not work.' : noneLeft ? noClaimSeats(p) : 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'; return false;}
       return writeFrom(T.file, args, 'Claim sent. The guarantee team decides it and Turnrow tells you in Notices.', ui);
     }});
 }
