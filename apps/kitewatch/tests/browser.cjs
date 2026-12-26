@@ -588,6 +588,24 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           && clockAfter === commentsClock);
         return 'Page: ' + shownComments.slice(0, 5).join(', ') + '; under Comment 1 of 5: ' + shownReplies.join(', ') + '. MCP comments.list and comments.thread: the same order. Clock unchanged.';
       });
+    // Unsaved words stay when the page is drawn again: a comment being written while Reply opens a reply box under another
+    // comment (a redraw), and both while another control saves (Delete, a write).
+    const ofFive = (await a.read('comments.list', {video_id: QUIET, mine: true})).comments, idOf = words => ofFive.find(c => c.text === words).comment_id;
+    const second = idOf('Comment 2 of 5'), third = idOf('Comment 3 of 5'), UNSENT = 'A comment I have not posted yet', UNSENT_REPLY = 'A reply I have not posted yet';
+    await page.fill('textarea[name=comment]', UNSENT);
+    await click(page, '[data-comment="' + second + '"] [data-action=reply]');
+    const afterReply = await page.inputValue('textarea[name=comment]');
+    await page.fill('[data-comment="' + second + '"] textarea[name=reply]', UNSENT_REPLY);
+    await page.click('[data-comment="' + third + '"] [data-action=delete-comment]');
+    await confirm(page);
+    await step(page, 'Type a comment without posting it, click Reply under Comment 2 of 5 and type a reply without posting it, then delete Comment 3 of 5.',
+      'Comment 3 of 5 is deleted; the comment box and the open reply box still hold what was typed in them.', async () => {
+        const kept = {comment: await page.inputValue('textarea[name=comment]'), reply: await page.inputValue('[data-comment="' + second + '"] textarea[name=reply]')};
+        const deleted = !(await a.read('comments.list', {video_id: QUIET})).comments.some(c => c.comment_id === third) && (await count(page, '[data-comment="' + third + '"]')) === 0;
+        check('W7 unsaved words stay when the page is drawn again: the comment box keeps them when Reply opens a reply box, and both boxes keep them while another comment is deleted',
+          afterReply === UNSENT && kept.comment === UNSENT && kept.reply === UNSENT_REPLY && deleted);
+        return 'Comment box: “' + kept.comment + '”; reply box under Comment 2 of 5: “' + kept.reply + '”; Comment 3 of 5 is gone.';
+      });
 
     // ---------- Example events through Infra, the independent updates; each appears after a reload ----------
     sequence('ev', 'Example events applied through Infra appear after a reload', REF.watch);
@@ -939,6 +957,25 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W6 Show more reaches the last video videos.search returns for Tali, each once', JSON.stringify(shown) === JSON.stringify(taliYoyo.map(v => v.video_id)) && taliYoyo.length > 20);
       return plural(shown.length, 'video') + '; last “' + taliYoyo.at(-1).title + '”.';
     });
+
+    // A channel chosen under Approve and words typed into "Can Tali watch it?", neither saved yet, stay while the level is
+    // changed and changed back (two saves, each drawing the page again).
+    const checkWords = await page.inputValue('input[name=check-query]');
+    await page.selectOption('select[name=approved_channel_ids]', {index: 1});
+    const chosen = await page.inputValue('select[name=approved_channel_ids]'), chosenName = await page.$eval('select[name=approved_channel_ids]', x => x.selectedOptions[0].textContent);
+    await page.fill('input[name=check-query]', 'magnets');
+    await act(page, () => page.selectOption('select[name=content_level]', '13+'));
+    await act(page, () => page.selectOption('select[name=content_level]', '9+'));
+    await step(page, 'Choose ' + chosenName + ' under Approve channel and type “magnets” into “Can Tali watch it?”, without adding or checking; set the level to 13+, then back to 9+.',
+      'After both level changes are saved, the menu still shows ' + chosenName + ' and the box still holds “magnets”; nothing was approved.', async () => {
+        const kept = {pick: await page.inputValue('select[name=approved_channel_ids]'), words: await page.inputValue('input[name=check-query]')};
+        check('W6 unsaved choices stay while another control saves: the channel chosen under Approve and the words typed into the check',
+          kept.pick === chosen && kept.words === 'magnets' && !(await a.read('supervision.get', {supervised_id: TALI})).supervised.approved_channel_ids.includes(chosen));
+        return 'Approve channel: ' + chosenName + '; Can Tali watch it?: “' + kept.words + '”.';
+      });
+    // Both are put back as they were, so the steps below start from the page as it stood.
+    await page.selectOption('select[name=approved_channel_ids]', '');
+    await page.fill('input[name=check-query]', checkWords);
 
     // ---------- S1: stale page after an independent update, then Refresh ----------
     sequence('s1', 'Stale page after an independent update: the conflict is shown and the page reloads', null);
@@ -1887,8 +1924,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.click('[data-action=save-playlist]');
     await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
     holdGet = false; await page.unroute('**/api/call'); await settled(page);
-    const staleKept = {toasts: await toastsOf(page), heading: await text(page, 'main h2')};
-    await page.click('[data-edit-playlist] summary');
+    const staleKept = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), draft: await page.inputValue('[data-edit-playlist] input[name=name]'),
+      open: await page.evaluate(() => document.querySelector('[data-edit-playlist]').open)};
+    // The refused Save leaves Edit details open with the name typed in it (unsaved input stays on a redraw); open it only if it is not.
+    if (!(await page.isVisible('[data-edit-playlist] input[name=name]'))) await page.click('[data-edit-playlist] summary');
     await a.write('playlists.update', {id: renamedId, patch: {name: 'Renamed again by the agent'}});
     await page.fill('[data-edit-playlist] input[name=name]', 'Renamed on the page');
     await logToasts(page);
@@ -1901,10 +1940,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     failGet = false; await page.unroute('**/api/call'); page.expected.pop();
     const staleFailed = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), shown: await text(page, '#toast-text')};
     await step(page, 'A playlist renamed by the agent, then Save on the page (re-read held 1.5 s); again, with the Host failing the re-read (HTTP 500, injected).',
-      'After the redraw the page shows the agent’s name and only then says it shows the current state; when the re-read fails, the page says only that it couldn’t answer.', async () => {
+      'After the redraw the page shows the agent’s name and only then says it shows the current state; Edit details stays open with the name typed; when the re-read fails, the page says only that it couldn’t answer.', async () => {
       const claimed = staleKept.toasts.filter(t => /now shows the current state/.test(t.text));
-      check('S9 a stale message says the page shows the current state only after the page shows it; when the re-read fails, only the failure is said',
+      check('S9 a stale message says the page shows the current state only after the page shows it, and Edit details keeps the name typed in it; when the re-read fails, only the failure is said',
         claimed.length > 0 && claimed.every(t => t.heading === 'Renamed by the agent' && t.loading === 'false') && staleKept.heading === 'Renamed by the agent'
+        && staleKept.open && staleKept.draft === 'Renamed on the page'
         && !staleFailed.toasts.some(t => /Something changed|current state/.test(t.text)) && staleFailed.shown === 'Kitewatch couldn’t answer just now.' && staleFailed.heading === 'Renamed by the agent');
       provoked('s9', 'A stale save whose re-read the Host fails (HTTP 500, injected)', 'Message "' + staleFailed.shown + '"; the page stands as drawn', 'Refresh');
       return 'Renamed elsewhere: "' + claimed[0]?.text.slice(0, 60) + '…" shown over the heading “' + claimed[0]?.heading + '”; re-read failing: "' + staleFailed.shown + '" only';

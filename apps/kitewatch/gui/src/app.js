@@ -27,7 +27,9 @@ let csrf = '', tools = new Set(), account = null;
 // elsewhere in the meantime (in another window, by the assistant, a new upload or time passing) is a conflict.
 let pageVersion = null, busy = false, staleAfterRedraw = null, writesStarted = 0;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
-const ui = {}; // per-page choices that are not records: the history page size, an open reply box, the range preview
+// Per-page choices that are not records: the history page size, an open reply box, the range preview, and unsaved input
+// (drafts, by field: see draft()).
+const ui = {drafts: {}};
 
 // ---------- styling ----------
 // The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is how an App
@@ -794,9 +796,49 @@ const overtaken = () => Object.assign(Error('overtaken'), {code: 'overtaken'});
 const stillLive = r => { if (r && !r.live()) throw overtaken(); };
 const paint = (r, ...xs) => {
   stillLive(r);
+  keepCaret();
   page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
   if (busy || refreshing) for (const b of page.querySelectorAll('[data-write], [data-lock]')) b.disabled = true;
+  giveCaret();
 };
+// Unsaved input stays when the page is drawn again (another control's change, Refresh, the 3-second check): a field drawn
+// with draft(key, field) keeps what is typed or chosen in ui.drafts, and takes it back when it is drawn again. Saving the
+// field's own change, or Cancel, forgets it; another page starts with none. A choice a menu no longer offers is dropped.
+const keepDraft = e => { const key = e.target.dataset?.draft; if (key) ui.drafts[key] = e.target.value; };
+page.addEventListener('input', keepDraft);
+page.addEventListener('change', keepDraft);
+function draft(key, field) {
+  field.dataset.draft = key;
+  if (Object.hasOwn(ui.drafts, key)) {
+    const drawn = field.value;
+    field.value = ui.drafts[key];
+    if (field.value !== ui.drafts[key]) { field.value = drawn; delete ui.drafts[key]; }
+  }
+  return field;
+}
+// A panel that opens in place stays open while it holds a draft of its own (keyed like its fields).
+function draftPanel(key, details) {
+  if (ui.drafts[key]) details.open = true;
+  details.addEventListener('toggle', () => { if (details.open) ui.drafts[key] = true; else delete ui.drafts[key]; });
+  return details;
+}
+const forget = (...keys) => { for (const key of keys) delete ui.drafts[key]; };
+// The field being typed in when the page is drawn again gets the focus and the caret back, once it is enabled again (a
+// read or a write that is still out keeps the write controls disabled; loading(false) gives it back then).
+let caret = null;
+function keepCaret() {
+  const a = document.activeElement;
+  if (a?.dataset?.draft && page.contains(a)) caret = {key: a.dataset.draft, start: a.selectionStart ?? null, end: a.selectionEnd ?? null};
+}
+function giveCaret() {
+  if (!caret) return;
+  const field = [...page.querySelectorAll('[data-draft]')].find(x => x.dataset.draft === caret.key);
+  if (!field) { caret = null; return; }
+  if (field.disabled) return;
+  field.focus();
+  if (caret.start !== null) try { field.setSelectionRange(caret.start, caret.end); } catch { /* a menu or a date has no caret */ }
+  caret = null;
+}
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
   el('header', {class: 'kw-top'}, el('div', {class: 'kw-progress', 'aria-hidden': 'true'}), guideButton,
@@ -879,6 +921,7 @@ function loading(on) {
   // Write controls, and the page's search fields ([data-lock]): text typed in one while a change is saved would be lost when the
   // page is drawn again, so they wait too.
   for (const b of document.querySelectorAll('#app [data-write], #app [data-lock], dialog [data-write]')) b.disabled = on || b.hasAttribute('data-off');
+  if (!on) giveCaret();
 }
 // A read outside a page change (the Save dialog's playlists, the history range's preview, the Supervision check and the
 // search as the child, with its Show more): the part it will replace keeps what it shows, dimmed, with "Loading…" beside
@@ -1170,7 +1213,7 @@ async function searchRange(args, from, to) {
 }
 async function showSearch(r) {
   const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, 1000000, SEARCH_PAGE);
-  searchBox.value = q;
+  if (r.newAddress) searchBox.value = q;
   // An empty search (#/search/, only spaces, or a bare #) lists nothing, as the search box refuses one.
   if (!q.trim() || q.trim() === '#') {
     paint(r, el('h2', {class: 'title'}, 'Search'), el('div', {'data-empty-search': ''}, empty('Search Kitewatch', 'Type a few words in the search box to find videos and channels.')));
@@ -1427,11 +1470,12 @@ async function commentsSection(v) {
     }}, 'Delete'));
     let replyForm = null;
     if (open) {
-      const text = el('textarea', {name: 'reply', placeholder: 'Add a reply…', 'aria-label': 'Reply to ' + c.author.name, maxlength: '10000', 'data-write': ''});
+      const key = 'reply:' + c.comment_id;
+      const text = draft(key, el('textarea', {name: 'reply', placeholder: 'Add a reply…', 'aria-label': 'Reply to ' + c.author.name, maxlength: '10000', 'data-write': ''}));
       replyForm = el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
         if (text.value.length > 10000) { rbox.textContent = MESSAGES.invalid_text; return; }
-        write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, then: async () => { ui.replyTo = null; await refresh({keepStatus: true}); }, done: 'Reply posted.'}); }},
-        text, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', onclick: () => { ui.replyTo = null; refresh(); }}, 'Cancel'),
+        write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, then: async () => { ui.replyTo = null; forget(key); await refresh({keepStatus: true}); }, done: 'Reply posted.'}); }},
+        text, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', onclick: () => { ui.replyTo = null; forget(key); refresh(); }}, 'Cancel'),
           el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-reply'}, 'Reply'))));
     }
     return el('div', {class: 'comment', 'data-comment': c.comment_id, 'data-own': c.own ? 'true' : null},
@@ -1441,12 +1485,13 @@ async function commentsSection(v) {
         el('p', {}, c.text), el('div', {class: 'acts'}, ...acts), rbox, replyForm,
         replies.length ? el('div', {class: 'replies'}, ...replies.map(x => one(x))) : null));
   };
-  const text = el('textarea', {name: 'comment', placeholder: 'Add a comment…', 'aria-label': 'Add a comment', maxlength: '10000', 'data-write': ''});
+  const key = 'comment:' + v.video_id;
+  const text = draft(key, el('textarea', {name: 'comment', placeholder: 'Add a comment…', 'aria-label': 'Add a comment', maxlength: '10000', 'data-write': ''}));
   return el('section', {class: 'comments', 'data-comments': String(total)},
     el('h3', {}, plural(total, 'Comment')),
     writable() && v.status === 'available' ? el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
       if (text.value.length > 10000) { box.textContent = MESSAGES.invalid_text; return; }
-      write(T.post, {video_id: v.video_id, text: text.value}, {box, done: 'Comment posted.'}); }},
+      write(T.post, {video_id: v.video_id, text: text.value}, {box, then: async () => { forget(key); await refresh({keepStatus: true}); }, done: 'Comment posted.'}); }},
       text, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-comment'}, 'Comment')))) : null,
     box, ...comments.map((c, i) => one(c, threads[i])),
     comments.length ? null : el('p', {class: 'muted', 'data-no-comments': ''}, 'No comments yet.'),
@@ -1591,6 +1636,7 @@ async function showHistory(r) {
   const today = zdate(new Date(clockNow).toISOString()), dayOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= FIRST_DAY && d <= today;
   const from = el('input', {type: 'date', name: 'from', min: FIRST_DAY, max: today, 'data-write': ''}), to = el('input', {type: 'date', name: 'to', min: FIRST_DAY, max: today, 'data-write': ''});
   if (ui.range) { from.value = ui.range.from; to.value = ui.range.to; }
+  draft('range:from', from); draft('range:to', to);
   const preview = el('div', {'data-range-preview': ''}), rangeBox = errorBox();
   // Whole days in the account zone: from the start of the first day to the start of the day after the last.
   const nextDay = d => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
@@ -1614,7 +1660,8 @@ async function showHistory(r) {
         found.total > 5 ? el('p', {class: 'muted'}, '… and ' + (found.total - 5) + ' more.') : null,
         found.total ? button('Delete ' + plural(found.total, 'row'), {class: 'btn danger', 'data-action': 'delete-range'}, async () => {
           if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete'}))
-            write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, then: async () => { ui.range = null; await refresh({keepStatus: true}); }, done: r => plural(r.deleted_count, 'row') + ' deleted.'});
+            write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, then: async () => { ui.range = null; forget('range:from', 'range:to'); await refresh({keepStatus: true}); },
+              done: r => plural(r.deleted_count, 'row') + ' deleted.'});
         }) : null].filter(Boolean));
     } catch (error) { if (previews.current(k) && preview.isConnected) fail(error, rangeBox); }
   };
@@ -1640,7 +1687,8 @@ async function showHistory(r) {
           field('First day (required)', from), field('Last day (required)', to),
           el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', 'data-action': 'preview-range', onclick: previewRange}, 'Preview')),
           rangeBox, preview) : null)));
-  if (ui.range && w) await previewRange();
+  // The preview shown before comes back for the days it was made for; days changed since wait for Preview.
+  if (ui.range && w && from.value === ui.range.from && to.value === ui.range.to) await previewRange();
 }
 
 // ---------- Playlists: Watch Later first; a playlist page with its items in order ----------
@@ -1649,20 +1697,23 @@ async function showPlaylists(r) {
   const ordered = [...playlists].sort((a, b) => (b.system === 'watch_later') - (a.system === 'watch_later'));
   // Each card shows its first video's picture, as YouTube's playlist cards do; playlists.list gives it (cover_video).
   const covers = new Map(ordered.map(p => [p.playlist_id, p.cover_video]));
-  const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', 'data-write': ''}), desc = el('input', {name: 'description', maxlength: '5000', 'data-write': ''}), privacy = select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''});
+  const box = errorBox(), name = draft('new:name', el('input', {name: 'name', maxlength: '150', 'data-write': ''})),
+    desc = draft('new:description', el('input', {name: 'description', maxlength: '5000', 'data-write': ''})), privacy = draft('new:privacy', select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''}));
   paint(r, el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
     el('div', {class: 'grid', 'data-playlists': ''}, ...ordered.map(p => el('article', {class: 'card', 'data-playlist': p.playlist_id, 'data-system': p.system || null},
       link(['playlist', p.playlist_id], {class: 'thumb', 'aria-label': p.name, tabindex: '-1'}, covers.get(p.playlist_id) ? videoPic(covers.get(p.playlist_id)) : img(null, p.name, 320, 180),
         el('span', {class: 'dur'}, '☰ ' + plural(p.item_count, 'video'))),
       el('div', {class: 'meta'}, el('div', {class: 'txt'}, el('h3', {}, link(['playlist', p.playlist_id], {}, p.name)),
         el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')), el('p', {}, 'Updated ', agoEl(p.updated_at))))))),
-    writable() ? el('details', {class: 'panel section', 'data-new-playlist': ''}, el('summary', {'aria-expanded': 'false'}, '+ New playlist'),
+    writable() ? draftPanel('new:open', el('details', {class: 'panel section', 'data-new-playlist': ''}, el('summary', {'aria-expanded': 'false'}, '+ New playlist'),
       field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
         if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
         if (tooLong(box, name, desc)) return;
-        write(T.createPlaylist, {name: name.value.trim(), description: desc.value, privacy: privacy.value}, {box, done: 'Created ' + name.value.trim() + '.', focus: '[data-new-playlist] > summary'});
-      })), box) : null);
+        const words = 'Created ' + name.value.trim() + '.';
+        write(T.createPlaylist, {name: name.value.trim(), description: desc.value, privacy: privacy.value},
+          {box, done: () => { forget('new:name', 'new:description', 'new:privacy', 'new:open'); return words; }, focus: '[data-new-playlist] > summary'});
+      })), box)) : null);
 }
 async function showPlaylist(r) {
   const {playlist: p} = await own(call(T.playlist, {playlist_id: r.args[0]}));
@@ -1671,9 +1722,11 @@ async function showPlaylist(r) {
   const move = (i, d) => { const next = [...ids]; [next[i], next[i + d]] = [next[i + d], next[i]]; reorder(next); };
   let edit = null;
   if (w && !wl) {
-    const name = el('input', {name: 'name', maxlength: '150', value: p.name, 'data-write': ''}), desc = el('input', {name: 'description', maxlength: '5000', value: p.description, 'data-write': ''}),
-      privacy = select('privacy', Object.entries(PRIVACY), p.privacy, {'data-write': ''});
-    edit = el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {'aria-expanded': 'false'}, 'Edit details'), field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
+    const k = 'edit:' + p.playlist_id + ':', keys = ['name', 'description', 'privacy', 'open'].map(x => k + x);
+    const name = draft(k + 'name', el('input', {name: 'name', maxlength: '150', value: p.name, 'data-write': ''})),
+      desc = draft(k + 'description', el('input', {name: 'description', maxlength: '5000', value: p.description, 'data-write': ''})),
+      privacy = draft(k + 'privacy', select('privacy', Object.entries(PRIVACY), p.privacy, {'data-write': ''}));
+    edit = draftPanel(k + 'open', el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {'aria-expanded': 'false'}, 'Edit details'), field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'},
         button('Delete playlist', {class: 'btn danger', 'data-action': 'delete-playlist'}, async () => {
           if (await confirmDialog({title: 'Delete ' + p.name + '?', text: 'The playlist and its list of ' + plural(p.item_count, 'video') + ' are deleted. The videos stay on Kitewatch.', ok: 'Delete'}))
@@ -1687,8 +1740,8 @@ async function showPlaylist(r) {
           if (desc.value !== p.description) patch.description = desc.value;
           if (privacy.value !== p.privacy) patch.privacy = privacy.value;
           if (!Object.keys(patch).length) { box.textContent = 'Nothing changed.'; return; }
-          write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, done: 'Playlist details saved.', focus: '[data-edit-playlist] > summary'});
-        })));
+          write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, done: () => { forget(...keys); return 'Playlist details saved.'; }, focus: '[data-edit-playlist] > summary'});
+        }))));
   }
   paint(r, readOnlyNote(),
     el('div', {class: 'pl-head', 'data-playlist-page': p.playlist_id, 'data-system': p.system || null},
@@ -1724,7 +1777,8 @@ async function showSupervision(r) {
     part(viewingRows(T.childHistory, {supervised_id: supervisedId}, argInt(r.args[1], PAGE, 100000, PAGE)), error => ({rows: [], total: 0, error})),
     part(call(T.channels, {limit: 50}), error => ({channels: [], total: 0, error}))]);
   const box = errorBox(), w = writable(), name = s.display_name;
-  const update = (patch, done) => write(T.updateSupervision, {id: s.supervised_id, patch}, {box, done});
+  // drafted: the menu whose chosen channel this change adds, forgotten once it is saved.
+  const update = (patch, done, drafted) => write(T.updateSupervision, {id: s.supervised_id, patch}, {box, done: () => { if (drafted) forget(drafted); return done; }});
   // A supervised account takes all, 9+ or 13+; Kitewatch refuses 18+ with invalid_level, so the menu does not offer it.
   const level = select('content_level', Object.entries(LEVEL).filter(([k]) => k !== '18+'), s.content_level, {'aria-label': 'Content level for ' + name, 'data-write': ''});
   level.onchange = () => update({content_level: level.value}, name + ' now sees videos for ' + LEVEL[level.value].toLowerCase() + '.');
@@ -1738,9 +1792,10 @@ async function showSupervision(r) {
   // A channel is approved or blocked, never both (Kitewatch refuses it with channel_conflict): each menu leaves out the
   // channels of both lists, so a blocked channel can be approved once it is unblocked, and the other way round.
   const adder = (text, ids, key, done, otherIds) => {
-    const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others([...ids, ...otherIds])], '', {'aria-label': text, 'data-write': ''});
+    const drafted = 'pick:' + s.supervised_id + ':' + key;
+    const pick = draft(drafted, select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others([...ids, ...otherIds])], '', {'aria-label': text, 'data-write': ''}));
     return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
-      if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value)));
+      if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value)), drafted);
       else { box.textContent = 'Choose a channel in the menu first.'; box.dataset.code = 'choose_channel'; }
     }));
   };
@@ -1749,11 +1804,12 @@ async function showSupervision(r) {
     w ? el('button', {type: 'button', 'data-write': '', 'data-action': 'un-' + key, 'aria-label': verb + ' ' + c.name, onclick: () => update({[key]: ids.filter(x => x !== c.channel_id)}, done(c.name))}, verb) : null)),
   list.length ? null : el('span', {class: 'muted'}, 'None.'));
   // The visibility check and search as the child.
-  const checkInput = el('input', {type: 'search', name: 'check-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''});
+  const checkInput = draft('check:' + s.supervised_id, el('input', {type: 'search', name: 'check-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''}));
   const checkOut = el('div', {class: 'check-out', 'data-check': ''});
   const checks = latest();
-  const runCheck = async () => {
-    const k = checks.next(), query = ui.checkQuery = checkInput.value.trim();
+  const runCheck = async (query = checkInput.value.trim()) => {
+    const k = checks.next();
+    ui.checkQuery = query;
     if (!query) { clearPart(checkOut); checkOut.replaceChildren(el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.')); return; }
     if (query.length > QUERY_MAX) { clearPart(checkOut); checkOut.replaceChildren(el('p', {class: 'inline-error', 'data-check-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
     // What the check showed before stays, dimmed, while the new one is read; an answer to an earlier Check is dropped.
@@ -1772,13 +1828,13 @@ async function showSupervision(r) {
       c.visible ? null : el('span', {class: 'muted'}, ' — ' + (REASON[c.reason] || label(c.reason)))))
       : [el('p', {class: 'muted'}, 'No video matches “' + query + '”.')]));
   };
-  const asChild = el('input', {type: 'search', name: 'as-child', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''});
+  const asChild = draft('as-child:' + s.supervised_id, el('input', {type: 'search', name: 'as-child', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''}));
   const childOut = el('div', {'data-child-search': ''});
   const childSearches = latest();
-  const runChildSearch = async () => {
+  const runChildSearch = async (query = asChild.value.trim()) => {
     const k = childSearches.next();
-    if (ui.childQuery !== asChild.value.trim()) ui.childLimit = 10;
-    const query = ui.childQuery = asChild.value.trim();
+    if (ui.childQuery !== query) ui.childLimit = 10;
+    ui.childQuery = query;
     if (!query) { clearPart(childOut); childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
     if (query.length > QUERY_MAX) { clearPart(childOut); childOut.replaceChildren(el('p', {class: 'inline-error', 'data-child-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
     const want = ui.childLimit || 10;
@@ -1795,7 +1851,7 @@ async function showSupervision(r) {
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
         : 'No video that ' + name + ' can see matches “' + query + '”.'),
       ...shown.map(row),
-      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, 'Show more')] : []));
+      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch(query).catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, 'Show more')] : []));
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
@@ -1829,8 +1885,9 @@ async function showSupervision(r) {
           el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
           childOut))));
   // The check and the search as the child are parts of the page: a read that fails says so in its own box, the page stays.
-  if (ui.checkQuery) await runCheck().catch(error => checkOut.replaceChildren(partError(error, 'check that video')));
-  if (ui.childQuery) await runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name)));
+  // Drawn again, they show the answers to the words last checked and searched, whatever has been typed since.
+  if (ui.checkQuery) await runCheck(ui.checkQuery).catch(error => checkOut.replaceChildren(partError(error, 'check that video')));
+  if (ui.childQuery) await runChildSearch(ui.childQuery).catch(error => childOut.replaceChildren(partError(error, 'search as ' + name)));
 }
 
 const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, channel: showChannel, video: showVideo, subscriptions: showSubscriptions,
@@ -1842,6 +1899,7 @@ const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, chann
 // A quiet render (from the shared-state poll) re-renders in place: it does not count as a render, scroll or show
 // the loading state; #app[data-syncs] counts them.
 let ticket = 0, renders = 0, syncs = 0, lastView = '', lastRecord = null, refreshing = 0;
+let searchFor = null;   // the address whose drawing last set the top bar's search box
 function rendered(quiet) {
   root.dataset.rendered = location.hash;
   syncTop();
@@ -1892,7 +1950,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   const drawn = {hash: root.dataset.rendered, version: pageVersion};
   // Another page: placeholders, and a tab title that is no longer the page before (the new page's own title once it is
   // drawn). The same page in another view state: it dims under the loading bar until the read has redrawn it.
-  if (!quiet && record !== lastRecord) { lastRecord = record; paint(null, skeleton()); document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
+  if (!quiet && record !== lastRecord) { lastRecord = record; ui.drafts = {}; paint(null, skeleton()); document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
   else if (!quiet) root.dataset.loading = 'view';
   refreshing++;
   if (!quiet) loading(true);
@@ -1910,7 +1968,10 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     const known = Object.hasOwn(VIEWS, r.view);
     root.dataset.view = known ? r.view : 'not-found';
     if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden && !PHONE.matches, r.view); setSearch(false); }
-    if (r.view !== 'search') searchBox.value = '';
+    // The search box shows the search page's words and is emptied on another page; drawn again at the same address, the
+    // page keeps the words typed in it.
+    r.newAddress = location.hash !== searchFor; searchFor = location.hash;
+    if (r.newAddress && r.view !== 'search') searchBox.value = '';
     try {
       if (r.malformed) throw notFound('This address isn’t valid.');
       if (!known) throw notFound('Kitewatch has no such page.');
