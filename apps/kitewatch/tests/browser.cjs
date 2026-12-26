@@ -905,6 +905,34 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W5 the playlist is deleted', !(await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id) && /#\/playlists$/.test(page.url()));
       return await message(page);
     });
+    // A panel closed without saving gives up what was typed in it: "+ New playlist" opens again empty, and Edit details opens
+    // again with the stored values, at once and after another control's save (Move down, put back with Move up after).
+    const GIVEN_UP = 'A name I gave up on', panelField = (panel, f) => page.inputValue('[data-' + panel + '] [name=' + f + ']');
+    await page.click('[data-new-playlist] summary'); await page.fill('[data-new-playlist] input[name=name]', GIVEN_UP);
+    await page.click('[data-new-playlist] summary'); await page.click('[data-new-playlist] summary');
+    const newAgain = await panelField('new-playlist', 'name');
+    await page.click('[data-new-playlist] summary');
+    const EARTH = 'pl-ines-finishing', earth = (await a.read('playlists.get', {playlist_id: EARTH})).playlist;
+    await route(page, '#/playlist/' + EARTH);
+    await page.click('[data-edit-playlist] summary');
+    await page.fill('[data-edit-playlist] input[name=name]', GIVEN_UP); await page.selectOption('[data-edit-playlist] select[name=privacy]', earth.privacy === 'public' ? 'unlisted' : 'public');
+    await page.click('[data-edit-playlist] summary'); await page.click('[data-edit-playlist] summary');
+    const editAgain = {name: await panelField('edit-playlist', 'name'), privacy: await panelField('edit-playlist', 'privacy')};
+    await page.fill('[data-edit-playlist] input[name=name]', GIVEN_UP); await page.click('[data-edit-playlist] summary');
+    await click(page, '[data-item] [data-action=move-down]');
+    const closedAfterSave = !(await page.evaluate(() => document.querySelector('[data-edit-playlist]').open));
+    await page.click('[data-edit-playlist] summary');
+    const editAfterSave = await panelField('edit-playlist', 'name');
+    await step(page, 'Type a name in “+ New playlist” and close the panel; reopen it. On ' + earth.name + ', type a name and change the privacy in “Edit details”, close and reopen it; type a name again, close the panel, click Move down on the first video and reopen “Edit details”.',
+      'Each time the panel opens again with the stored values (an empty name for a new playlist; ' + earth.name + ' and its privacy), and nothing was renamed.', async () => {
+        const now = (await a.read('playlists.get', {playlist_id: EARTH})).playlist;
+        check('W5 a panel closed without saving gives up what was typed in it: “+ New playlist” and “Edit details” open again with the stored values, also after another control saved',
+          newAgain === '' && editAgain.name === earth.name && editAgain.privacy === earth.privacy && closedAfterSave && editAfterSave === earth.name
+          && now.name === earth.name && now.privacy === earth.privacy && !(await a.read('playlists.list')).playlists.some(p => p.name === GIVEN_UP));
+        return '“+ New playlist” name: “' + newAgain + '”; Edit details: “' + editAgain.name + '”, ' + editAgain.privacy + '; after Move down: “' + editAfterSave + '”.';
+      });
+    await page.click('[data-edit-playlist] summary');
+    await click(page, '[data-item="' + earth.items[0].video.video_id + '"] [data-action=move-up]');
 
     // ---------- W6: block and unblock, level, search as Tali ----------
     sequence('w6', 'Block and unblock a channel, change the level and back, turn approved-only off, search as Tali', REF.supervision);

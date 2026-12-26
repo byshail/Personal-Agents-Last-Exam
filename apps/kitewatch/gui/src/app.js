@@ -807,8 +807,10 @@ const paint = (r, ...xs) => {
 const keepDraft = e => { const key = e.target.dataset?.draft; if (key) ui.drafts[key] = e.target.value; };
 page.addEventListener('input', keepDraft);
 page.addEventListener('change', keepDraft);
+const stored = new WeakMap();   // each draft field's value as drawn from the records, before any draft
 function draft(key, field) {
   field.dataset.draft = key;
+  stored.set(field, field.value);
   if (Object.hasOwn(ui.drafts, key)) {
     const drawn = field.value;
     field.value = ui.drafts[key];
@@ -816,10 +818,15 @@ function draft(key, field) {
   }
   return field;
 }
-// A panel that opens in place stays open while it holds a draft of its own (keyed like its fields).
+// A panel that opens in place stays open across a redraw while it is open (keyed like its fields). Closing it without
+// saving gives up what was typed in it, as Cancel does: its fields' drafts go and the fields show the stored values again.
 function draftPanel(key, details) {
   if (ui.drafts[key]) details.open = true;
-  details.addEventListener('toggle', () => { if (details.open) ui.drafts[key] = true; else delete ui.drafts[key]; });
+  details.addEventListener('toggle', () => {
+    if (details.open) { ui.drafts[key] = true; return; }
+    delete ui.drafts[key];
+    for (const field of details.querySelectorAll('[data-draft]')) { delete ui.drafts[field.dataset.draft]; field.value = stored.get(field); }
+  });
   return details;
 }
 const forget = (...keys) => { for (const key of keys) delete ui.drafts[key]; };
