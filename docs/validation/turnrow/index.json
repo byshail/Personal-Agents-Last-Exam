@@ -438,7 +438,11 @@
     },
     {
       "package": "1c8fa20",
-      "note": "2026-12-25: d5f900c and e153204: a listing taken down by a postponement or reschedule says the seat \"was in an open claim at the time\", in the same words after the claim ends; the event page gives a reschedule but not its refund date, which Purchases gives while it is open; Delist, Cancel sale and Delete each show by their own tool (code hash 08a27d11); see revision_2026_12_25"
+      "note": "2026-12-25: d5f900c and e153204: a listing taken down by a postponement or reschedule says the seat \"was in an open claim at the time\", in the same words after the claim ends; the event page gives a reschedule but not its refund date, which Purchases gives while it is open; Delist, Cancel sale and Delete each show by their own tool (code hash 08a27d11); see revision_2026_12_25 (superseded on 2026-12-26: a seat the issuer cancelled, a claim on one seat, and the same kinds of fault)"
+    },
+    {
+      "package": "3b44de9",
+      "note": "2026-12-26: 81a04ae to eba38cd: a seat the issuer cancelled is claimable and offered ticked; a claim decision settles only its seats, a settled seat arrives void, and purchases carry replaced_seat_ids; records made at one instant in the order they were made; listings.search and notices.list read a page at a time, so the seating plan offers every section with tickets and Notices reaches every notice; the checkout keeps a typed maximum total and checks one below the total before sending; refusals that say why (code hash 0591966b); see revision_2026_12_26"
     }
   ],
   "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The package bce0188 (code 32c14b9) is superseded too. The package 5de1c57 (code 629c057) is superseded too. The package 7a49dd3 (code 9693463) is superseded too. The package c58f774 (code 6c31b01) is superseded too. The package 2336180 (code 5dc6cdd) is superseded too. The package 61b2f1c (code fa9c763) is superseded too. The package 8d63d4c (code 4035b16) is superseded too. The package e9506f2 (code 4035b16), recorded in revision_2026_12_24, is superseded too. The current package is 1c8fa20 (package hash b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227; code e153204, code hash 08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d): see current_package and revision_2026_12_25.",
@@ -561,11 +565,11 @@
     }
   },
   "current_package": {
-    "commit": "1c8fa20c6f0776f6b4f8a5156800b4404520b1fd",
-    "sha256": "b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227",
-    "code_commit": "e1532046c4792703a9ad4248b3834018718ca0da",
-    "code_sha256": "08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d",
-    "see": "revision_2026_12_25"
+    "commit": "3b44de966f5ec8dd7c9d2d3346c68c5b1b5a4fde",
+    "sha256": "5a63bd032b7e1a3413803b49dc53cc3a058a28fc889604a68ce0b4161a0b90fb",
+    "code_commit": "eba38cd050be7eb01711af69776e6bbf19528415",
+    "code_sha256": "0591966be706bce8fd00430be03371ccc12ddda0a0a274b33e398eb2c81eb008",
+    "see": "revision_2026_12_26"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -3453,5 +3457,143 @@
       "Node 18",
       "a browser run in Playwright's own Chromium"
     ]
+  },
+  "revision_2026_12_26": {
+    "recorded_at": "2026-12-26",
+    "review": "the re-review of eed772ea (PR #254): the point of 2026-12-25 confirmed fixed; two must-fixes in older code: Report a problem could not name a seat the issuer cancelled, and a never-arrived claim on one seat of an undelivered pair left a wrong state after a refund or a replacement. This revision fixes both and the same kinds of fault found across the App",
+    "answers": {
+      "cancelled_seat_claimable": "81a04ae: claimable_seat_ids keeps a seat the issuer cancelled, and Report a problem offers it already ticked; when no seat can be claimed, the dialog says why for each seat (refunded, replaced under your claim, listed for resale or sold on); \"Every seat of this purchase is listed for resale or sold on\" stays only when it is true",
+      "claim_on_one_seat": "81a04ae: a decision settles only the claimed seats; a purchase reads refunded when every seat is refunded and replaced when every seat is refunded or replaced, so its other seats stay deliverable and claimable; a seat refunded or replaced before the delivery arrives void (refunded, claim_replaced) and the delivery notice says why; a replaced seat cannot be claimed again; a replacement seat still to be delivered is refused; the data check refuses a settled seat delivered as a valid ticket; purchases carry replaced_seat_ids (additive) and the card says which seat Turnrow replaced",
+      "order_at_one_instant": "81a04ae and 4cbe66f: the person's listings, sales, purchases, claims, alerts and notices at one instant come in the reverse of the order they were made, never by a hashed ID; the ledger gives card rows first, then payouts and failed sales' penalties, each in the reverse of the order made; listings.search gives own listings at one price first, in the order they were made, then other fans' by listing ID; every list of the evaluation dataset keeps its order",
+      "past_the_first_page": "648d809 and eba38cd: notices.list (offset; total and next_offset) and listings.search (offset; next_offset) read a page at a time (additive); the event page reads every page of the listings (up to 5,000), so the seating plan offers every section with tickets, and a chosen section is read on its own; Notices gives the count of every notice, shows the newest 200 and reads the next 200 with Show more",
+      "maximum_total": "648d809 and eba38cd: a typed maximum total is kept through redraws and an untouched one follows the current total; a maximum below the total is checked on the page and not sent, naming the total and the maximum; the words follow the field",
+      "refusals_that_say_why": "81a04ae and 648d809: \"My tickets never arrived\" on a delivered purchase says when the tickets arrived; a refund refused because its window closed says when it closed, and Purchases is read again",
+      "other_kinds": "checked, none found: raw values or vague refusals elsewhere, one value with two answers, history drawn with today's settings, an item that blocks others, text cut at 390 px, a field read under another name than the tools give, a move that leaves the old place filled"
+    },
+    "evaluation_dataset": "unchanged (sha256 83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f); coverage.json unchanged",
+    "tools": "additive only: replaced_seat_ids on every purchase output; listings.search: input offset, output next_offset; notices.list: input offset, outputs total and next_offset; the descriptions of purchases.list, claims.file, listings.search and notices.list updated",
+    "commits": {
+      "code": [
+        {
+          "commit": "81a04aed2846e256a1795a9d4251ce8a6f98acd7",
+          "code_sha256": "460c78855c686f767e912162336be314bcc52f15da171b8b261f156d11918a54",
+          "scope": "a seat the issuer cancelled is claimable; a decision settles only its seats, and a settled seat arrives void; replaced_seat_ids; the order of records made at one instant; the never-arrived answer on a delivered purchase; the dialog's reason for each seat; the browser sequences w5v and w5s"
+        },
+        {
+          "commit": "648d8097dc4b494a35f804a418de62e77002d3a2",
+          "code_sha256": "e717f9c2e5d61f340c7a8fec81f4ba260b88c6881b3ff8e9d364fc818a3c6bd2",
+          "scope": "a chosen section read on its own; Notices with its count and Show more (notices.list pages); the checkout's maximum total through a redraw; the refund refused because its window closed; the browser sequence w4m"
+        },
+        {
+          "commit": "4cbe66faa5b02018a82131f1439dc7963deecf5e",
+          "code_sha256": "b12829f4c866ea4d945398bc4d30c5d36669510608b100de3c1ed6b91e54577d",
+          "scope": "own listings at one price in the order they were made in listings.search; the App README on the order at one instant and the additive fields"
+        },
+        {
+          "commit": "eba38cd050be7eb01711af69776e6bbf19528415",
+          "code_sha256": "0591966be706bce8fd00430be03371ccc12ddda0a0a274b33e398eb2c81eb008",
+          "scope": "listings.search pages and the event page reads every page, so every section with tickets has its button; a maximum below the total is checked on the page and never sent, and the warning follows the field"
+        }
+      ],
+      "evidence": {
+        "commit": "3b44de966f5ec8dd7c9d2d3346c68c5b1b5a4fde",
+        "scope": "apps/turnrow/evidence/ only; evidence/layout/ unchanged",
+        "screenshots": "14 new (w5v-01, w5v-02, w5s-01 to w5s-03, w4m-01 to w4m-09) and 1 replaced (e2-06), of the screens this revision added or changed, from the run from a git archive of eba38cd; the others kept from earlier runs"
+      },
+      "docs": "the docs commit that records this entry"
+    },
+    "runs_before_evidence": "the four code commits were run together on the evaluation dataset: full-page screenshots of event-page and event-listing-selected at 1360x900 and 390x844 are byte-identical before and after them, and the dataset's lists and searches (2,812 searches and 7 lists at the dataset clock) give the same order as before",
+    "browser_steps_added": "the sequences w5v (2 steps), w5s (3 steps) and w4m (9 steps); e2 step 6 now checks the checkout's own words for a maximum below the total",
+    "commits_since_a0817c4": 87,
+    "hashes": {
+      "code_sha256": "0591966be706bce8fd00430be03371ccc12ddda0a0a274b33e398eb2c81eb008",
+      "package_sha256": "5a63bd032b7e1a3413803b49dc53cc3a058a28fc889604a68ce0b4161a0b90fb"
+    },
+    "app_package_commit": "3b44de966f5ec8dd7c9d2d3346c68c5b1b5a4fde",
+    "app_package_sha256": "5a63bd032b7e1a3413803b49dc53cc3a058a28fc889604a68ce0b4161a0b90fb",
+    "app_package_git_tree": "a52fd4e2bc62001f33c1860e8b26437dcd29d686",
+    "app_package_files": 415,
+    "app_package_bytes": 55861614,
+    "evidence_files": 239,
+    "evidence_bytes": 46207834,
+    "code_files": 176,
+    "code_bytes": 9653780,
+    "checks": {
+      "business_tests": "87/87 in apps/turnrow; 87/87 in a git archive of apps/turnrow at 3b44de9 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0, exit 0",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "5a63bd032b7e1a3413803b49dc53cc3a058a28fc889604a68ce0b4161a0b90fb"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca, from the candidate checkout and from an unmodified export of main at 43bb3f3a: both selected turnrow only (full: false), turnrow: PASS, 49 checks, package hash 5a63bd032b7e1a3413803b49dc53cc3a058a28fc889604a68ce0b4161a0b90fb",
+      "check_pictures": "ok, 78 pictures (77 JPEG, 1 PNG), 4,886,899 bytes; licences 52 CC BY-SA, 21 CC BY, 3 CC0, 2 public domain; every file matches the sha256 in its credit",
+      "coverage": "dev/coverage-report.cjs --json gives the same bytes as coverage.json: its input, the seed, is unchanged, so it is not regenerated",
+      "offline_rebuild": "git archive of 3b44de9: import-real-events --offline (703 events), collect-pictures --offline (77; the account picture kept), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser_from_git_archive": {
+        "of": "eba38cd",
+        "passed": true,
+        "checks": 311,
+        "steps": 218,
+        "sequences": 33,
+        "mcp_confirmations": 656,
+        "image_requests": 1935,
+        "aborted_by_navigation": 5,
+        "page_states_scanned": 218,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 418
+        },
+        "browser": "Google Chrome 159.0.8154.113",
+        "playwright": "1.56.1",
+        "code_sha256": "0591966be706bce8fd00430be03371ccc12ddda0a0a274b33e398eb2c81eb008",
+        "code_commit": null,
+        "refusals": {
+          "planted": 15,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "unexpected_console": 0,
+        "note": "run from a fresh git archive outside the worktree (no .git, so no commit is named); this is the run in apps/turnrow/evidence/report.json"
+      },
+      "load_check": {
+        "passed": true,
+        "from": "the same git archive of eba38cd",
+        "totals": {
+          "page_answers": 169,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 128,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2406,
+          "mcp_reads_locked": 0
+        },
+        "slowest_navigation_render_ms": 3199,
+        "note": "other Apps' browser tests were running on the same machine during this run"
+      },
+      "layout": "not measured again: with the evaluation dataset at its clock the two measured event pages are unchanged (full-page screenshots at 1360x900 and 390x844 byte-identical before and after the code commits; the markup differs only by an attribute on the maximum-total field), and the two Explore pages are not touched; average 0.72 over 4 pairs, unchanged; the folder is unchanged",
+      "load_time": "the measurement of revision_2026_12_18 holds for the pages as measured: with the evaluation dataset each listings read of the event page is one page and Notices makes one read as before; choosing a section now adds one read of that section",
+      "upstream_main": "refs/heads/main is 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca, checked with git ls-remote on 2026-12-26 (UTC)",
+      "merge_with_main": "git merge-tree --write-tree 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca HEAD (not merged) is clean (merged tree 0d217781898d67d21dec72a873824fd87870175b); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 87/87"
+    },
+    "not_rerun": "Node 18; a browser run in Playwright's own Chromium (not installed here)"
   }
 }
